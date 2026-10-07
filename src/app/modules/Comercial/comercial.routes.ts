@@ -42,7 +42,7 @@ export const COMERCIAL_ROUTES: Routes = [
     { path: 'documentos-venta/new', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Nuevo documento de venta' },
     { path: 'documentos-venta/view/:idSucursal/:documento', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Documento de venta' },
     { path: 'documentos-venta/edit/:idSucursal/:documento', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Editar documento de venta' },
-    { path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Monitor de Operaciones' },
+    { path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Reportes de Ventas' },
     { path: 'listaprecios', loadComponent: () => import('./lista-precios/lista-precios.component').then(m => m.ListaPreciosComponent), title: 'Lista de Precios' },
     { path: 'listaprecios/new', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Nueva lista de precios' },
     { path: 'listaprecios/view/:id', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Lista de precios' },

@@ -16,5 +16,5 @@ export const TESORERIA_ROUTES: Routes = [
         path: 'bancos/edit/:id', loadComponent: () => import('./catalogos/bancos/form-banco/form-banco.component').then(m => m.FormBancoComponent), title: 'Editar banco',
         canActivate: [permisoGuard], data: { menuCodigo: 'TES_BANCO', accion: 'EDITAR' }
     },
-    { path: 'monitortesoreria', loadComponent: () => import('./monitor/monitortesoreria.component').then(m => m.MonitortesoreriaComponent), title: 'Monitor de Tesorería' },
+    { path: 'monitortesoreria', loadComponent: () => import('./monitor/monitortesoreria.component').then(m => m.MonitortesoreriaComponent), title: 'Reportes de Tesorería' },
 ];

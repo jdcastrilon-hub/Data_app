@@ -1,0 +1,120 @@
+:host {
+    display: block;
+}
+
+mat-form-field {
+    width: 100%;
+}
+
+// Chips de 24px (en vez de los 32px por defecto) y sin margen vertical, para
+// que la fila de chips quepa en la misma altura del campo vacio (44px) y este
+// no "salte" al elegir el primer articulo. El !important en el margen es
+// necesario: Material lo fija con una regla de mayor especificidad. Los
+// elementos internos del chip no pertenecen a esta plantilla, por eso ::ng-deep.
+:host ::ng-deep {
+    mat-chip-row.mat-mdc-chip {
+        max-width: 100%;
+        height: 24px;
+        --mdc-chip-container-height: 24px;
+        --mat-chip-container-height: 24px;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    mat-chip-row .mdc-evolution-chip__cell,
+    mat-chip-row .mdc-evolution-chip__action {
+        height: 24px;
+    }
+
+    .mat-mdc-chip-set .mdc-evolution-chip-set__chips {
+        align-items: center;
+    }
+}
+
+// Chip recortado: el nombre completo (con el codigo) se ve en el tooltip.
+.chip-texto {
+    display: inline-block;
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+// "+N mas": parece un chip pero es un boton que abre la lista completa.
+.chip-mas {
+    height: 24px;
+    padding: 0 10px;
+    margin: 0 4px 0 0;
+    border: none;
+    border-radius: 12px;
+    background: rgba(128, 128, 128, 0.2);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(128, 128, 128, 0.3);
+    }
+}
+
+// El input del chip-grid trae un minimo de 150px que obligaba a saltar de
+// linea con 2 chips + "+N mas" y hacia crecer el campo; con 70px de minimo
+// (y crecimiento libre cuando hay espacio) el campo se mantiene en una linea.
+input.mat-mdc-chip-input {
+    flex: 1 1 70px;
+    width: 70px;
+    min-width: 70px;
+    height: 24px;
+}
+
+// El panel del menu de Material trae max-width: 280px, que cortaba la lista y
+// la llenaba de scroll horizontal. El panel vive en el overlay (fuera de este
+// componente), por eso la clase propia con ::ng-deep.
+::ng-deep .mat-mdc-menu-panel.menu-articulos-sel {
+    max-width: none;
+}
+
+// Se ajusta al texto mas largo, con tope para no pasarse de la pantalla.
+.lista-sel {
+    width: max-content;
+    min-width: 360px;
+    max-width: min(760px, 90vw);
+    padding: 4px 12px 0;
+}
+
+.lista-sel-encabezado {
+    font-size: 13px;
+    opacity: 0.7;
+    padding: 4px 0 8px;
+}
+
+.lista-sel-filas {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+// La ✕ va primero (a la izquierda) para quitar sin recorrer toda la fila.
+.lista-sel-fila {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+}
+
+.lista-sel-texto {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.lista-sel-pie {
+    display: flex;
+    justify-content: flex-start;
+    padding: 4px 0;
+}
