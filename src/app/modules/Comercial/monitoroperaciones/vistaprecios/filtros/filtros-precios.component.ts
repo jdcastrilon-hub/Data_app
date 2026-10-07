@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, SimpleChanges } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,21 +8,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MonitorOperacionesFiltros } from 'src/app/core/interfaces/Comercial/MonitorOperacionesFiltros';
 import { NegocioCombo } from 'src/app/core/interfaces/Core/NegocioCombo';
 import { ListaPrecioCombo } from 'src/app/core/interfaces/Comercial/ListaPrecioCombo';
 import { Categoria } from 'src/app/core/models/Bodega/Categoria';
 import { SubCategorias } from 'src/app/core/models/Bodega/SubCategorias';
 import { ArticuloSearch } from 'src/app/core/models/Bodega/ArticuloSearch';
-import { ComboArticuloComponent } from 'src/app/modules/resources/combo-articulo/combo-articulo.component';
+import { ComboArticuloMultipleComponent } from 'src/app/modules/resources/combo-articulo-multiple/combo-articulo-multiple.component';
 import { FiltroPreciosValores, MonitoroperacionesFiltrosStateService } from 'src/app/core/services/Ventas/monitoroperaciones-filtros-state.service';
 
 @Component({
   selector: 'filtros-precios',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule,
-    MatButtonModule, MatIconModule, MatCardModule, FlexLayoutModule, MatTableModule, ComboArticuloComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatButtonModule, MatIconModule, MatCardModule, FlexLayoutModule, ComboArticuloMultipleComponent],
   templateUrl: './filtros-precios.component.html',
   styleUrl: './filtros-precios.component.scss'
 })
@@ -31,10 +29,8 @@ export class FiltrosPreciosComponent {
 
   @Output() alConsultar = new EventEmitter<any>();
 
-  @ViewChild(ComboArticuloComponent) comboArticuloRef!: ComboArticuloComponent;
-
+  // Articulos seleccionados para filtrar el reporte (chips dentro del buscador)
   articulosSeleccionados: ArticuloSearch[] = [];
-  columnasArticulos: string[] = ['codArticulo', 'nomArticulo', 'acciones'];
 
   //Negocios
   list_negocios: NegocioCombo[] = [];
@@ -155,20 +151,10 @@ export class FiltrosPreciosComponent {
     };
   }
 
-  agregarArticulo(articulo: ArticuloSearch) {
-    if (articulo) {
-      const yaExiste = this.articulosSeleccionados.some(a => a.idArticulo === articulo.idArticulo);
-      if (!yaExiste) {
-        this.articulosSeleccionados = [...this.articulosSeleccionados, articulo];
-        this.filtro.articulos = this.articulosSeleccionados.map(a => a.idArticulo!);
-      }
-    }
-    this.comboArticuloRef?.resetCampo();
-  }
-
-  quitarArticulo(articulo: ArticuloSearch) {
-    this.articulosSeleccionados = this.articulosSeleccionados.filter(a => a.idArticulo !== articulo.idArticulo);
-    this.filtro.articulos = this.articulosSeleccionados.map(a => a.idArticulo!);
+  // Recibe la lista completa cada vez que se agrega o quita un chip
+  alCambiarArticulos(articulos: ArticuloSearch[]) {
+    this.articulosSeleccionados = articulos;
+    this.filtro.articulos = articulos.map(a => a.idArticulo!);
   }
 
 }

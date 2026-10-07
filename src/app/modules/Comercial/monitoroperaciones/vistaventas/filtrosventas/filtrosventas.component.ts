@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild, output, signal } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, output, signal } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,15 +10,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { MatTabsModule } from '@angular/material/tabs';
 import { CajaCombo } from 'src/app/core/interfaces/Comercial/CajaCombo';
 import { ClienteSearch } from 'src/app/core/interfaces/Comercial/ClienteSearch';
 import { MonitorOperacionesFiltros } from 'src/app/core/interfaces/Comercial/MonitorOperacionesFiltros';
 import { SucursalXCajas } from 'src/app/core/interfaces/Comercial/SucursalXCajas';
 import { ArticuloSearch } from 'src/app/core/models/Bodega/ArticuloSearch';
-import { ComboArticuloComponent } from 'src/app/modules/resources/combo-articulo/combo-articulo.component';
-import { ComboClienteComponent } from 'src/app/modules/resources/combo-cliente/combo-cliente.component';
+import { ComboArticuloMultipleComponent } from 'src/app/modules/resources/combo-articulo-multiple/combo-articulo-multiple.component';
+import { ComboClienteMultipleComponent } from 'src/app/modules/resources/combo-cliente-multiple/combo-cliente-multiple.component';
 
 // Tipos de documento de venta (t_facturas). "Nota" queda preparada para cuando
 // exista un flujo real de notas credito/debito de venta - hoy no hay datos
@@ -28,8 +26,8 @@ const TIPOS_DOCUMENTO_OPCIONES = ['Factura', 'Nota'];
 @Component({
   selector: 'filtrosventas',
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule,
-    MatButtonModule, MatIconModule, MatCardModule, MatCheckboxModule, FlexLayoutModule, MatTableModule, MatTabsModule,
-    ComboArticuloComponent, ComboClienteComponent],
+    MatButtonModule, MatIconModule, MatCardModule, MatCheckboxModule, FlexLayoutModule,
+    ComboArticuloMultipleComponent, ComboClienteMultipleComponent],
   templateUrl: './filtrosventas.component.html',
   styleUrl: './filtrosventas.component.scss'
 })
@@ -37,9 +35,6 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
 
   @Input() obj_filtros!: MonitorOperacionesFiltros;
   alConsultar = output<any>();
-
-  @ViewChild(ComboArticuloComponent) comboArticuloRef!: ComboArticuloComponent;
-  @ViewChild(ComboClienteComponent) comboClienteRef!: ComboClienteComponent;
 
   tiposDocumentoDisponibles = TIPOS_DOCUMENTO_OPCIONES;
 
@@ -57,13 +52,9 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
   SelectDocumentoControl = new FormControl<string>('TODOS');
   SoloConDescuentoControl = new FormControl<boolean>(false);
 
-  // Articulos seleccionados (tab "Articulos")
+  // Articulos y clientes seleccionados (chips dentro de cada buscador)
   articulosSeleccionados: ArticuloSearch[] = [];
-  columnasArticulos: string[] = ['codArticulo', 'nomArticulo', 'acciones'];
-
-  // Clientes seleccionados (tab "Clientes")
   clientesSeleccionados: ClienteSearch[] = [];
-  columnasClientes: string[] = ['codTit', 'nombreCompleto', 'acciones'];
 
   filtro = signal({
     id_sucursal: 0,
@@ -116,35 +107,14 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
     this.alConsultar.emit(this.filtro());
   }
 
-  agregarArticulo(articulo: ArticuloSearch) {
-    if (articulo) {
-      const yaExiste = this.articulosSeleccionados.some(a => a.idArticulo === articulo.idArticulo);
-      if (!yaExiste) {
-        this.articulosSeleccionados = [...this.articulosSeleccionados, articulo];
-        this.filtro.update(f => ({ ...f, articulos: this.articulosSeleccionados.map(a => a.idArticulo!) }));
-      }
-    }
-    this.comboArticuloRef?.resetCampo();
+  // Reciben la lista completa cada vez que se agrega o quita un chip
+  alCambiarArticulos(articulos: ArticuloSearch[]) {
+    this.articulosSeleccionados = articulos;
+    this.filtro.update(f => ({ ...f, articulos: articulos.map(a => a.idArticulo!) }));
   }
 
-  quitarArticulo(articulo: ArticuloSearch) {
-    this.articulosSeleccionados = this.articulosSeleccionados.filter(a => a.idArticulo !== articulo.idArticulo);
-    this.filtro.update(f => ({ ...f, articulos: this.articulosSeleccionados.map(a => a.idArticulo!) }));
-  }
-
-  agregarCliente(cliente: ClienteSearch) {
-    if (cliente) {
-      const yaExiste = this.clientesSeleccionados.some(c => c.idCliente === cliente.idCliente);
-      if (!yaExiste) {
-        this.clientesSeleccionados = [...this.clientesSeleccionados, cliente];
-        this.filtro.update(f => ({ ...f, clientes: this.clientesSeleccionados.map(c => c.idCliente!) }));
-      }
-    }
-    this.comboClienteRef?.resetCampo();
-  }
-
-  quitarCliente(cliente: ClienteSearch) {
-    this.clientesSeleccionados = this.clientesSeleccionados.filter(c => c.idCliente !== cliente.idCliente);
-    this.filtro.update(f => ({ ...f, clientes: this.clientesSeleccionados.map(c => c.idCliente!) }));
+  alCambiarClientes(clientes: ClienteSearch[]) {
+    this.clientesSeleccionados = clientes;
+    this.filtro.update(f => ({ ...f, clientes: clientes.map(c => c.idCliente!) }));
   }
 }

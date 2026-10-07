@@ -8,7 +8,7 @@ mat-form-field {
 
 // Chips de 24px (en vez de los 32px por defecto) y sin margen vertical, para
 // que la fila de chips quepa en la misma altura del campo vacio (44px) y este
-// no "salte" al elegir el primer articulo. El !important en el margen es
+// no "salte" al elegir el primer elemento. El !important en el margen es
 // necesario: Material lo fija con una regla de mayor especificidad. Los
 // elementos internos del chip no pertenecen a esta plantilla, por eso ::ng-deep.
 :host ::ng-deep {
@@ -73,7 +73,7 @@ input.mat-mdc-chip-input {
 // El panel del menu de Material trae max-width: 280px, que cortaba la lista y
 // la llenaba de scroll horizontal. El panel vive en el overlay (fuera de este
 // componente), por eso la clase propia con ::ng-deep.
-::ng-deep .mat-mdc-menu-panel.menu-articulos-sel {
+::ng-deep .mat-mdc-menu-panel.menu-multiple-sel {
     max-width: none;
 }
 
