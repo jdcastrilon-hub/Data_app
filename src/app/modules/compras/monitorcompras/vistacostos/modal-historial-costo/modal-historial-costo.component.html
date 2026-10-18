@@ -4,6 +4,8 @@
 
 <mat-dialog-content class="mat-typography">
 
+  <p class="bodega-origen">Bodega: <strong>{{ data.nomBodega }}</strong></p>
+
   <p class="nota-formula">
     El Costo Promedio se recalcula solo en las entradas, ponderando el stock existente con el costo del movimiento nuevo. En salidas (ventas, devoluciones) el promedio no cambia.
     <span class="formula">Costo Promedio = (Stock Actual × Costo Anterior + Cantidad × Costo Movimiento) / (Stock Actual + Cantidad)</span>

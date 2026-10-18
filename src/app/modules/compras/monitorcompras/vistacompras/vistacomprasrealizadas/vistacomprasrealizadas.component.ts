@@ -12,7 +12,7 @@ import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { monitorDetalleComprasRealizadas } from 'src/app/core/interfaces/Compras/monitorDetalleComprasRealizadas';
 import { MonitorcomprasService } from 'src/app/core/services/Compras/monitorcompras.service';
-import { ModalDetalleCompraComponent } from '../modal-detalle-compra/modal-detalle-compra.component';
+import { FormCompraDirectaComponent, FormCompraDirectaDialogData } from 'src/app/modules/compras/compra-directa/form-compra-directa/form-compra-directa.component';
 import { ModalDetalleDevolucionComponent } from '../modal-detalle-devolucion/modal-detalle-devolucion.component';
 
 const STORAGE_KEY_COLUMNAS = 'monitorcompras_vistacompras_columnas';
@@ -127,16 +127,12 @@ export class VistacomprasrealizadasComponent implements OnChanges {
     });
   }
 
+  // Abre el mismo formulario donde se hizo la compra (form-compra-directa), en
+  // modo consulta, como modal encima del monitor: el monitor no se destruye,
+  // asi que conserva filtros, pagina y resultados al cerrar.
   abrirDetalle(compra: monitorDetalleComprasRealizadas): void {
-    this.dialog.open(ModalDetalleCompraComponent, {
-      width: '90%',
-      maxWidth: '1100px',
-      data: {
-        idTrans: compra.id_trans,
-        numoc: compra.numoc,
-        remito: compra.remito
-      }
-    });
+    const data: FormCompraDirectaDialogData = { idTrans: compra.id_trans };
+    this.dialog.open(FormCompraDirectaComponent, { width: '1300px', maxWidth: '95vw', height: '85vh', autoFocus: false, data });
   }
 
   abrirDevoluciones(compra: monitorDetalleComprasRealizadas): void {

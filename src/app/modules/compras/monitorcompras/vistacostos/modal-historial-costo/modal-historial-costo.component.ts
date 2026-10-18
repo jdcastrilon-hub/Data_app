@@ -12,6 +12,7 @@ import { MonitorcomprasService } from 'src/app/core/services/Compras/monitorcomp
 export interface ModalHistorialCostoData {
   idArticulo: number;
   idBodega: number;
+  nomBodega: string;
   codArticulo: string;
   nomArticulo: string;
 }

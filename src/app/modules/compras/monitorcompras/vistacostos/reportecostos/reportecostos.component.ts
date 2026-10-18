@@ -174,6 +174,7 @@ export class ReportecostosComponent {
       data: {
         idArticulo: fila.idarticulo,
         idBodega: fila.idbodega,
+        nomBodega: fila.bodega,
         codArticulo: fila.codarticulo,
         nomArticulo: fila.nomarticulo
       }

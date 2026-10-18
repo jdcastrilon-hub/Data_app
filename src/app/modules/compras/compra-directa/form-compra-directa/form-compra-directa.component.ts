@@ -1,9 +1,9 @@
-import { Component, ElementRef, QueryList, ViewChild, ViewChildren } from '@angular/core';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Component, ElementRef, inject, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { ActivatedRoute, convertToParamMap, Router, RouterModule } from '@angular/router';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { AuditoriaService } from '../../../../core/services/core/auditoria.service';
 import { MatTableDataSource } from '@angular/material/table';
@@ -15,7 +15,7 @@ import { ArticuloAutocompletComponent } from '../../../resources/articulo-autoco
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ComboProveedorComponent } from '../../../resources/combo-proveedor/combo-proveedor.component';
-import { combineLatest, startWith } from 'rxjs';
+import { combineLatest, of, startWith } from 'rxjs';
 import { CompraDisponible } from '../../../../core/interfaces/Compras/CompraDisponible';
 import { SucursalServiceService } from '../../../../core/services/General/sucursal-service.service';
 import { ProveedorSearch } from '../../../../core/interfaces/Compras/ProveedorSearch';
@@ -35,6 +35,12 @@ import { LoteDisponible } from 'src/app/core/interfaces/Bodega/LoteDisponible';
 import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
 import { ConfcomprasService } from 'src/app/core/services/Compras/confcompras.service';
 
+// Datos para abrir el formulario como modal de consulta (ej. desde el Monitor de
+// Compras): siempre es solo lectura de la compra indicada.
+export interface FormCompraDirectaDialogData {
+  idTrans: number;
+}
+
 @Component({
   selector: 'form-compra-directa',
   standalone: true,
@@ -53,6 +59,12 @@ export class FormCompraDirectaComponent {
   titulo_form: string = 'REGISTRO DE COMPRA DIRECTA';
   isEditMode: boolean = false; //Se define si el modo es nuevo o edicion
   isReadOnly: boolean = false; //Se define si el modo es solo lectura (ver)
+
+  // Presentes solo cuando el form se abre con MatDialog; por ruta quedan null y
+  // el componente se comporta exactamente como antes.
+  private dialogData = inject<FormCompraDirectaDialogData | null>(MAT_DIALOG_DATA, { optional: true });
+  private dialogRef = inject<MatDialogRef<FormCompraDirectaComponent> | null>(MatDialogRef, { optional: true });
+  enModal: boolean = !!this.dialogData;
 
   // Pestaña actualmente seleccionada del mat-tab-group (0 = Datos Generales, 1 = Recepcion y Totales)
   selectedTabIndex = 0;
@@ -218,7 +230,9 @@ export class FormCompraDirectaComponent {
     // tiene varios componentes propios (combo-proveedor, articulo-autocomplet) que ya
     // implementan ControlValueAccessor.setDisabledState, asi que formulario.disable()
     // se propaga correctamente a todos ellos con un solo llamado.
-    this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
+    // Como modal siempre es consulta de la compra recibida; por ruta, el modo
+    // sale de la URL (new / edit/:id / view/:id).
+    this.isReadOnly = this.enModal || this.route.snapshot.url.some(segment => segment.path === 'view');
 
     // Se dispara aparte de la rama nuevo/edicion (aplica a las dos) - una vez
     // llega la respuesta, se recalculan las columnas visibles por si ya se
@@ -238,7 +252,12 @@ export class FormCompraDirectaComponent {
     this.cargarConfiguracionCompras();
 
     //Validacion si es modo edicion o nuevo
-    this.route.paramMap.subscribe(params => {
+    // En modal el id llega por MAT_DIALOG_DATA (la ruta activa es la del monitor
+    // y no trae id); por ruta se sigue leyendo de paramMap como siempre.
+    const params$ = this.enModal
+      ? of(convertToParamMap({ id: String(this.dialogData!.idTrans) }))
+      : this.route.paramMap;
+    params$.subscribe(params => {
       const id = params.get('id'); // Obtener el valor del parámetro 'id'
 
       if (id) {
@@ -267,9 +286,9 @@ export class FormCompraDirectaComponent {
             this.list_bodegas = objectoSucusal.list_bodegas!;
             const unicaBodega = this.list_bodegas[0];
             this.SelectBodegasControl.setValue(unicaBodega);
-            this.formulario.patchValue({
-              idBodega: unicaBodega.id
-            });
+            // Cambiar de sucursal cambia la bodega: la grilla debe reflejar el
+            // stock/costo de la nueva (selectionChange no se dispara con setValue).
+            this.onBodegaChange(unicaBodega);
           } else {
             this.list_bodegas = []; // Limpiar si no hay categoría seleccionada
           }
@@ -534,7 +553,11 @@ export class FormCompraDirectaComponent {
       error => {
         console.error('Error al cargar la compra:', error);
         // Opcional: Redirigir si el ID es inválido o no existe
-        this.router.navigate(['/compras']);
+        if (this.enModal) {
+          this.cerrarModal();
+        } else {
+          this.router.navigate(['/compras']);
+        }
       }
     );
   }
@@ -722,27 +745,67 @@ export class FormCompraDirectaComponent {
     // markup implicito (en vez de "congelar" Precio Venta como antes). Todo
     // cruce se escribe con emitEvent:false para no encadenarse en loop.
 
-    // A) Costo o Markup cambian -> recalcular Precio Venta.
+    // Dos origenes del Precio Venta de la linea (ver onArticuloChange):
+    // - articulo NUEVO (sin costo previo): el precio sale de la formula
+    //   costo x (1 + markup); precioAnclado = false.
+    // - articulo con costo previo: se carga el precio de venta VIGENTE tal
+    //   cual, sin formula (precioAnclado = true). Aqui el costo nuevo no mueve
+    //   el precio, mueve el markup: el usuario ve cuanto bajo el margen y decide.
+    const precioAncladoCtrl = nuevoDetalle.get('precioAnclado');
+
+    // A1) Costo o IVA de la linea cambian.
     if (costoCtrl && impuesto1Ctrl && porcMarkupCtrl && precioVentaCtrl) {
       combineLatest([
         costoCtrl.valueChanges.pipe(startWith(costoCtrl.value)),
         impuesto1Ctrl.valueChanges.pipe(startWith(impuesto1Ctrl.value)),
-        porcMarkupCtrl.valueChanges.pipe(startWith(porcMarkupCtrl.value)),
-      ]).subscribe(([costo, objimpuesto1, porcMarkup]) => {
-        if (porcMarkup == null || porcMarkup === '') {
-          return;
-        }
+      ]).subscribe(([costo, objimpuesto1]) => {
         // El markup se aplica sobre el costo CON IVA (no el neto): es el
         // costo real que el usuario tiene disponible para vender, decision
         // explicita del negocio - validarPrecioVenta (el piso "no menor al
         // costo") sigue comparando contra el neto, eso no cambio.
         const costoConIva = (costo || 0) * (1 + ((objimpuesto1?.porcentaje || 0) / 100));
+
+        if (precioAncladoCtrl?.value) {
+          // Precio vigente anclado: se recalcula el markup contra el costo nuevo.
+          const precio = Number(precioVentaCtrl.value) || 0;
+          const markup = costoConIva > 0 && precio > 0
+            ? Math.round(((precio / costoConIva) - 1) * 100 * 100) / 100
+            : null;
+          porcMarkupCtrl.setValue(markup, { emitEvent: false });
+          if (this.mostrarPrecioVenta) {
+            this.formatearMarkupVisibles();
+          }
+          return;
+        }
+
+        const porcMarkup = porcMarkupCtrl.value;
+        if (porcMarkup == null || porcMarkup === '') {
+          return;
+        }
         const precioSugerido = costoConIva * (1 + (Number(porcMarkup) / 100));
         precioVentaCtrl.setValue(Math.round(precioSugerido * 100) / 100, { emitEvent: false });
         // setValue no formatea la vista (eso lo hace onBlur al escribir a
         // mano) - como esto pasa mientras el usuario sigue escribiendo el
-        // costo o el markup (ese input no tiene el foco de Precio Venta), hay
-        // que refrescar el texto mostrado a mano.
+        // costo (ese input no tiene el foco de Precio Venta), hay que
+        // refrescar el texto mostrado a mano.
+        if (this.mostrarPrecioVenta) {
+          this.formatearPrecioVentaVisibles();
+        }
+      });
+
+      // A2) El usuario edita el Markup -> recalcular Precio Venta (tambien en
+      // modo anclado: editar el % es una decision explicita de cambiar el
+      // precio). Las escrituras programaticas del markup usan emitEvent:false,
+      // asi que esto solo reacciona a una edicion real del usuario (y al patch
+      // inicial de onArticuloChange, cuyo costo aun es 0).
+      porcMarkupCtrl.valueChanges.subscribe((porcMarkup) => {
+        if (porcMarkup == null || porcMarkup === '') {
+          return;
+        }
+        const costo = costoCtrl.value || 0;
+        const costoConIva = costo * (1 + ((impuesto1Ctrl.value?.porcentaje || 0) / 100));
+        const precioSugerido = costoConIva * (1 + (Number(porcMarkup) / 100));
+        precioVentaCtrl.setValue(Math.round(precioSugerido * 100) / 100, { emitEvent: false });
         if (this.mostrarPrecioVenta) {
           this.formatearPrecioVentaVisibles();
         }
@@ -840,6 +903,11 @@ export class FormCompraDirectaComponent {
       // onArticuloChange y se usa para sugerir "Precio Venta" cada vez que el
       // costo cambia (ver la suscripcion en agregarLineaVacia).
       porcMarkup: [null],
+      // true cuando el Precio Venta se cargo desde el precio vigente del
+      // articulo (ya tenia costo previo), no desde la formula costo x utilidad -
+      // solo controla como reacciona la linea a un costo nuevo (ver la
+      // suscripcion A1 en agregarLineaVacia). No se envia al backend.
+      precioAnclado: [false],
       // Misma razon que costoUnit - una cantidad de 0 unidades no es una
       // compra real, pero solo aplica una vez que la fila tiene articulo.
       cantidad: [0, [Validators.required, this.validarMayorACero]],
@@ -1013,6 +1081,17 @@ export class FormCompraDirectaComponent {
             console.log(stockData);
 
             const fila = this.detalles.at(index);
+
+            // Regla del Precio Venta de la linea:
+            // - articulo con costo previo Y precio vigente en la lista: se carga
+            //   ese precio tal cual (ya viene CON IVA desde la funcion SQL) y el
+            //   markup se calcula contra el costo nuevo cuando se digite, para
+            //   que el usuario vea si el margen bajo y decida.
+            // - articulo nuevo (o sin precio cargado): formula costo x markup
+            //   de la configuracion, como siempre.
+            const precioVigente = Number(stockData.precio_venta_actual) || 0;
+            const precioAnclado = !!stockData.tiene_costo_previo && precioVigente > 0;
+
             fila.patchValue({
               idTrans: null,
               idArticulo: articulo.idArticulo,
@@ -1025,12 +1104,20 @@ export class FormCompraDirectaComponent {
               idLote: 0,
               manejaLote: articulo.manejaLote || false,
               search: articulo, //articulo para bloquear la columna de search
+              precioAnclado: precioAnclado,
               // % de utilidad (markup) resuelto para este articulo (jerarquia
               // subcategoria->categoria->general, ver comprasdisponiblexbodega).
               // Se fija aca, una sola vez por seleccion de articulo - null si
-              // no hay nada configurado en ningun nivel (no sugiere nada).
-              porcMarkup: stockData.porc_utilidad ?? null
+              // no hay nada configurado en ningun nivel (no sugiere nada). Con
+              // precio anclado no aplica: el markup sale del precio vigente.
+              porcMarkup: precioAnclado ? null : (stockData.porc_utilidad ?? null)
             });
+            if (precioAnclado) {
+              fila.get('impPrecioVta')?.setValue(precioVigente, { emitEvent: false });
+              if (this.mostrarPrecioVenta) {
+                this.formatearPrecioVentaVisibles();
+              }
+            }
             fila.get('idLote')?.updateValueAndValidity();
             // idArticulo acaba de pasar de 0 a un valor real - costoIngresado
             // (el campo que el usuario edita, con validarMayorACero) y
@@ -1380,7 +1467,22 @@ export class FormCompraDirectaComponent {
     return value;
   }
 
-  //Actualizar srtock y costo 
+  // Se dispara solo por una accion del usuario sobre la bodega (selectionChange,
+  // o el cambio de sucursal en modo nuevo) - nunca al cargar una compra existente
+  // (ModoEdicion usa setValue), asi el stock/costo historico de una compra ya
+  // grabada no se pisa solo por abrirla. Sincroniza idBodega del formulario (lo
+  // usa onArticuloChange para consultar stock de articulos nuevos; antes solo se
+  // actualizaba al cambiar de sucursal, quedaba desfasado si se cambiaba la
+  // bodega a mano) y refresca stock/costo anterior de las lineas ya cargadas.
+  onBodegaChange(bodega: BodegaCombo | null): void {
+    if (!bodega) {
+      return;
+    }
+    this.formulario.patchValue({ idBodega: bodega.id });
+    this.actualizarStocksMasivo();
+  }
+
+  //Actualizar srtock y costo
   actualizarStocksMasivo(): void {
     console.log("actualizarStocksMasivo");
     const idBodega = this.formulario.get('idBodega')?.value;
@@ -1419,6 +1521,10 @@ export class FormCompraDirectaComponent {
       }
     });
 
+  }
+
+  cerrarModal(): void {
+    this.dialogRef?.close();
   }
 
   // Muestra en un dialogo el historial de auditoria del registro actual
@@ -1518,7 +1624,7 @@ export class FormCompraDirectaComponent {
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
         // Desestructuración para quitar lo que no va al API
-        const { search, objimpuesto1, btoCrearCodBarra, porcMarkup, costoIngresado, ...resto } = linea;
+        const { search, objimpuesto1, btoCrearCodBarra, porcMarkup, costoIngresado, precioAnclado, ...resto } = linea;
         // porc_dcto ya no es obligatorio en el formulario (ver crearDetalleForm) -
         // si el usuario lo dejo en blanco, el control queda en null y el backend
         // rechaza el guardado completo porque su schema no acepta null. Se

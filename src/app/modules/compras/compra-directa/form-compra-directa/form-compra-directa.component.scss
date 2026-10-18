@@ -9,6 +9,37 @@
 }
 
 
+// Abierto como modal (desde el Monitor de Compras): el dialogo tiene alto fijo,
+// la tarjeta lo ocupa completo y solo la grilla de articulos hace scroll - el
+// encabezado con el titulo y la X queda siempre visible. Mismo criterio que
+// form-prestamo.
+:host:has(form.en-modal) {
+  height: 100%;
+  padding: 0;
+  background-color: transparent;
+}
+
+form.en-modal {
+  height: 100%;
+
+  > mat-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: none;
+  }
+
+  .container-tabla {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .btn-cerrar-modal {
+    margin-left: auto;
+  }
+}
+
 .bloque {
   border: 1px solid #c5c5c5; // gris claro
   //border-radius: 8px; // opcional: bordes redondeados
