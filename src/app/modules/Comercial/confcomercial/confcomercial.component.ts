@@ -50,6 +50,7 @@ export class ConfcomercialComponent {
   ngOnInit(): void {
     this.formulario = this.fb.group({
       precioCeroEditable: [false],
+      precioIncluyeIva: [false],
       reimpresionFacturaPermitida: [false],
       idBodegaDevoluciones: [null],
       rolesDescuento: this.fb.array([])
@@ -85,9 +86,17 @@ export class ConfcomercialComponent {
         this.objeto = data;
         this.formulario.patchValue({
           precioCeroEditable: data.precioCeroEditable,
+          precioIncluyeIva: data.precioIncluyeIva,
           reimpresionFacturaPermitida: data.reimpresionFacturaPermitida,
           idBodegaDevoluciones: data.idBodegaDevoluciones
         });
+        // Con precios ya cargados la marca no se puede cambiar (el backend
+        // tambien lo rechaza) - se deshabilita para que se vea por que.
+        if (data.precioIncluyeIvaBloqueado) {
+          this.formulario.get('precioIncluyeIva')?.disable();
+        } else {
+          this.formulario.get('precioIncluyeIva')?.enable();
+        }
         this.logs = data.logs || [];
 
         this.rolesDescuentoArray.clear();
@@ -151,6 +160,9 @@ export class ConfcomercialComponent {
     const valor = this.formulario.value;
     const payload = {
       precioCeroEditable: valor.precioCeroEditable,
+      // .value del control (no de formulario.value): si esta deshabilitado
+      // (bloqueado) formulario.value lo omite y se mandaria false por defecto.
+      precioIncluyeIva: this.formulario.get('precioIncluyeIva')?.value ?? false,
       reimpresionFacturaPermitida: valor.reimpresionFacturaPermitida,
       idBodegaDevoluciones: valor.idBodegaDevoluciones,
       fechaMod: new Date(),
@@ -172,6 +184,9 @@ export class ConfcomercialComponent {
         this.guardando = false;
         console.error('Error guardando la configuración comercial', err);
         this.notificacion.showError(err.error?.message || err.message || 'No se pudo guardar la configuración.');
+        // Si el backend rechazo el cambio de la marca, se recarga para que el
+        // toggle vuelva a mostrar el valor real guardado.
+        this.cargarConfiguracion();
       }
     });
   }

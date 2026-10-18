@@ -64,7 +64,6 @@
                             <td mat-cell *matCellDef="let element; let i = index">
                                 {{ i + 1 }}
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
                         <ng-container matColumnDef="id">
                             <th mat-header-cell *matHeaderCellDef>Artículo</th>
@@ -81,7 +80,6 @@
                                 </div>
                             </td>
 
-                            <td mat-footer-cell *matFooterCellDef>TOTALES</td>
                         </ng-container>
 
                         <ng-container matColumnDef="Lote">
@@ -99,7 +97,6 @@
                                 }
                                 <input type="hidden" formControlName="idLote">
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
                         <ng-container matColumnDef="stock">
                             <th mat-header-cell *matHeaderCellDef>Stock</th>
@@ -109,7 +106,6 @@
                                 </span>
                                 <input type="hidden" formControlName="stock">
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
 
                         <ng-container matColumnDef="precio">
@@ -126,7 +122,6 @@
                                     La cantidad debe ser mayor a 0.
                                 </mat-error>
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
 
                         <ng-container matColumnDef="cantidad">
@@ -146,9 +141,6 @@
                                     No hay stock suficiente para este articulo.
                                 </mat-error>
                             </td>
-                            <td mat-footer-cell *matFooterCellDef>
-                                {{ totalCantidad | number}}
-                            </td>
                         </ng-container>
 
                         <ng-container matColumnDef="porc_dcto">
@@ -162,7 +154,6 @@
                                 {{ row.get('porc_dcto')?.value }}
                                 }
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
 
                         <ng-container matColumnDef="impuesto1">
@@ -174,7 +165,6 @@
                                 <input type="hidden" formControlName="porc_tasa1">
 
                             </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
                         </ng-container>
 
 
@@ -187,9 +177,6 @@
                                 </span>
                                 <input type="hidden" formControlName="neto">
                             </td>
-                            <td mat-footer-cell *matFooterCellDef>
-                                {{ totalNeto | currency }}
-                            </td>
                         </ng-container>
 
                         <ng-container matColumnDef="imp_dcto">
@@ -200,9 +187,6 @@
                                 </span>
                                 <input type="hidden" formControlName="imp_dcto">
                             </td>
-                            <td mat-footer-cell *matFooterCellDef>
-                                {{ totalDcto | currency }}
-                            </td>
                         </ng-container>
                         <ng-container matColumnDef="imp1">
                             <th mat-header-cell *matHeaderCellDef>Valor IVA</th>
@@ -211,9 +195,6 @@
                                     {{ row.get('valorImpuesto1')?.value }}
                                 </span>
                                 <input type="hidden" formControlName="valorImpuesto1">
-                            </td>
-                            <td mat-footer-cell *matFooterCellDef>
-                                {{ totalImpuesto1 | currency }}
                             </td>
                         </ng-container>
 
@@ -225,15 +206,10 @@
                                 </span>
                                 <input type="hidden" formControlName="importeTotal">
                             </td>
-                            <td mat-footer-cell *matFooterCellDef>
-                                {{ totalFinal | currency }}
-                            </td>
                         </ng-container>
 
                         <tr mat-header-row *matHeaderRowDef="displayedColumns ; sticky: true"></tr>
                         <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-                        <tr mat-footer-row *matFooterRowDef="displayedColumns ; sticky: true" class="footer-resaltado">
-                        </tr>
                     </table>
                 </div>
                 <br />
@@ -306,6 +282,10 @@
                             <mat-card-header><mat-card-title>Totales</mat-card-title></mat-card-header>
                             <mat-card-content>
                                 <div class="totals-grid">
+                                    <div class="total-row">
+                                        <span class="total-label">Unidades:</span>
+                                        <span class="total-value">{{ totalCantidad | number }}</span>
+                                    </div>
                                     <div class="total-row">
                                         <span class="total-label">Neto:</span>
                                         <span class="total-value">{{ totalNeto | currency }}</span>

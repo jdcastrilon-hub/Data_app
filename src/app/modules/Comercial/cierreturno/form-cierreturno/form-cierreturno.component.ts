@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -46,13 +46,15 @@ export class FormCierreturnoComponent {
   faseCierre: 'blindTotal' | 'revelado' = 'blindTotal';
   totalContadoCiegoControl = new FormControl<number | null>(null, [Validators.required, Validators.min(0)]);
   diferenciaGeneralCiega: number = 0;
+  // Base + efectivo del sistema; lo calcula el backend y solo llega con arqueo registrado.
+  totalEfectivoSistema: number = 0;
 
-  // Una vez revelado, no debe poder salir a la lista y volver a intentar el
-  // conteo ciego ya sabiendo la respuesta (rompe todo el sentido del arqueo
-  // ciego). Se usa tanto para el boton "Cancelar" como para el icono de
-  // volver-a-la-lista del encabezado.
+  // Ya no hace falta bloquear la salida una vez revelado: el arqueo queda
+  // guardado en el backend (t_abrirturno.imp_arqueo, sin reconteo), asi que
+  // salir y volver no permite repetir el conteo ciego. Se mantiene el getter
+  // porque lo usan el boton "Cancelar" y el icono de volver-a-la-lista.
   get puedeSalir(): boolean {
-    return this.isReadOnly || this.faseCierre !== 'revelado';
+    return true;
   }
 
   // Formatea "Total Contado" con separador de miles mientras se escribe (mismo
@@ -158,13 +160,25 @@ export class FormCierreturnoComponent {
           impBase: data.impBase
         });
 
+        // Sin arqueo registrado el backend no manda lineas ni valores del
+        // sistema: se queda en la fase ciega pidiendo el conteo de efectivo.
+        if (!data.arqueoRegistrado) {
+          this.faseCierre = 'blindTotal';
+          return;
+        }
+
         const detallesArray = this.detalles;
         detallesArray.clear();
         (data.lineas || []).forEach((linea: ResumenCierreLinea) => {
           detallesArray.push(this.crearFilaResumen(linea));
         });
         this.dataSource.data = detallesArray.controls as FormGroup[];
-        this.recalcularTotales();
+
+        this.totalContadoCiegoControl.setValue(data.impArqueo);
+        this.totalEfectivoSistema = Number(data.efectivoSistema) || 0;
+        this.diferenciaGeneralCiega = Number(data.diferenciaArqueo) || 0;
+        this.faseCierre = 'revelado';
+        this.aplicarBloqueoPostArqueo();
       },
       error: (err) => {
         this.notificacion.showError(err.error?.detail || 'No se pudo cargar el resumen del turno.');
@@ -212,31 +226,48 @@ export class FormCierreturnoComponent {
     }, { emitEvent: false });
   }
 
-  // Revela la grilla (con el valor del sistema) recien despues de que el
-  // cajero entrego su conteo ciego del total - compara ese total contra
-  // impTotal (ya calculado por recalcularTotales() al cargar el resumen).
+  // El arqueo ciego solo cuenta dinero fisico: se identifica "Efectivo" por el
+  // nombre del medio de pago (mismo criterio que venta-pos, objPago.tipo === 'Efectivo').
+  private esFilaEfectivo(fila: AbstractControl): boolean {
+    return fila.get('nombreMediopago')?.value === 'Efectivo';
+  }
+
+  // Arqueo ciego persistido: el conteo de efectivo se guarda en el backend ANTES
+  // de que el cajero vea el valor del sistema (sin reconteo). Salir del
+  // formulario y volver ya no vuelve a pedirlo: cargarResumen() detecta que el
+  // turno ya tiene arqueo y entra directo a la fase revelada.
   compararTotal() {
     if (this.totalContadoCiegoControl.invalid) {
       this.totalContadoCiegoControl.markAsTouched();
       return;
     }
 
-    const totalSistema = Number(this.formulario.get('impTotal')?.value) || 0;
-    const totalContado = Number(this.totalContadoCiegoControl.value) || 0;
-    this.diferenciaGeneralCiega = Math.round((totalContado - totalSistema) * 100) / 100;
-    this.faseCierre = 'revelado';
+    this.cierreService.registrarArqueo(this.idTurno, Number(this.totalContadoCiegoControl.value) || 0).subscribe({
+      next: () => this.cargarResumen(this.idTurno),
+      error: (err) => {
+        // El mensaje ya lo muestra errorInterceptor. Si ya tenia arqueo (otra
+        // pestaña/sesion) se recarga para mostrar el real.
+        if (err.status === 400) {
+          this.cargarResumen(this.idTurno);
+        }
+      }
+    });
+  }
 
-    // Si el total ciego ya cuadro exacto contra el sistema, no tiene sentido
-    // dejar tocar cada medio de pago individualmente - permitirlo solo abre la
-    // puerta a que alguien introduzca un descuadre donde no lo habia. Se deja
-    // "Valor Contado" fijo en el valor del sistema y bloqueado.
-    if (this.diferenciaGeneralCiega === 0) {
-      this.detalles.controls.forEach((fila) => {
+  // Si el efectivo contado ya cuadro exacto contra el sistema, no tiene sentido
+  // dejar tocar cada medio de pago individualmente - permitirlo solo abre la
+  // puerta a que alguien introduzca un descuadre donde no lo habia. Se deja
+  // "Valor Contado" fijo en el valor del sistema y bloqueado. Si no cuadro, solo
+  // las filas de efectivo se pueden ajustar: lo demas (Nequi, transferencias)
+  // no se conto, asi que su "contado" siempre es el del sistema.
+  private aplicarBloqueoPostArqueo() {
+    this.detalles.controls.forEach((fila) => {
+      if (this.diferenciaGeneralCiega === 0 || !this.esFilaEfectivo(fila)) {
         fila.get('valorUsuario')?.setValue(fila.get('importeSistema')?.value);
         fila.get('valorUsuario')?.disable();
-      });
-      this.recalcularTotales();
-    }
+      }
+    });
+    this.recalcularTotales();
   }
 
   // Muestra/oculta el detalle de facturas de una fila de concepto (nivel 2).

@@ -91,6 +91,7 @@ export class FormCajaComponent {
       nomCaja: [this.objeto.nomCaja, Validators.required],
       cajaPos: [this.objeto.cajaPos ?? false],
       horasTurno: [this.objeto.horasTurno ?? null],
+      impBaseSugerida: [this.objeto.impBaseSugerida ?? null],
       status: [this.objeto.status ?? true],
       idCliente: [this.objeto.idCliente],
       idBodega: [this.objeto.idBodega],
@@ -234,17 +235,20 @@ export class FormCajaComponent {
       this.SelectBodegasControl.enable();
       this.formulario.get('searchCliente')?.enable();
       this.formulario.get('horasTurno')?.enable();
+      this.formulario.get('impBaseSugerida')?.enable();
     } else {
       this.SelectBodegasControl.disable();
       this.SelectBodegasControl.setValue(null);
       this.formulario.get('searchCliente')?.disable();
       this.formulario.get('horasTurno')?.disable();
+      this.formulario.get('impBaseSugerida')?.disable();
       this.formulario.patchValue({
         idBodega: 0,
         idEstado: 0,
         idCliente: 0,
         searchCliente: null,
-        horasTurno: null
+        horasTurno: null,
+        impBaseSugerida: null
       });
     }
   }
@@ -299,6 +303,7 @@ export class FormCajaComponent {
           nomCaja: data.nomCaja,
           cajaPos: data.cajaPos,
           horasTurno: data.horasTurno,
+          impBaseSugerida: data.impBaseSugerida,
           status: data.status,
           idCliente: data.idCliente,
           idBodega: data.idBodega,

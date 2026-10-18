@@ -14,6 +14,7 @@ export class Cajas {
     nomCaja!: string;
     cajaPos!: boolean;
     horasTurno?: number;
+    impBaseSugerida?: number;
     status!: boolean;
     idCliente!: number;
     idBodega!: number;

@@ -61,12 +61,13 @@
             @if (faseCierre === 'blindTotal') {
             <div class="bloque-arqueo-ciego mat-elevation-z1">
                 <p class="texto-arqueo-ciego">
-                    Antes de ver el detalle, cuenta todo lo que tienes (efectivo + Nequi/transferencias + tarjetas,
-                    etc.) e ingresa el <strong>total</strong>.
+                    Antes de ver el detalle, cuenta solo el <strong>efectivo</strong> que hay en la caja (incluida la
+                    base de apertura) e ingresa el <strong>total</strong>. No incluyas Nequi, transferencias ni
+                    tarjetas.
                 </p>
                 <div fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="12px">
                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                        <mat-label>Total Contado</mat-label>
+                        <mat-label>Efectivo Contado</mat-label>
                         <input matInput [formControl]="totalContadoCiegoControl" (input)="onTotalContadoInput($event)">
                         <mat-error *ngIf="totalContadoCiegoControl.hasError('required')">Requerido.</mat-error>
                     </mat-form-field>
@@ -81,9 +82,9 @@
 
             @if (!isReadOnly) {
             <div class="resumen-comparacion-ciega mat-elevation-z1">
-                <div><span class="label">Total Sistema:</span> {{ formatearMoneda(formulario.get('impTotal')?.value)
+                <div><span class="label">Efectivo Sistema (base + efectivo):</span> {{ formatearMoneda(totalEfectivoSistema)
                     }}</div>
-                <div><span class="label">Total Contado:</span> {{ formatearMoneda(totalContadoCiegoControl.value)
+                <div><span class="label">Efectivo Contado:</span> {{ formatearMoneda(totalContadoCiegoControl.value)
                     }}</div>
                 <div [ngClass]="{'valor-positivo': diferenciaGeneralCiega > 0, 'valor-negativo': diferenciaGeneralCiega < 0}">
                     <span class="label">Diferencia:</span> {{ formatearMoneda(diferenciaGeneralCiega) }}

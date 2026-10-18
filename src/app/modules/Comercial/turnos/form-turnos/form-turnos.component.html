@@ -47,9 +47,10 @@
                             <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
                                 <mat-label>Fecha Turno</mat-label>
                                 <input matInput [matDatepicker]="picker" placeholder="dd/mm/yyyy"
-                                    formControlName="Fecha">
+                                    formControlName="fecha" [min]="fechaMinima">
                                 <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
                                 <mat-datepicker #picker></mat-datepicker>
+                                <mat-error>No puede ser anterior a hoy</mat-error>
                             </mat-form-field>
                         </div>
                         <div fxFlex="45">

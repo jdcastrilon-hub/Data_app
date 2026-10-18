@@ -44,6 +44,14 @@ export class CierreTurnoService {
     return this.http.get<ResumenCierre>(this.url + 'resumen', { params });
   }
 
+  // Arqueo ciego: guarda el conteo de efectivo (una sola vez por turno, sin
+  // reconteo). Despues de esto resumen() ya devuelve las lineas del sistema.
+  registrarArqueo(idTurno: number, impArqueo: number): Observable<void> {
+    return this.http.post<ApiResponse>(this.url + 'arqueo', { idTurno, impArqueo }).pipe(
+      map(() => void 0)
+    );
+  }
+
   // Nivel 2 del drill-down: facturas individuales detras de una fila agrupada
   // (mismo concepto/medio de pago/signo) de la grilla del cierre.
   detalleConcepto(idTurno: number, concepto: string, idMediopago: number, signo: number): Observable<DetalleConceptoLinea[]> {

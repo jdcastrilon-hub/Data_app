@@ -33,6 +33,11 @@ export class FormTurnosComponent {
 
   @ViewChild('impBaseInput') impBaseInputRef!: ElementRef<HTMLInputElement>;
 
+  // Un turno nuevo no puede abrirse con fecha anterior a hoy (el backend lo valida
+  // tambien, ver repository_turno.create_turno). Al editar no aplica: un turno
+  // abierto ayer y aun sin cerrar conserva su fecha original.
+  fechaMinima: Date | null = null;
+
   //parametros de entrada  
   isEditMode: boolean = false;
   isReadOnly: boolean = false;
@@ -84,6 +89,15 @@ export class FormTurnosComponent {
 
 
 
+    // Al elegir la caja (solo turno nuevo) se precarga la base sugerida de esa caja
+    // (m_cajas.imp_base_sugerida). Es solo una sugerencia: el cajero puede cambiarla.
+    this.SelectCajaControl.valueChanges.subscribe(caja => {
+      if (!this.isEditMode && caja?.impBaseSugerida != null) {
+        this.formulario.get('impBase')?.setValue(Number(caja.impBaseSugerida));
+        this.formatearImpBaseVisible(Number(caja.impBaseSugerida));
+      }
+    });
+
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
       this.formulario.disable(); // Esto bloquea todos los inputs, selects y checks
@@ -111,6 +125,8 @@ export class FormTurnosComponent {
         this.isEditMode = false;
         this.titulo_form = "ABRIR TURNO"
         this.objeto = new Turnos();
+        const hoy = new Date();
+        this.fechaMinima = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
         //Carga sucursales
         this.cargarSucursales();
         this.cargarUltimaCaja();
@@ -234,7 +250,7 @@ export class FormTurnosComponent {
 
         this.formulario.patchValue({
           idCaja: data.idCaja,
-          Fecha: data.Fecha,
+          fecha: data.fecha,
           status: data.status,
           impBase: data.impBase,
           usuario: data.usuario,

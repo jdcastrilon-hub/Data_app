@@ -6,6 +6,7 @@ export class Turnos {
     id! : number;
     idCaja! : number;
     Fecha?: Date;
+    fecha?: Date; // /search (TurnoBase) responde "fecha"; la paginacion responde "Fecha".
     status!: boolean;
     impBase!: number;
     usuario!: string;

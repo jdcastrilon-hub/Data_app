@@ -21,6 +21,22 @@
                     </div>
                     <mat-slide-toggle formControlName="precioCeroEditable" color="primary"></mat-slide-toggle>
                 </div>
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Los precios de las listas incluyen IVA</span>
+                        <span class="ayuda-toggle">
+                            Apagado: las listas guardan precios netos (sin IVA) y la venta le suma el IVA. Encendido: las
+                            listas guardan el precio final con IVA incluido y la venta lo desglosa. Los precios que se
+                            definen en una compra siempre se digitan con IVA y el sistema los convierte según esta opción.
+                        </span>
+                        @if (objeto.precioIncluyeIvaBloqueado) {
+                        <span class="ayuda-toggle ayuda-bloqueo">
+                            Bloqueado: la empresa ya tiene precios cargados, cambiar esta opción los reinterpretaría.
+                        </span>
+                        }
+                    </div>
+                    <mat-slide-toggle formControlName="precioIncluyeIva" color="primary"></mat-slide-toggle>
+                </div>
             </div>
 
             <div class="bloque">
