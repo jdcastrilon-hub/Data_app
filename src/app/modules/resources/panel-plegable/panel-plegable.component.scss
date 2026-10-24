@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+// El truco grid 1fr -> 0fr anima el alto sin conocerlo; visibility:hidden (con
+// retraso al plegar) saca los campos ocultos del orden de tabulacion.
+.panel-plegable {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s ease, visibility 0s;
+
+  .panel-plegable-interno {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  &.plegado {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.2s ease, visibility 0s linear 0.2s;
+  }
+}
+
+// Barra resumen mientras el panel esta plegado; clic = volver a desplegarlo.
+.resumen-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #555;
+  background-color: #fcfcfc;
+  border: 1px solid #c5c5c5;
+  border-left: 3px solid #3f51b5;
+  cursor: pointer;
+
+  span {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #3f51b5;
+  }
+
+  &:hover {
+    background-color: #f0f1fa;
+  }
+}

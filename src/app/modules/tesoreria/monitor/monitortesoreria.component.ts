@@ -9,10 +9,11 @@ import { VistaMovimientosComponent } from './vistamovimientos/vista-movimientos/
 import { MonitortesoreriaService } from 'src/app/core/services/Tesoreria/monitortesoreria.service';
 import { FiltrosTesoreria } from 'src/app/core/interfaces/Tesoreria/FiltrosTesoreria';
 import { MovimientoTesoreria } from 'src/app/core/interfaces/Tesoreria/MovimientoTesoreria';
+import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 
 @Component({
   selector: 'app-monitortesoreria',
-  imports: [modules_depencias, RouterModule, FormsModule, KpitesoreriaComponent, FiltrosmovimientosComponent, VistaMovimientosComponent],
+  imports: [modules_depencias, RouterModule, FormsModule, KpitesoreriaComponent, FiltrosmovimientosComponent, VistaMovimientosComponent, PanelPlegableComponent],
   templateUrl: './monitortesoreria.component.html',
   styleUrl: './monitortesoreria.component.scss'
 })

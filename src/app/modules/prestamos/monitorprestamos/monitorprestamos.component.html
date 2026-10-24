@@ -3,6 +3,10 @@
 
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE PRÉSTAMOS</mat-card-title>
+      <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
+        <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
 
       <span class="spacer"></span>
       <mat-form-field appearance="outline" class="select-inline">
@@ -15,14 +19,19 @@
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <div class="kpi-grid">
-        @for (kpi of kpisData; track kpi.titulo) {
-        <kpiprestamos [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono" [color]="kpi.color"></kpiprestamos>
+      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+        <div class="kpi-grid">
+          @for (kpi of kpisData; track kpi.titulo) {
+          <kpiprestamos [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono" [color]="kpi.color"></kpiprestamos>
+          }
+        </div>
+
+        @if (reporteSeleccionado === 'contratos') {
+        <filtroscontratos (alConsultar)="consultarContratos($event)"></filtroscontratos>
         }
-      </div>
+      </panel-plegable>
 
       @if (reporteSeleccionado === 'contratos') {
-      <filtroscontratos (alConsultar)="consultarContratos($event)"></filtroscontratos>
       <vista-contratos [datos]="lista_contratos" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
         [filtrosActuales]="filtrosActuales" (paginacion)="paginacionContratos($event)"></vista-contratos>
       }

@@ -3,6 +3,10 @@
 
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE VENTAS</mat-card-title>
+      <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
+        <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
 
       <span class="spacer"></span> <mat-form-field appearance="outline" class="select-inline">
         <mat-label>Tipo de Informe</mat-label>
@@ -15,19 +19,26 @@
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <div class="kpi-grid">
-        <kpiventas *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
-          [color]="kpi.color">
-        </kpiventas>
-      </div>
+      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+        <div class="kpi-grid">
+          <kpiventas *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
+            [color]="kpi.color">
+          </kpiventas>
+        </div>
+
+        @if (reporteSeleccionado==='ventas') {
+        <filtrosventas [obj_filtros]="obj_filtros" (alConsultar)="ReporteVentas($event)"></filtrosventas>
+        }
+        @if (reporteSeleccionado==='precios') {
+        <filtros-precios [obj_filtros]="obj_filtros" (alConsultar)="ReportePrecios($event)"></filtros-precios>
+        }
+      </panel-plegable>
 
       @if (reporteSeleccionado==='ventas') {
-      <filtrosventas [obj_filtros]="obj_filtros" (alConsultar)="ReporteVentas($event)"></filtrosventas>
       <vistaventasrealizadas [datos]="lista_ventasrealizadas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
         [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReporteVentas($event)"></vistaventasrealizadas>
       }
       @if (reporteSeleccionado==='precios') {
-      <filtros-precios [obj_filtros]="obj_filtros" (alConsultar)="ReportePrecios($event)"></filtros-precios>
       <reporteprecios [datos]="lista_precios" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
         [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReportePrecios($event)"></reporteprecios>
       }

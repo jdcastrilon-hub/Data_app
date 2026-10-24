@@ -8,10 +8,11 @@ import { FiltroscontratosComponent } from './vistacontratos/filtroscontratos/fil
 import { VistaContratosComponent } from './vistacontratos/vista-contratos/vista-contratos.component';
 import { MonitorprestamosService } from 'src/app/core/services/Prestamos/monitorprestamos.service';
 import { ContratoPrestamoMonitor } from 'src/app/core/interfaces/Prestamos/ContratoPrestamoMonitor';
+import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 
 @Component({
   selector: 'app-monitorprestamos',
-  imports: [modules_depencias, RouterModule, FormsModule, KpiprestamosComponent, FiltroscontratosComponent, VistaContratosComponent],
+  imports: [modules_depencias, RouterModule, FormsModule, KpiprestamosComponent, FiltroscontratosComponent, VistaContratosComponent, PanelPlegableComponent],
   templateUrl: './monitorprestamos.component.html',
   styleUrl: './monitorprestamos.component.scss'
 })

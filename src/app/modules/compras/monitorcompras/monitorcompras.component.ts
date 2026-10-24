@@ -12,11 +12,12 @@ import { MonitorComprasFiltros } from 'src/app/core/interfaces/Compras/MonitorCo
 import { FiltrosCostosComponent } from './vistacostos/filtros/filtros-costos.component';
 import { MonitorCompraReporteCostosDetalle } from 'src/app/core/interfaces/Compras/MonitorCompraReporteCostosDetalle';
 import { ReportecostosComponent } from './vistacostos/reportecostos/reportecostos.component';
+import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 
 @Component({
   selector: 'app-monitorcompras',
   imports: [modules_depencias, RouterModule, KpicomprasComponent, FormsModule, FiltroscomprasComponent, VistacomprasrealizadasComponent,
-    FiltrosCostosComponent, ReportecostosComponent
+    FiltrosCostosComponent, ReportecostosComponent, PanelPlegableComponent
   ],
   templateUrl: './monitorcompras.component.html',
   styleUrl: './monitorcompras.component.scss'

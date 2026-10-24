@@ -3,6 +3,10 @@
 
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE STOCK</mat-card-title>
+      <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
+        <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
 
       <span class="spacer"></span> <mat-form-field appearance="outline" class="select-inline">
         <mat-label>Tipo de Informe</mat-label>
@@ -17,15 +21,28 @@
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <div class="kpi-grid" *ngIf="currentKpis.length">
-        <kpistock *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
-          [color]="kpi.color">
-        </kpistock>
-      </div>
+      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+        <div class="kpi-grid" *ngIf="currentKpis.length">
+          <kpistock *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
+            [color]="kpi.color">
+          </kpistock>
+        </div>
+
+        @if (reporteSeleccionado === 'inventario') {
+        <filtrostock [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogica($event)"></filtrostock>
+        }
+        @if (reporteSeleccionado === 'valoracion') {
+        <filtrosvaloracion [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaValoracion($event)"></filtrosvaloracion>
+        }
+        @if (reporteSeleccionado === 'stockminimo') {
+        <filtrosstockminimo [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaStockMinimo($event)"></filtrosstockminimo>
+        }
+        @if (reporteSeleccionado === 'vencimientos') {
+        <filtrosvencimientos [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaVencimientos($event)"></filtrosvencimientos>
+        }
+      </panel-plegable>
 
       @if (reporteSeleccionado === 'inventario') {
-      <filtrostock [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogica($event)"></filtrostock>
-
       <div class="resultados-seccion">
         <vistainventario [datos]="lista_inventario"
           [totalRegistros]="totalRegistros"
@@ -37,8 +54,6 @@
       }
 
       @if (reporteSeleccionado === 'valoracion') {
-      <filtrosvaloracion [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaValoracion($event)"></filtrosvaloracion>
-
       <div class="resultados-seccion">
         <vistavaloracion [datos]="lista_valoracion"
           [totalRegistros]="totalRegistros"
@@ -50,8 +65,6 @@
       }
 
       @if (reporteSeleccionado === 'stockminimo') {
-      <filtrosstockminimo [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaStockMinimo($event)"></filtrosstockminimo>
-
       <div class="resultados-seccion">
         <vistastockminimo [datos]="lista_stockminimo"
           [totalRegistros]="totalRegistros"
@@ -63,8 +76,6 @@
       }
 
       @if (reporteSeleccionado === 'vencimientos') {
-      <filtrosvencimientos [reporteActual]="reporteSeleccionado" [obj_filtros]="obj_filtros" (alConsultar)="ejecutarLogicaVencimientos($event)"></filtrosvencimientos>
-
       <div class="resultados-seccion">
         <vistavencimientos [datos]="lista_vencimientos"
           [totalRegistros]="totalRegistros"

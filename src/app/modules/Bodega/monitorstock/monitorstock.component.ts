@@ -18,12 +18,13 @@ import { StockMinimoDisponible } from 'src/app/core/interfaces/Bodega/StockMinim
 import { FiltrosvencimientosComponent } from './vistavencimientos/filtrosvencimientos/filtrosvencimientos.component';
 import { VistaVencimientosComponent } from './vistavencimientos/vista-vencimientos/vista-vencimientos.component';
 import { LoteVencimiento } from 'src/app/core/interfaces/Bodega/LoteVencimiento';
+import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 
 @Component({
   selector: 'app-monitorstock',
   imports: [modules_depencias, RouterModule, FormsModule, FiltrostockComponent, KpistockComponent, VistaInventarioComponent,
     FiltrosvaloracionComponent, VistaValoracionComponent, FiltrosstockminimoComponent, VistaStockminimoComponent,
-    FiltrosvencimientosComponent, VistaVencimientosComponent],
+    FiltrosvencimientosComponent, VistaVencimientosComponent, PanelPlegableComponent],
   templateUrl: './monitorstock.component.html',
   styleUrl: './monitorstock.component.scss'
 })

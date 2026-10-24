@@ -11,11 +11,12 @@ import { VistaventasrealizadasComponent } from './vistaventas/vistaventasrealiza
 import { FiltrosPreciosComponent } from './vistaprecios/filtros/filtros-precios.component';
 import { ReporteprecioComponent } from './vistaprecios/reporteprecios/reporteprecios.component';
 import { PageEvent } from '@angular/material/paginator';
+import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 
 @Component({
   selector: 'app-monitoroperaciones',
   imports: [modules_depencias, FormsModule, FiltrosventasComponent, KpiventasComponent, VistaventasrealizadasComponent,
-    FiltrosPreciosComponent, ReporteprecioComponent],
+    FiltrosPreciosComponent, ReporteprecioComponent, PanelPlegableComponent],
   templateUrl: './monitoroperaciones.component.html',
   styleUrl: './monitoroperaciones.component.scss'
 })

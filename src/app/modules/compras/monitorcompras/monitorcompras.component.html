@@ -3,6 +3,10 @@
 
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE COMPRAS</mat-card-title>
+      <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
+        <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
 
       <span class="spacer"></span> <mat-form-field appearance="outline" class="select-inline">
         <mat-label>Tipo de Informe</mat-label>
@@ -15,19 +19,26 @@
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <div class="kpi-grid">
-        <kpicompras *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
-          [color]="kpi.color">
-        </kpicompras>
-      </div>
+      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+        <div class="kpi-grid">
+          <kpicompras *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
+            [color]="kpi.color">
+          </kpicompras>
+        </div>
+
+        @if (reporteSeleccionado==='compras') {
+        <filtroscompras [obj_filtros]="obj_filtros" (alConsultar)="ReporteCompras($event)"></filtroscompras>
+        }
+        @if (reporteSeleccionado==='costos') {
+        <filtros-costos [obj_filtros]="obj_filtros" (alConsultar)="ReporteCostos($event)"></filtros-costos>
+        }
+      </panel-plegable>
 
       @if (reporteSeleccionado==='compras') {
-      <filtroscompras [obj_filtros]="obj_filtros" (alConsultar)="ReporteCompras($event)"></filtroscompras>
       <vistacomprasrealizadas [datos]="lista_comprasrealizadas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
         [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReporteCompras($event)"></vistacomprasrealizadas>
       }
       @if (reporteSeleccionado==='costos') {
-      <filtros-costos [obj_filtros]="obj_filtros" (alConsultar)="ReporteCostos($event)"></filtros-costos>
       <reportecostos [datos]="lista_costos" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
         [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReporteCostos($event)"></reportecostos>
       }

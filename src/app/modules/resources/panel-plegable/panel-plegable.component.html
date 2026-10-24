@@ -1,0 +1,13 @@
+@if (!visible) {
+<div class="resumen-panel" (click)="toggle()" title="Mostrar">
+  <mat-icon>filter_list</mat-icon>
+  <span>{{ textoOculto }}@if (detalle) { &nbsp;·&nbsp; {{ detalle }} }</span>
+  <mat-icon class="chevron">expand_more</mat-icon>
+</div>
+}
+
+<div class="panel-plegable" [class.plegado]="!visible">
+  <div class="panel-plegable-interno">
+    <ng-content></ng-content>
+  </div>
+</div>
