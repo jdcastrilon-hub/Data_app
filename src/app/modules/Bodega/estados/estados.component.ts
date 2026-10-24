@@ -27,7 +27,7 @@ export class EstadosComponent {
   //Paginador
   lista_estados: EstadoListView[] = [];
   dataSource!: MatTableDataSource<EstadoListView>;
-  Columnas: string[] = ['codigo', 'nombre', 'activo', 'fecha', 'actions'];
+  Columnas: string[] = ['codigo', 'nombre', 'activo', 'disponible', 'fecha', 'actions'];
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   //Buscador (filtra por codigo o nombre en el backend)

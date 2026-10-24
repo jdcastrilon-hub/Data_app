@@ -64,6 +64,8 @@ export class FormEstadoComponent {
       codEstado: [this.objeto.codEstado],
       nomEstado: [this.objeto.nomEstado, Validators.required],
       activo: [this.objeto.activo],
+      // Un estado nuevo nace NO disponible: solo se vende desde estados marcados
+      disponible: [this.objeto.disponible ?? false],
       observacion: [this.objeto.observacion, Validators.required],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([]),
@@ -76,6 +78,7 @@ export class FormEstadoComponent {
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
       this.formulario.get('activo')?.disable();
+      this.formulario.get('disponible')?.disable();
     }
 
     //Validacion si es modo edicion o nuevo
@@ -112,6 +115,7 @@ export class FormEstadoComponent {
         this.formulario.get('codEstado')?.patchValue(data.codEstado);
         this.formulario.get('nomEstado')?.patchValue(data.nomEstado);
         this.formulario.get('activo')?.patchValue(data.activo);
+        this.formulario.get('disponible')?.patchValue(data.disponible ?? false);
         this.formulario.get('observacion')?.patchValue(data.observacion);
         this.cargarLogsExistentes(data.logs);
       },
@@ -140,6 +144,7 @@ export class FormEstadoComponent {
     this.formulario.patchValue({
       idEmpresa: this.loginService.getIdEmpresaActual(),
       activo: this.formulario.get('activo')?.value ?? false,
+      disponible: this.formulario.get('disponible')?.value ?? false,
       fechaMod: new Date().toISOString(),
     });
 
@@ -185,6 +190,7 @@ export class FormEstadoComponent {
     this.objeto = new Estado();
     this.formDirective.resetForm();
     this.formulario.get('activo')?.patchValue(true);
+    this.formulario.get('disponible')?.patchValue(false);
     this.formulario.get('idEmpresa')?.patchValue(this.loginService.getIdEmpresaActual());
 
     const logsArray = this.formulario.get('logs') as FormArray;

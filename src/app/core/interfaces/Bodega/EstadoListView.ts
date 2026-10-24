@@ -3,5 +3,6 @@ export class EstadoListView {
     codEstado!: string;
     nomEstado!: string;
     activo!: boolean;
+    disponible!: boolean;
     fechaMod!: Date;
 }

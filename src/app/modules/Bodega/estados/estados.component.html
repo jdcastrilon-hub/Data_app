@@ -39,6 +39,14 @@
                             </span>
                         </td>
                     </ng-container>
+                    <ng-container matColumnDef="disponible">
+                        <th mat-header-cell *matHeaderCellDef>Disponible para venta</th>
+                        <td mat-cell *matCellDef="let element">
+                            <span class="status-badge" [ngClass]="element.disponible ? 'active' : 'inactive'">
+                                {{ element.disponible ? 'Si' : 'No' }}
+                            </span>
+                        </td>
+                    </ng-container>
                     <ng-container matColumnDef="fecha">
                         <th mat-header-cell *matHeaderCellDef>Ult. Modificacion</th>
                         <td mat-cell *matCellDef="let element">{{ element.fechaMod | date: 'dd/MM/yyyy HH:mm' }}</td>

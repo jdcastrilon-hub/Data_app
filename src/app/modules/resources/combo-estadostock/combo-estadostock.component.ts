@@ -21,6 +21,9 @@ export class ComboEstadostockComponent {
   // Nombre de la propiedad de input_objeto que trae el id del estado seleccionado.
   // Permite reutilizar el combo en formularios con mas de un estado (ej. traslado: origen/destino).
   campo = input<string>('idEstado');
+  // Tipo de disponibilidad por el que se filtra la lista (ej. 'VENTAS': solo estados
+  // desde los que se puede vender). null = todos los estados activos.
+  tipoDisponibilidad = input<string | null>(null);
 
   //salidas
   estadoSeleccionado = output<EstadoCombo>();
@@ -61,7 +64,7 @@ ngOnInit(): void {
 
 cargaDatos(): void {
   console.log("Componente combo estados stock");
-  this.estadoService.listSelection().subscribe({
+  this.estadoService.listSelection(this.tipoDisponibilidad() ?? undefined).subscribe({
     next: (data) => {
       //Se recupera el Json del API
       this.list_estados = data;
@@ -74,6 +77,25 @@ cargaDatos(): void {
   });
 }
 
+  // Un documento viejo puede haberse hecho con un estado que hoy ya no suma en el tipo
+  // filtrado (ej. dejo de ser "disponible para venta"): al verlo o editarlo, ese estado
+  // no vendria en la lista filtrada y el combo se veria vacio. Se completa con el
+  // estado historico tomado de la lista completa. Guardar sigue validandose en el servidor.
+  private completandoHistorico = false;
+  private completarEstadoHistorico(idEstado: number): void {
+    this.completandoHistorico = true;
+    this.estadoService.listSelection().subscribe({
+      next: (todos) => {
+        const historico = todos.find(e => e.id === idEstado);
+        if (historico && !this.list_estados.some(e => e.id === idEstado)) {
+          this.list_estados = [...this.list_estados, historico];
+          this.SelecEstadoControl.setValue(historico, { emitEvent: false });
+        }
+      },
+      error: (err) => console.error('Error cargando el estado historico', err)
+    });
+  }
+
   private seleccionarEstadoLogica(): void {
   const obj = this.input_objeto();
   const idEstadoObjeto = obj?.[this.campo()];
@@ -83,6 +105,8 @@ cargaDatos(): void {
   const encontrada = this.list_estados.find(b => b.id === idEstadoObjeto);
   if (encontrada) {
     this.SelecEstadoControl.setValue(encontrada, { emitEvent: false });
+  } else if (this.tipoDisponibilidad() && !this.completandoHistorico) {
+    this.completarEstadoHistorico(idEstadoObjeto);
   }
 }
     // CASO: Nuevo (Si no hay selección previa, poner la primera)

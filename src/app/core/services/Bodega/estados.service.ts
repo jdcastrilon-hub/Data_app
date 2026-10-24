@@ -22,9 +22,14 @@ export class EstadosService {
 
   constructor(private http: HttpClient) { }
 
-  //Lista para seleccion de combox
-  listSelection(): Observable<EstadoCombo[]> {
-    return this.http.get<EstadoCombo[]>(this.url + "listCombo");
+  //Lista para seleccion de combox. Con `tipo` (ej. 'VENTAS') solo trae los estados
+  //que suman en ese tipo de disponibilidad (ver spec disponibilidad-y-valoracion-por-estado).
+  listSelection(tipo?: string): Observable<EstadoCombo[]> {
+    let params = new HttpParams();
+    if (tipo) {
+      params = params.set('tipo', tipo);
+    }
+    return this.http.get<EstadoCombo[]>(this.url + "listCombo", { params });
   }
 
   listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<EstadoListView>> {

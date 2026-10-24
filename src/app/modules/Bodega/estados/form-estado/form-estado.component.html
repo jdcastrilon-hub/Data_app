@@ -32,24 +32,29 @@
                             </mat-form-field>
                         </div>
                         }
-                        <div [fxFlex]="isEditMode ? 30 : 40" fxFlex.lt-md="100%">
+                        <div [fxFlex]="isEditMode ? 25 : 35" fxFlex.lt-md="100%">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Nombre Estado</mat-label>
                                 <input matInput formControlName="nomEstado" [readonly]="isReadOnly">
                                 <mat-error>Nombre requerido</mat-error>
                             </mat-form-field>
                         </div>
-                        <div [fxFlex]="isEditMode ? 40 : 45" fxFlex.lt-md="100%">
+                        <div [fxFlex]="isEditMode ? 30 : 35" fxFlex.lt-md="100%">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Observacion</mat-label>
                                 <input matInput formControlName="observacion" [readonly]="isReadOnly">
                                 <mat-error>Observacion requerida</mat-error>
                             </mat-form-field>
                         </div>
-                        <div fxFlex="15" fxFlex.lt-md="100%">
+                        <div fxFlex="30" fxFlex.lt-md="100%">
                             <section class="example-section">
                                 <mat-checkbox formControlName="activo" color="primary">
                                     Estado Activo
+                                </mat-checkbox>
+                            </section>
+                            <section class="example-section">
+                                <mat-checkbox formControlName="disponible" color="primary">
+                                    Disponible para venta
                                 </mat-checkbox>
                             </section>
                         </div>

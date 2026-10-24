@@ -102,7 +102,7 @@
                             </mat-form-field>
                         </div>
                         <div fxFlex="20">
-                            <combo-estadostock [editMode]="isEditMode" [opcionview]="isReadOnly || !cajaPosActivo"
+                            <combo-estadostock [editMode]="isEditMode" [opcionview]="isReadOnly || !cajaPosActivo" tipoDisponibilidad="VENTAS"
                                 [input_objeto]="objeto" (estadoSeleccionado)="recibirEstado($event)"></combo-estadostock>
                         </div>
                         <div fxFlex="30">
