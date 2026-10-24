@@ -6,8 +6,72 @@
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
 
+  // 3. El formulario ocupa todo el alto visible (pantalla - barra superior de
+  // 35px, ver main-layout.component.scss): asi la pagina no necesita scroll y
+  // el unico scroll vertical es el de la grilla de articulos. min-height evita
+  // que en pantallas muy bajas el contenido se salga de la tarjeta (ahi si
+  // vuelve a aparecer el scroll de la pagina).
+  box-sizing: border-box;
+  height: calc(100vh - 35px);
+  min-height: 640px;
 }
 
+// La tarjeta es una columna: encabezado, datos generales y botones quedan con su
+// alto natural y la grilla toma todo el espacio sobrante (ver .container-tabla).
+form {
+  height: 100%;
+
+  > mat-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  mat-card-header,
+  .panel-encabezado,
+  .resumen-encabezado,
+  mat-card-actions {
+    flex: none;
+  }
+}
+
+// Panel de datos generales plegable. El truco grid 1fr -> 0fr anima el alto sin
+// conocerlo; visibility:hidden (con retraso al plegar) saca los campos ocultos
+// del orden de tabulacion.
+.panel-encabezado {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s ease, visibility 0s;
+
+  .panel-encabezado-interno {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  &.plegado {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.2s ease, visibility 0s linear 0.2s;
+  }
+}
+
+// Barra resumen mientras el panel esta plegado; clic = volver a desplegarlo.
+.resumen-encabezado {
+  padding: 6px 16px;
+  font-size: 13px;
+  color: #555;
+  background-color: #fcfcfc;
+  border: 1px solid #c5c5c5;
+  border-left: 3px solid #3f51b5;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:hover {
+    background-color: #f0f1fa;
+  }
+}
 
 // Abierto como modal (desde el Monitor de Compras): el dialogo tiene alto fijo,
 // la tarjeta lo ocupa completo y solo la grilla de articulos hace scroll - el
@@ -15,24 +79,14 @@
 // form-prestamo.
 :host:has(form.en-modal) {
   height: 100%;
+  min-height: 0;
   padding: 0;
   background-color: transparent;
 }
 
 form.en-modal {
-  height: 100%;
-
   > mat-card {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
     box-shadow: none;
-  }
-
-  .container-tabla {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
   }
 
   .btn-cerrar-modal {
@@ -310,11 +364,37 @@ articulo-autocomplet {
 }
 
 .container-tabla {
-  min-height: 200px;
-  max-height:  550px;
-  /* Ajusta según el espacio de tu pantalla */
+  // Toma todo el alto sobrante de la tarjeta (flex column, ver "form" arriba) en
+  // vez de una altura maxima fija: es el unico scroll vertical de la pantalla.
+  // flex-basis 0 para que NO pida su alto de contenido (si no, empujaria la
+  // tarjeta en vez de scrollear por dentro).
+  flex: 1 1 0;
+  min-height: 220px;
   overflow: auto;
   border: 1px solid #ccc;
+
+  // Scrollbars delgados y discretos (vertical y horizontal) - mismo estilo que el
+  // menu lateral (main-layout.component.scss).
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4cc transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #c4c4cc;
+    border-radius: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: #a0a0aa;
+  }
 
   input {
     width: 100%;
@@ -357,8 +437,14 @@ articulo-autocomplet {
   background-color: #fafafa !important;
 }
 
+// Anchos MINIMOS fijos en todas las columnas de la grilla: con "width" solo, el
+// navegador encoge la tabla (los inputs son width:100%) y en pantallas chicas
+// las columnas se aplastaban hasta cortar/esconder los valores. Con min-width la
+// tabla conserva el tamano de cada columna y, si la suma no cabe, .container-tabla
+// (overflow:auto) muestra el scroll horizontal.
 .mat-column-position {
   width: 25px;
+  min-width: 25px;
   max-width: 25px;
   padding-left: 4px !important;
   padding-right: 4px !important;
@@ -395,6 +481,7 @@ articulo-autocomplet {
 .mat-column-costoant,
 .mat-column-imp_dcto {
   width: 80px;
+  min-width: 80px;
   padding: 0 8px !important;
   text-align: center;
 }
@@ -404,6 +491,7 @@ articulo-autocomplet {
 .mat-column-imp1,
 .mat-column-total {
   width: 130px;
+  min-width: 130px;
   /* Unifica el ancho para evitar el efecto de 'agrupamiento' */
   padding: 0 8px !important;
   text-align: center;
@@ -412,6 +500,7 @@ articulo-autocomplet {
 /* Imp. (IVA): reducida un 10% respecto a las 130px originales */
 .mat-column-impuesto1 {
   width: 117px;
+  min-width: 117px;
   padding: 0 8px !important;
   text-align: center;
 }
@@ -420,6 +509,7 @@ articulo-autocomplet {
    agregado despues no cabia en ese ancho) */
 .mat-column-costo {
   width: 129px;
+  min-width: 129px;
   padding: 0 8px !important;
   text-align: center;
 }
@@ -428,6 +518,7 @@ articulo-autocomplet {
    la empresa activo m_confcompras.actPrecioCompra) */
 .mat-column-precioventa {
   width: 129px;
+  min-width: 129px;
   max-width: 129px;
   flex: 0 0 129px !important;
   padding: 0 8px !important;
@@ -437,7 +528,8 @@ articulo-autocomplet {
 /* Markup (%): editable (ver onFocusMarkup/onBlurMarkup) - mas angosta que
    Precio Venta, los valores tipicos (ej. "20,00") no necesitan tanto ancho. */
 .mat-column-markup {
-  width: 100px;
+  width: 110px;
+  min-width: 110px;
   padding: 0 8px !important;
   text-align: center;
 }
@@ -446,8 +538,16 @@ articulo-autocomplet {
 .mat-column-cantidad,
 .mat-column-porc_dcto {
   width: 91px;
+  min-width: 91px;
   padding: 0 8px !important;
   text-align: center;
+}
+
+/* Lote: solo visible si la empresa maneja lotes (combo-lote necesita este ancho) */
+.mat-column-Lote {
+  width: 160px;
+  min-width: 160px;
+  padding: 0 8px !important;
 }
 
 /* Alineación de los inputs y textos */

@@ -195,7 +195,10 @@ export class FormCompraDirectaComponent {
       // Solo indica como se digita el costo en ESTA compra (neto o con IVA
       // incluido) - td_compras.costo_unit de cada linea sigue siendo siempre
       // neto, esto no lo cambia. Ver cargarEstadoPorDefecto/agregarLineaVacia.
-      costoIncluyeIva: [this.objeto.costoIncluyeIva || false],
+      // Por defecto "Con IVA": lo habitual es capturar el costo tal como viene
+      // en la factura del proveedor. En edicion/vista se pisa con el valor
+      // guardado de esa compra (ver ModoEdicion).
+      costoIncluyeIva: [this.objeto.costoIncluyeIva ?? true],
       detalles: this.fb.array([]),
       nuevoCodigoBarra: this.fb.array([]),
       // Lotes pendientes (reservados, aun no existen en m_lotes) creados en esta
@@ -753,6 +756,19 @@ export class FormCompraDirectaComponent {
     //   el precio, mueve el markup: el usuario ve cuanto bajo el margen y decide.
     const precioAncladoCtrl = nuevoDetalle.get('precioAnclado');
 
+    // Costo (neto) contra el que se mide el markup de la linea: el costo nuevo
+    // si ya se digito; si todavia no y la linea tiene el precio vigente
+    // anclado, el costo anterior de la bodega - asi el markup se ve (y se
+    // puede editar) desde que se elige el articulo, mostrando el margen actual,
+    // en vez de quedar vacio y parecer bloqueado hasta digitar el costo.
+    const costoReferencia = (): number => {
+      const costo = Number(costoCtrl?.value) || 0;
+      if (costo > 0) {
+        return costo;
+      }
+      return precioAncladoCtrl?.value ? (Number(nuevoDetalle.get('costanterior')?.value) || 0) : 0;
+    };
+
     // A1) Costo o IVA de la linea cambian.
     if (costoCtrl && impuesto1Ctrl && porcMarkupCtrl && precioVentaCtrl) {
       combineLatest([
@@ -763,13 +779,16 @@ export class FormCompraDirectaComponent {
         // costo real que el usuario tiene disponible para vender, decision
         // explicita del negocio - validarPrecioVenta (el piso "no menor al
         // costo") sigue comparando contra el neto, eso no cambio.
-        const costoConIva = (costo || 0) * (1 + ((objimpuesto1?.porcentaje || 0) / 100));
+        const tasa = 1 + ((objimpuesto1?.porcentaje || 0) / 100);
+        const costoConIva = (costo || 0) * tasa;
 
         if (precioAncladoCtrl?.value) {
-          // Precio vigente anclado: se recalcula el markup contra el costo nuevo.
+          // Precio vigente anclado: se recalcula el markup contra el costo
+          // (nuevo, o el anterior mientras no se haya digitado).
           const precio = Number(precioVentaCtrl.value) || 0;
-          const markup = costoConIva > 0 && precio > 0
-            ? Math.round(((precio / costoConIva) - 1) * 100 * 100) / 100
+          const costoRefConIva = costoReferencia() * tasa;
+          const markup = costoRefConIva > 0 && precio > 0
+            ? Math.round(((precio / costoRefConIva) - 1) * 100 * 100) / 100
             : null;
           porcMarkupCtrl.setValue(markup, { emitEvent: false });
           if (this.mostrarPrecioVenta) {
@@ -797,13 +816,22 @@ export class FormCompraDirectaComponent {
       // modo anclado: editar el % es una decision explicita de cambiar el
       // precio). Las escrituras programaticas del markup usan emitEvent:false,
       // asi que esto solo reacciona a una edicion real del usuario (y al patch
-      // inicial de onArticuloChange, cuyo costo aun es 0).
+      // inicial de onArticuloChange).
       porcMarkupCtrl.valueChanges.subscribe((porcMarkup) => {
         if (porcMarkup == null || porcMarkup === '') {
           return;
         }
-        const costo = costoCtrl.value || 0;
-        const costoConIva = costo * (1 + ((impuesto1Ctrl.value?.porcentaje || 0) / 100));
+        // El usuario tomo el control del margen: desde aqui un costo nuevo ya
+        // no deja el precio fijo, recalcula el precio con el % que el eligio.
+        // costoReferencia() se evalua ANTES de soltar el ancla (la usa).
+        const costoRef = costoReferencia();
+        precioAncladoCtrl?.setValue(false, { emitEvent: false });
+        const costoConIva = costoRef * (1 + ((impuesto1Ctrl.value?.porcentaje || 0) / 100));
+        if (costoConIva <= 0) {
+          // Sin ningun costo de referencia no hay base para calcular: se
+          // conserva el precio que tenga la linea (no se pisa con 0).
+          return;
+        }
         const precioSugerido = costoConIva * (1 + (Number(porcMarkup) / 100));
         precioVentaCtrl.setValue(Math.round(precioSugerido * 100) / 100, { emitEvent: false });
         if (this.mostrarPrecioVenta) {
@@ -817,7 +845,7 @@ export class FormCompraDirectaComponent {
     // vez de mostrar un % desactualizado). Se escribe con emitEvent:false, asi
     // que no dispara de vuelta el punto A.
     precioVentaCtrl?.valueChanges.subscribe((precioVenta) => {
-      const costo = costoCtrl?.value || 0;
+      const costo = costoReferencia();
       const objimpuesto1 = impuesto1Ctrl?.value;
       const costoConIva = (costo || 0) * (1 + ((objimpuesto1?.porcentaje || 0) / 100));
       if (costoConIva <= 0) {
@@ -1561,6 +1589,47 @@ export class FormCompraDirectaComponent {
     logsArray.push(auditoriaGroup);
   }
 
+  // Panel de datos generales (sucursal, proveedor, fecha, bodega, factura...)
+  // plegable: plegado, la grilla de articulos gana todo ese alto y queda una
+  // barra resumen. Siempre arranca desplegado; el estado vive solo mientras
+  // dura el formulario (sigue plegado al empezar otra compra sin salir de la
+  // pantalla, pero no se guarda entre visitas).
+  panelEncabezadoVisible: boolean = true;
+
+  togglePanelEncabezado(): void {
+    this.panelEncabezadoVisible = !this.panelEncabezadoVisible;
+  }
+
+  // Resumen de una linea del encabezado para cuando el panel esta plegado. Los
+  // datos obligatorios que faltan se muestran como "(sin ...)" para que no se
+  // pierdan de vista aunque el panel este oculto.
+  get resumenEncabezado(): string {
+    const valor = this.formulario?.getRawValue?.() ?? {};
+    const fecha = valor.fecDoc ? new Date(valor.fecDoc) : null;
+    return [
+      this.SelectSucursalControl.value?.nomSucursal || '(sin sucursal)',
+      this.SelectBodegasControl.value?.nomBodega || '(sin bodega)',
+      valor.searchProveedor?.nombreCompleto || '(sin proveedor)',
+      valor.remito ? `Factura ${valor.remito}` : '(sin factura)',
+      fecha && !isNaN(fecha.getTime()) ? fecha.toLocaleDateString('es-CO') : '(sin fecha)',
+      valor.costoIncluyeIva ? 'Con IVA' : 'Sin IVA'
+    ].join('  ·  ');
+  }
+
+  // Al guardar con el panel plegado, si el error esta en un dato del encabezado
+  // se despliega solo (los campos siguen en el DOM, solo ocultos, asi que el
+  // marcado en rojo ya esta hecho) - si no, el usuario veria "no guarda" sin
+  // saber por que.
+  private desplegarPanelSiHayErrorEnEncabezado(): void {
+    const hayError =
+      ['fecDoc', 'remito', 'searchProveedor'].some(campo => this.formulario.get(campo)?.invalid) ||
+      this.SelectSucursalControl.invalid ||
+      this.SelectBodegasControl.invalid;
+    if (hayError) {
+      this.panelEncabezadoVisible = true;
+    }
+  }
+
   // Salta a la primera pestaña (en orden) que tenga un campo obligatorio invalido,
   // para que el usuario no tenga que adivinar en cual quedo el error marcado en rojo.
   irAPestanaConError(): void {
@@ -1604,6 +1673,7 @@ export class FormCompraDirectaComponent {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched(); // Para mostrar errores visualmente
       this.comboProveedor?.marcarComoIntentado(); // Su FormControl interno queda fuera del arbol anterior
+      this.desplegarPanelSiHayErrorEnEncabezado();
       this.irAPestanaConError();
       return; // Detiene la ejecución si el formulario no es válido
     }
@@ -1694,6 +1764,9 @@ export class FormCompraDirectaComponent {
     //Limpiar el formulario
     this.objeto = new Compra();
     this.formDirective.resetForm();
+    // resetForm() deja el toggle en null (sin opcion marcada): se vuelve al
+    // valor por defecto "Con IVA" para la siguiente compra.
+    this.formulario.get('costoIncluyeIva')?.setValue(true);
     //reset grilla de logs
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

@@ -16,6 +16,10 @@
                     <mat-icon>info</mat-icon>
                 </button>
                 }
+                <button mat-icon-button color="primary" type="button" (click)="togglePanelEncabezado()"
+                    [title]="panelEncabezadoVisible ? 'Ocultar datos generales' : 'Mostrar datos generales'">
+                    <mat-icon>{{ panelEncabezadoVisible ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
                 @if (enModal) {
                 <button mat-icon-button type="button" class="btn-cerrar-modal" (click)="cerrarModal()" title="Cerrar">
                     <mat-icon>close</mat-icon>
@@ -25,6 +29,16 @@
         </mat-card-header>
         <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
 
+        @if (!panelEncabezadoVisible) {
+        <div class="resumen-encabezado" (click)="togglePanelEncabezado()" title="Mostrar datos generales">
+            {{ resumenEncabezado }}
+        </div>
+        }
+
+        <!-- Los campos siguen en el DOM cuando el panel esta plegado (solo se
+             ocultan): sus FormControl y validaciones no se pierden. -->
+        <div class="panel-encabezado" [class.plegado]="!panelEncabezadoVisible">
+        <div class="panel-encabezado-interno">
         <div class="bloque">
 
             <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="5px grid">
@@ -114,6 +128,8 @@
             </div>
 
         </div>
+        </div>
+        </div>
 
         <div class="container-tabla mat-elevation-z2">
             <table mat-table [dataSource]="dataSource" formArrayName="detalles">
@@ -136,7 +152,7 @@
                                 <!-- Stock y Costo Anterior son solo referencia (no editables): se muestran
                                              como etiqueta debajo del nombre en vez de columnas propias. -->
                                 <span class="etiqueta-stock-costo">
-                                    Stock: {{ row.get('stock')?.value }} &middot; Costo: {{
+                                    Existencia: {{ row.get('stock')?.value }} &middot; Costo: {{
                                     row.get('costanterior')?.value | currency:'COP':'symbol-narrow':'1.2-2' }}
                                 </span>
                                 <input type="hidden" formControlName="stock">
