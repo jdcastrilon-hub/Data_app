@@ -3,4 +3,6 @@ export class Documentos_Combo {
     descripcion!: string;
     serie!: string;
     secuencia!: string;
+    // Resolucion que lleva el prefijo y el consecutivo de este documento
+    idResolucion!: number;
 }

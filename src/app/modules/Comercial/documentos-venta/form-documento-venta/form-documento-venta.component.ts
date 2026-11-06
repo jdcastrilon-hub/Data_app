@@ -9,6 +9,8 @@ import { SucursalCombo } from 'src/app/core/interfaces/Core/SucursalCombo';
 import { DocumentoVenta } from 'src/app/core/models/Ventas/DocumentoVenta';
 import { Auditoria } from 'src/app/core/models/core/Auditoria';
 import { DocumentosVentaService } from 'src/app/core/services/Ventas/documentos-venta.service';
+import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
+import { ResolucionCombo } from 'src/app/core/interfaces/Comercial/ResolucionCombo';
 import { SucursalServiceService } from 'src/app/core/services/General/sucursal-service.service';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
@@ -37,14 +39,27 @@ export class FormDocumentoVentaComponent {
   list_sucursal: SucursalCombo[] = [];
   SelectSucursalControl = new FormControl<SucursalCombo | null>(null, Validators.required);
 
-  // Valores fijos de "Clase": determinan que flujo transaccional consume el documento
-  // (venta-directa/POS solo trae los de clase 'Factura', ver repository_sucursal.py).
-  list_clases: string[] = ['Factura', 'NotaCredito', 'NotaDebito'];
+  // Resoluciones activas de la clase del documento, de toda la empresa o de la sucursal elegida.
+  // La resolucion es la duena del prefijo (serie) y del consecutivo del documento.
+  list_resoluciones: ResolucionCombo[] = [];
+
+  // Tipos de documento fijos (sin maestro: son pocos) y la clase de cada uno.
+  // La clase la deriva el backend del documento (repository_docum.
+  // CLASE_POR_DOCUMENTO); aqui solo se muestra. Venta-directa/POS solo trae los
+  // de clase 'Factura' (ver repository_sucursal.py). Si se agrega un tipo hay que
+  // tocar los dos lados.
+  list_documentos = [
+    { documento: 'Contado', clase: 'Factura' },
+    { documento: 'Credito', clase: 'Factura' },
+    { documento: 'Nota Credito', clase: 'NotaCredito' },
+    { documento: 'Nota Debito', clase: 'NotaDebito' },
+  ];
 
   @ViewChild('formDirective') formDirective!: NgForm;
 
   constructor(private fb: FormBuilder,
     private documentosService: DocumentosVentaService,
+    private resolucionesService: ResolucionesService,
     private sucursalService: SucursalServiceService,
     private logAuditoria: AuditoriaService,
     private notificacion: NotificacionesService,
@@ -67,15 +82,21 @@ export class FormDocumentoVentaComponent {
       idSucursal: [this.objeto.idSucursal],
       documento: [this.objeto.documento, Validators.required],
       descripcion: [this.objeto.descripcion, Validators.required],
-      serie: [this.objeto.serie, Validators.required],
-      clase: [this.objeto.clase, Validators.required],
-      // El backend la calcula sola (documento + codigo de sucursal) - ya no se
-      // escribe a mano, esto solo la muestra en edicion/vista para transparencia.
-      secuencia: [{ value: this.objeto.secuencia, disabled: true }],
+      // La serie es el prefijo de la resolucion elegida (la copia el backend).
+      idResolucion: [this.objeto.idResolucion, Validators.required],
+      // Derivada del documento (solo lectura), ver list_documentos.
+      clase: [{ value: this.objeto.clase, disabled: true }],
       aplicaPos: [false],
       activo: [true],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([])
+    });
+
+    // Al elegir el documento se muestra su clase (el backend la vuelve a derivar).
+    this.formulario.get('documento')?.valueChanges.subscribe((documento: string) => {
+      const clase = this.list_documentos.find(d => d.documento === documento)?.clase ?? null;
+      this.formulario.get('clase')?.setValue(clase, { emitEvent: false });
+      this.cargarResoluciones();
     });
 
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
@@ -88,6 +109,7 @@ export class FormDocumentoVentaComponent {
     this.SelectSucursalControl.valueChanges.subscribe(objectoSucursal => {
       if (objectoSucursal) {
         this.formulario.patchValue({ idSucursal: objectoSucursal.id });
+        this.cargarResoluciones();
       }
     });
 
@@ -131,6 +153,43 @@ export class FormDocumentoVentaComponent {
     });
   }
 
+  // Carga las resoluciones que pueden respaldar este documento (misma clase; de toda la
+  // empresa o de la sucursal elegida). En edicion, si la resolucion actual ya no esta
+  // activa (p. ej. tras una renovacion) se conserva como opcion para no perderla.
+  cargarResoluciones(): void {
+    const clase = this.formulario.get('clase')?.value;
+    const idSucursal = this.formulario.get('idSucursal')?.value;
+    if (!clase || !idSucursal) {
+      this.list_resoluciones = [];
+      return;
+    }
+
+    this.resolucionesService.listCombo(clase, idSucursal).subscribe(data => {
+      const actual = this.formulario.get('idResolucion')?.value;
+      this.list_resoluciones = data;
+
+      if (actual && !data.some(r => r.idResolucion === actual)) {
+        if (this.isEditMode && this.objeto.idResolucion === actual && this.objeto.resolucion) {
+          this.list_resoluciones = [...data, {
+            idResolucion: actual,
+            idSucursal: null,
+            prefijo: this.objeto.resolucion.prefijo,
+            nroResolucion: this.objeto.resolucion.nroResolucion,
+            siguienteNumero: this.objeto.resolucion.siguienteNumero,
+            restantes: null,
+            rangoHasta: null,
+            vigenciaHasta: null
+          }];
+        } else {
+          // Cambio de documento/sucursal: la resolucion elegida ya no aplica.
+          this.formulario.get('idResolucion')?.setValue(null);
+        }
+      } else if (!actual && data.length === 1) {
+        this.formulario.get('idResolucion')?.setValue(data[0].idResolucion);
+      }
+    });
+  }
+
   ModoEdicion(idSucursal: number, documento: string): void {
     this.documentosService.getDocumentoById(idSucursal, documento).subscribe({
       next: (data: DocumentoVenta) => {
@@ -143,9 +202,8 @@ export class FormDocumentoVentaComponent {
           idSucursal: data.idSucursal,
           documento: data.documento,
           descripcion: data.descripcion,
-          serie: data.serie,
+          idResolucion: data.idResolucion,
           clase: data.clase,
-          secuencia: data.secuencia,
           aplicaPos: data.aplicaPos === 'S',
           activo: data.activo === 'S'
         });
@@ -156,6 +214,7 @@ export class FormDocumentoVentaComponent {
         if (sucursalSeleccionada) {
           this.SelectSucursalControl.setValue(sucursalSeleccionada);
         }
+        this.cargarResoluciones();
       },
       error: (err) => {
         console.error('Error al cargar el documento de venta:', err);

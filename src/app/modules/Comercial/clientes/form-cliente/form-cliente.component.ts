@@ -1,6 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
-import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PersonaSearch } from '../../../../core/interfaces/Compras/PersonaSearch';
@@ -16,6 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { ModalSeleccionarPersonaComponent } from 'src/app/modules/resources/modal-seleccionar-persona/modal-seleccionar-persona.component';
 import { LoginService } from 'src/app/core/services/core/login.service';
+import { ComboDianCatalogoComponent } from 'src/app/modules/resources/combo-dian-catalogo/combo-dian-catalogo.component';
 
 // Estados posibles del sub-formulario de persona dentro del cliente:
 // - nueva: por defecto - el campo Numero/resto de datos estan abiertos, se
@@ -25,10 +26,13 @@ import { LoginService } from 'src/app/core/services/core/login.service';
 //   cargados) - "Cambiar persona" vuelve a "nueva".
 type EstadoPersona = 'existente' | 'nueva';
 
+// Codigo DIAN de "No responsable" (catalogo RESP_FISCAL): excluyente con las demas.
+const RESPONSABILIDAD_NO_RESPONSABLE = 'R-99-PN';
+
 @Component({
   selector: 'app-form-cliente',
   imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
-    RouterModule, MatCheckboxModule, PersonaComponent],
+    RouterModule, MatCheckboxModule, PersonaComponent, ComboDianCatalogoComponent],
   templateUrl: './form-cliente.component.html',
   styleUrl: './form-cliente.component.scss'
 })
@@ -74,13 +78,13 @@ export class FormClienteComponent {
       persona: PersonaComponent.crearFormGroup(),
       codigoTitular: [this.objeto.codigoTitular, Validators.required],
       nomCliente: [this.objeto.nomCliente, Validators.required],
-      direccion: [this.objeto.direccion, Validators.required],
-      mail: [this.objeto.mail, Validators.required],
       activo: [this.objeto.activo],
       observacion: [this.objeto.observacion],
+      responsabilidades: this.fb.nonNullable.control<string[]>([]),
       fechaMod: this.objeto.fechaMod,
       logs: this.fb.array([]),
     });
+    this.vigilarResponsabilidades();
 
     // No se usa formulario.disable(): los inputs usan [readonly] en la plantilla.
     // El checkbox es la excepción: HTML no tiene un "readonly" real, se deshabilita.
@@ -121,10 +125,9 @@ export class FormClienteComponent {
           idPersona: data.idPersona,
           codigoTitular: data.codigoTitular,
           nomCliente: data.nomCliente,
-          direccion: data.direccion,
-          mail: data.mail,
           activo: data.activo,
           observacion: data.observacion,
+          responsabilidades: data.responsabilidades ?? [],
         });
 
         // La persona ya esta ligada al cliente: queda bloqueada, igual que al
@@ -172,6 +175,27 @@ export class FormClienteComponent {
 
   get personaGroup(): FormGroup {
     return this.formulario.get('persona') as FormGroup;
+  }
+
+  get responsabilidadesControl(): FormControl<string[]> {
+    return this.formulario.get('responsabilidades') as FormControl<string[]>;
+  }
+
+  // 'No responsable' no se combina con otras responsabilidades: lo ultimo que el
+  // usuario marco manda (el select multiple devuelve los valores en el orden de la
+  // lista, no en el de los clics, por eso se compara con la seleccion anterior).
+  private vigilarResponsabilidades(): void {
+    let anterior: string[] = [];
+    this.responsabilidadesControl.valueChanges.subscribe(valor => {
+      let actual = valor ?? [];
+      if (actual.includes(RESPONSABILIDAD_NO_RESPONSABLE) && actual.length > 1) {
+        actual = anterior.includes(RESPONSABILIDAD_NO_RESPONSABLE)
+          ? actual.filter(c => c !== RESPONSABILIDAD_NO_RESPONSABLE)
+          : [RESPONSABILIDAD_NO_RESPONSABLE];
+        this.responsabilidadesControl.setValue(actual, { emitEvent: false });
+      }
+      anterior = actual;
+    });
   }
 
   get personaSubformDeshabilitado(): boolean {

@@ -29,6 +29,29 @@ export class FacturaReporteService {
   constructor(private empresaService: EmpresaServiceService) { }
 
   /**
+   * Arma el JSON que consumen la tirilla y la carta a partir de una venta ya cargada
+   * (ej. la que devuelve el backend al ver una factura, para reimprimirla).
+   */
+  public construirFacturaJson(venta: any, cliente: { codTit?: string; nombreCompleto?: string } | null | undefined): any {
+    const fecha = new Date(venta.fecDoc);
+    return {
+      consecutivo: `${venta.serie || ''}-${venta.nroDocum || ''}`,
+      fecha: new Intl.DateTimeFormat('es-CO', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(fecha).replace(',', ''),
+      cliente: `${cliente?.codTit || ''} - ${cliente?.nombreCompleto || ''}`,
+      // El backend devuelve los Decimal como texto ("12852.00"): se pasan a numero para
+      // que el PDF aplique el formato de miles y los calculos (cantidad * precio) funcionen.
+      items: (venta.detalles || []).map((d: any) => ({ ...d, cantidad: Number(d.cantidad), precio: Number(d.precio) })),
+      neto: Number(venta.impNeto),
+      impdcto: Number(venta.impDescuento),
+      impIVA: Number(venta.valorImpuesto1),
+      total: Number(venta.impTotal)
+    };
+  }
+
+  /**
    * Genera el PDF de la factura (tirilla o carta) y retorna la URL temporal del Blob.
    */
   public async generarUrlFactura(data: any, formato: FormatoFactura = 'TIRILLA'): Promise<string> {

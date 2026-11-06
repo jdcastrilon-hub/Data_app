@@ -1,0 +1,99 @@
+<main class="contenido">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title>RESOLUCIONES DE NUMERACION</mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+
+        <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+            @if (puedeCrear) {
+            <button mat-raised-button color="primary" routerLink="/resoluciones/new">Nuevo</button>
+            }
+            <div style="flex: 1; display: flex; justify-content: center;">
+                <mat-form-field class="form-field-compacto" appearance="outline"
+                    style="width: 320px; margin-bottom: -1.25em;">
+                    <mat-label>Buscar por prefijo o resolucion</mat-label>
+                    <input matInput [formControl]="buscadorControl" placeholder="Ej: FE, 18764000001">
+                    <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+            </div>
+        </mat-card-actions>
+        <mat-card-content class="mat-content">
+            <div class="table-scroll-container">
+                <table mat-table [dataSource]="dataSource">
+                    <ng-container matColumnDef="clase">
+                        <th mat-header-cell *matHeaderCellDef>Clase</th>
+                        <td mat-cell *matCellDef="let element">{{ element.clase }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="prefijo">
+                        <th mat-header-cell *matHeaderCellDef>Prefijo</th>
+                        <td mat-cell *matCellDef="let element">{{ element.prefijo }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="resolucion">
+                        <th mat-header-cell *matHeaderCellDef>Resolucion</th>
+                        <td mat-cell *matCellDef="let element">{{ element.nroResolucion || 'Numeracion interna' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="sucursal">
+                        <th mat-header-cell *matHeaderCellDef>Sucursal</th>
+                        <td mat-cell *matCellDef="let element">{{ element.sucursal?.nomSucursal || 'Toda la empresa' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="rango">
+                        <th mat-header-cell *matHeaderCellDef>Rango</th>
+                        <td mat-cell *matCellDef="let element">
+                            {{ element.rangoDesde !== null ? element.rangoDesde + ' - ' + element.rangoHasta : 'Sin tope' }}
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="vigencia">
+                        <th mat-header-cell *matHeaderCellDef>Vigente hasta</th>
+                        <td mat-cell *matCellDef="let element">{{ element.vigenciaHasta ? (element.vigenciaHasta | date: 'dd/MM/yyyy') : '-' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="siguiente">
+                        <th mat-header-cell *matHeaderCellDef>Siguiente</th>
+                        <td mat-cell *matCellDef="let element">{{ element.siguienteNumero }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="restantes">
+                        <th mat-header-cell *matHeaderCellDef>Restantes</th>
+                        <td mat-cell *matCellDef="let element">{{ element.restantes !== null ? element.restantes : '-' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="enlace">
+                        <th mat-header-cell *matHeaderCellDef>En el proveedor</th>
+                        <td mat-cell *matCellDef="let element">{{ element.idExterno || '-' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="estado">
+                        <th mat-header-cell *matHeaderCellDef>Estado</th>
+                        <td mat-cell *matCellDef="let element">
+                            <span class="status-badge" [ngClass]="element.activo ? 'active' : 'inactive'">
+                                {{ element.activo ? 'Activo' : 'Inactivo' }}
+                            </span>
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="actions">
+                        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+                        <td mat-cell *matCellDef="let element">
+                            <button mat-icon-button (click)="visualizarResolucion(element.idResolucion)"
+                                matTooltip="Visualizar" matTooltipPosition="above">
+                                <mat-icon>description</mat-icon>
+                            </button>
+                            @if (puedeEditar) {
+                            <button mat-icon-button (click)="editarResolucion(element.idResolucion)">
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            }
+                            @if (puedeEliminar) {
+                            <button mat-icon-button matSuffix (click)="eliminarResolucion(element.idResolucion)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                            }
+                        </td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+                </table>
+            </div>
+            <mat-paginator [length]="totalRegistros" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions"
+                [pageIndex]="paginaActual" (page)="cambiarPagina($event)" showFirstLastButtons></mat-paginator>
+        </mat-card-content>
+    </mat-card>
+</main>

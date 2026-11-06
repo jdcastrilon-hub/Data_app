@@ -1,29 +1,41 @@
-<form [formGroup]="formulario" #formDirective="ngForm" (keydown.enter)="$event.preventDefault()"
+<form [formGroup]="formulario" #formDirective="ngForm" [class.en-modal]="enModal" (keydown.enter)="$event.preventDefault()"
     (ngSubmit)="enviarFormulario()">
     <mat-card appearance="raised">
         <mat-card-header class="mat-header">
             <mat-card-title class="titulo-con-boton">
+                @if (!enModal) {
                 <a mat-icon-button color="primary" routerLink="/ventapos">
                     <mat-icon>list</mat-icon>
                 </a>
+                }
                 <span>{{titulo_form}}</span>
+                <div class="acciones-titulo">
+                    @if (puedeReimprimir) {
+                    <button mat-icon-button type="button" (click)="reimprimirFactura()" title="Reimprimir factura">
+                        <mat-icon>print</mat-icon>
+                    </button>
+                    }
+                    @if (enModal) {
+                    <button mat-icon-button type="button" class="btn-cerrar-modal" (click)="cerrarModal()" title="Cerrar">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
+                </div>
 
             </mat-card-title>
         </mat-card-header>
         <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
 
         @if (turnoCerrado) {
-        <div style="display:flex; align-items:center; gap:8px; padding:10px 16px; background-color:#fff3e0; color:#8a5a00; border-bottom:1px solid #ffe0b2;">
+        <div
+            style="display:flex; align-items:center; gap:8px; padding:10px 16px; background-color:#fff3e0; color:#8a5a00; border-bottom:1px solid #ffe0b2;">
             <mat-icon style="color:#f57c00;">warning</mat-icon>
-            <span>Esta venta se registro con un turno que ya esta cerrado, por eso solo se puede visualizar, no editar.</span>
+            <span>Esta venta se registro con un turno que ya esta cerrado, por eso solo se puede visualizar, no
+                editar.</span>
         </div>
         }
 
-        <mat-tab-group [(selectedIndex)]="selectedTabIndex" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
-
-            <mat-tab label="Datos Generales" style="background-color: brown;">
-
-                <div class="bloque">
+<div class="bloque">
 
                     <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
 
@@ -45,7 +57,6 @@
                                 <mat-label>Fecha Venta</mat-label>
                                 <input matInput [matDatepicker]="picker" placeholder="dd/mm/yyyy"
                                     formControlName="fecDoc">
-                                <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
                                 <mat-datepicker #picker></mat-datepicker>
                             </mat-form-field>
                         </div>
@@ -73,9 +84,9 @@
                                         (articuloSeleccionado)="onArticuloChange($event, i)">
                                     </articulo-autocomplet>
 
-                                    <button mat-icon-button color="warn" type="button"
+                                    <button mat-icon-button color="warn" type="button" class="btn-quitar-linea"
                                         (click)="eliminarLineaDetalles(i)">
-                                        <mat-icon>delete_outline</mat-icon>
+                                        <mat-icon>close</mat-icon>
                                     </button>
                                 </div>
                             </td>
@@ -89,7 +100,8 @@
                                 <combo-lote [idArticulo]="row.get('idArticulo')?.value"
                                     [idLoteActual]="row.get('idLote')?.value" [permitirCrear]="false"
                                     (loteSeleccionado)="onLoteChange($event, i)"></combo-lote>
-                                <mat-error *ngIf="row.get('idLote')?.hasError('loteRequerido') && row.get('idLote')?.touched">
+                                <mat-error
+                                    *ngIf="row.get('idLote')?.hasError('loteRequerido') && row.get('idLote')?.touched">
                                     Debe seleccionar un lote
                                 </mat-error>
                                 } @else {
@@ -111,16 +123,11 @@
                         <ng-container matColumnDef="precio">
                             <th mat-header-cell *matHeaderCellDef class="text-right">Precio</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <input #inputCosto matInput formControlName="precio" placeholder="Nombre"
-                                    class="text-right" />
-
-
-                                <mat-error *ngIf="row.get('precio')?.hasError('required')">
-                                    La cantidad es obligatoria.
-                                </mat-error>
-                                <mat-error *ngIf="row.get('precio')?.hasError('min')">
-                                    La cantidad debe ser mayor a 0.
-                                </mat-error>
+                                <!-- El precio no es editable en el POS: sale de la lista de precios. -->
+                                <span>
+                                    {{ precioMostrado(row) | currency }}
+                                </span>
+                                <input type="hidden" formControlName="precio">
                             </td>
                         </ng-container>
 
@@ -128,7 +135,8 @@
                             <th mat-header-cell *matHeaderCellDef class="text-right">Cantidad</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
 
-                                <input matInput formControlName="cantidad" placeholder="Nombre" class="text-right" />
+                                <input #inputCantidad matInput formControlName="cantidad" placeholder="Nombre"
+                                    class="text-right" (focus)="seleccionarTexto($event)" />
 
 
                                 <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
@@ -149,6 +157,9 @@
                                 @if (columnasEditables) {
                                 <!-- Modo Detalle: Se puede editar -->
                                 <input matInput formControlName="porc_dcto" placeholder="Nombre" class="text-right" />
+                                <mat-error *ngIf="row.get('porc_dcto')?.hasError('descuentoMaximo')">
+                                    Maximo {{ maxDescuento }}%.
+                                </mat-error>
                                 } @else {
                                 <!-- Modo General o No Aplica: Solo lectura -->
                                 {{ row.get('porc_dcto')?.value }}
@@ -173,7 +184,7 @@
                             <th mat-header-cell *matHeaderCellDef>Neto</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <span>
-                                    {{ row.get('neto')?.value }}
+                                    {{ row.get('neto')?.value | currency }}
                                 </span>
                                 <input type="hidden" formControlName="neto">
                             </td>
@@ -183,7 +194,7 @@
                             <th mat-header-cell *matHeaderCellDef>Imp. Dcto</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <span>
-                                    {{ row.get('imp_dcto')?.value }}
+                                    {{ row.get('imp_dcto')?.value | currency }}
                                 </span>
                                 <input type="hidden" formControlName="imp_dcto">
                             </td>
@@ -192,7 +203,7 @@
                             <th mat-header-cell *matHeaderCellDef>Valor IVA</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <span>
-                                    {{ row.get('valorImpuesto1')?.value }}
+                                    {{ row.get('valorImpuesto1')?.value | currency }}
                                 </span>
                                 <input type="hidden" formControlName="valorImpuesto1">
                             </td>
@@ -202,7 +213,7 @@
                             <th mat-header-cell *matHeaderCellDef>Total</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <span>
-                                    {{ row.get('importeTotal')?.value }}
+                                    {{ row.get('importeTotal')?.value | currency }}
                                 </span>
                                 <input type="hidden" formControlName="importeTotal">
                             </td>
@@ -242,7 +253,7 @@
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                         <mat-label>% Dcto</mat-label>
                                         <input matInput formControlName="porcDescuento">
-                                        <mat-error>Codigo requerido</mat-error>
+                                        <mat-error>El descuento maximo permitido es {{ maxDescuento }}%</mat-error>
                                     </mat-form-field>
                                 </div>
 
@@ -264,17 +275,23 @@
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                         <mat-label>Valor Ingreso</mat-label>
                                         <input matInput #impIgresoInput formControlName="impIgreso"
-                                            (input)="onImpIgresoInput($event)"
-                                            placeholder="Dejar vacio = pago exacto">
+                                            (input)="onImpIgresoInput($event)" placeholder="Dejar vacio = pago exacto">
                                     </mat-form-field>
                                     }
                                 </div>
                             </div>
-
+                            @if (esPagoMixto) {
+                            <form-mediopago [totalFactura]="totalFinal" [mediospago]="mediosPagoReales"
+                                [lineasIniciales]="lineasPagoIniciales" [soloLectura]="isReadOnly"
+                                (pagosActualizados)="onPagosActualizados($event)">
+                            </form-mediopago>
+                            }
 
 
                         </mat-card-content>
                     </mat-card>
+
+
 
                     <div class="right-column">
 
@@ -315,65 +332,21 @@
                     </div>
                 </div>
 
-
-
-
-            </mat-tab>
-            <mat-tab label="Medio de Pago y Totales" style="background-color: brown;">
-
-
-                <div class="main-container">
-                    <mat-card class="section facturacion">
-                        <mat-card-content>
-                            @if (esPagoMixto) {
-                            <form-mediopago [totalFactura]="totalFinal" [mediospago]="mediosPagoReales"
-                                [lineasIniciales]="lineasPagoIniciales"
-                                (pagosActualizados)="onPagosActualizados($event)">
-                            </form-mediopago>
-                            } @else {
-                            <p>Selecciona "Pago Mixto" en Forma de Pago (pestaña Datos Generales) para dividir el pago en varios medios.</p>
-                            }
-
-                        </mat-card-content>
-                    </mat-card>
-
-                    <div class="right-column">
-
-                        <mat-card class="section totals-card">
-                            <mat-card-header><mat-card-title>Totales</mat-card-title></mat-card-header>
-                            <mat-card-content>
-                                <div class="totals-grid">
-                                    <div class="total-row">
-                                        <span class="total-label">Neto:</span>
-                                        <span class="total-value">{{ totalNeto | currency }}</span>
-                                    </div>
-                                    <div class="total-row">
-                                        <span class="total-label">Impuesto IVA:</span>
-                                        <span class="total-value">{{ totalImpuesto1 | currency }}</span>
-                                    </div>
-                                    <div class="total-row">
-                                        <span class="total-label">Descuento:</span>
-                                        <span class="total-value">{{ totalDcto | currency }}</span>
-                                    </div>
-                                    <div class="grand-total">
-                                        <span class="total-value">{{ totalFinal | currency }}</span>
-                                    </div>
-                                </div>
-
-                            </mat-card-content>
-                        </mat-card>
-                    </div>
-                </div>
-            </mat-tab>
-
-        </mat-tab-group>
         <br>
 
+        @if (!enModal) {
         <mat-card-actions class="mat-accion-botones">
-            <button mat-raised-button color="primary" type="submit">Guardar</button>
+            @if (!isReadOnly) {
+            <button mat-raised-button color="primary" type="submit"
+                [disabled]="guardando || (!isEditMode && sinCodigo)">Guardar</button>
+            @if (!isEditMode && sinCodigo) {
+            <button mat-button type="button" (click)="solicitarCodigo()">Reintentar código</button>
+            }
+            }
             <br>
             <button mat-raised-button color="warn" type="button" routerLink="/ventapos">Cancelar</button>
         </mat-card-actions>
+        }
 
     </mat-card>
 

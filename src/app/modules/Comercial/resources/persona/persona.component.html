@@ -3,7 +3,7 @@
   <div fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="24px" class="tipo-persona-row">
     <span class="tipo-persona-label">Tipo de Persona</span>
     <mat-radio-group aria-label="Tipo de Persona" color="primary" [value]="esJuridica ? 'juridica' : 'natural'"
-      (change)="elegirTipoPersona($event.value)">
+      [disabled]="disabled" (change)="elegirTipoPersona($event.value)">
       <mat-radio-button value="natural">Natural</mat-radio-button>
       <mat-radio-button value="juridica">Juridica</mat-radio-button>
     </mat-radio-group>

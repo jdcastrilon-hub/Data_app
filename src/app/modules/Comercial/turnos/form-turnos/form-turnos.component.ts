@@ -16,7 +16,6 @@ import { UltimaCaja } from 'src/app/core/interfaces/Comercial/UltimaCaja';
 import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
-import { NumeradorService } from 'src/app/core/services/core/numerador.service';
 
 @Component({
   selector: 'app-form-turnos',
@@ -58,7 +57,6 @@ export class FormTurnosComponent {
     private logAuditoria: AuditoriaService,
     private notificacion: NotificacionesService,
     private loginService: LoginService,
-    private numeradorService: NumeradorService,
     private router: Router,
     private route: ActivatedRoute
   ) {
@@ -69,10 +67,8 @@ export class FormTurnosComponent {
     console.log("form turno")
     //Se instancias las variables para el formulario
     this.formulario = this.fb.group({
-      // id: el numero real lo asigna el backend (numerador "TURNO" en
-      // md_numeradores) recien al guardar. Aca solo se muestra un valor
-      // tentativo (previsualizarNumerador) - disabled para que no sea editable,
-      // mismo criterio que "Factura" en venta-directa.
+      // id: lo asigna el backend al guardar (secuencia unica t_abrirturno_id_seq,
+      // no hay consecutivo por empresa) - solo lectura, se llena al ver/editar.
       id: [{ value: this.objeto.id, disabled: true }],
       idCaja: [this.objeto.idCaja, Validators.required],
       fecha: [new Date(), Validators.required],
@@ -130,7 +126,6 @@ export class FormTurnosComponent {
         //Carga sucursales
         this.cargarSucursales();
         this.cargarUltimaCaja();
-        this.previsualizarNumerador();
       }
     });
   }
@@ -180,26 +175,6 @@ export class FormTurnosComponent {
       },
       error: (err) => {
         console.error('Error cargando empresas', err);
-      }
-    });
-  }
-
-  /**
-   * Muestra el numero de turno tentativo (sin consumir el numerador real,
-   * mismo mecanismo que "Factura" en venta-directa). El numero definitivo lo
-   * asigna el backend recien al guardar (md_numeradores, codigo "TURNO").
-   */
-  previsualizarNumerador(): void {
-    const idEmp = this.loginService.getIdEmpresaActual();
-    if (!idEmp) {
-      return;
-    }
-    this.numeradorService.preview(idEmp, 'TURNO').subscribe({
-      next: (data) => {
-        this.formulario.get('id')?.patchValue(data.next_value);
-      },
-      error: (err) => {
-        console.error('Error (previsualizarNumerador)', err);
       }
     });
   }

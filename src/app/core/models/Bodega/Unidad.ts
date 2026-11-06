@@ -7,6 +7,7 @@ export class Unidad{
     nomUnidad!: string;
     esPaquete! :string;
     convertUnidad! : number;
+    codDian?: string | null;
     fechaMod! : Date;
     logs!: Auditoria[];
 

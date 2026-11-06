@@ -6,6 +6,7 @@ export class MediosPago {
     tipo!: string;
     orden!: number;
     idBanco?: number;
+    codDian?: string | null;
     banco?: { nomBanco: string };
     fechaMod!: Date;
     logs!: Auditoria[];

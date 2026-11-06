@@ -31,3 +31,13 @@
   flex-direction: column;
   padding: 4px 16px;
 }
+
+// Utilidad o markup negativos (precio por debajo del costo)
+.valor-negativo {
+  color: #c62828;
+  font-weight: 500;
+}
+
+.celda-acciones {
+  white-space: nowrap;
+}

@@ -9,4 +9,6 @@ export interface MovimientoStock {
     vista: string;
     fecha_mod: string | null;
     usuario_mod: string | null;
+    // Factura (serie + numero fiscal) del documento; 'Pendiente' si aun no tiene; null si no es factura/nota
+    factura: string | null;
 }

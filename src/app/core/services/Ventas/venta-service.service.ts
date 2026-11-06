@@ -13,6 +13,7 @@ interface ApiResponse<T = void> {
   status: 'success' | 'error'; // Uso de literales para mejor tipado
   message: string;
   data?: T; // La T es genérica y el ? la hace opcional
+  repetida?: boolean; // true si el codigo unico ya tenia una venta (reenvio): no se creo otra
 }
 
 @Injectable({
@@ -60,6 +61,13 @@ export class VentaServiceService {
     return this.http.get<any>(this.url + "stock-precio-masivo", { params });
   }
 
+  // Codigo unico de la venta que se esta por armar (contador global de la empresa). Se pide al
+  // abrir la pantalla y despues de cada venta guardada; viaja en el guardado para que un doble
+  // clic o un reenvio no cree la venta dos veces.
+  nuevoCodigo(): Observable<number> {
+    return this.http.get<{ codigoUnico: number }>(this.url + "nuevo-codigo").pipe(map(r => r.codigoUnico));
+  }
+
   //Guardar venta directa
   save(objecto: any): Observable<any> {
     return this.http.post<ApiResponse>(this.url + "save", objecto).pipe(
@@ -68,7 +76,7 @@ export class VentaServiceService {
         if (response.status !== 'success') {
           throw new Error(response.message || 'Error desconocido al guardar la venta.');
         }
-        return response.data;
+        return { ...(response.data as any), repetida: !!response.repetida };
       })
     );
   }
@@ -95,7 +103,7 @@ export class VentaServiceService {
           // Si el estado no es 'ok', lanzamos un error para que lo maneje el 'subscribe'
           throw new Error(response.message || 'Error desconocido al guardar la categoría.');
         }
-        return response.data;
+        return { ...(response.data as any), repetida: !!response.repetida };
       })
     );
   }

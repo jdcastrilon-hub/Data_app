@@ -42,6 +42,17 @@ export const COMERCIAL_ROUTES: Routes = [
     { path: 'documentos-venta/new', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Nuevo documento de venta' },
     { path: 'documentos-venta/view/:idSucursal/:documento', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Documento de venta' },
     { path: 'documentos-venta/edit/:idSucursal/:documento', loadComponent: () => import('./documentos-venta/form-documento-venta/form-documento-venta.component').then(m => m.FormDocumentoVentaComponent), title: 'Editar documento de venta' },
+    { path: 'resoluciones', loadComponent: () => import('./resoluciones/resoluciones.component').then(m => m.ResolucionesComponent), title: 'Resoluciones' },
+    {
+        path: 'resoluciones/new', loadComponent: () => import('./resoluciones/form-resolucion/form-resolucion.component').then(m => m.FormResolucionComponent), title: 'Nueva resolución',
+        canActivate: [permisoGuard], data: { menuCodigo: 'VEN_RESOL', accion: 'CREAR' }
+    },
+    { path: 'resoluciones/view/:id', loadComponent: () => import('./resoluciones/form-resolucion/form-resolucion.component').then(m => m.FormResolucionComponent), title: 'Resolución' },
+    {
+        path: 'resoluciones/edit/:id', loadComponent: () => import('./resoluciones/form-resolucion/form-resolucion.component').then(m => m.FormResolucionComponent), title: 'Editar resolución',
+        canActivate: [permisoGuard], data: { menuCodigo: 'VEN_RESOL', accion: 'EDITAR' }
+    },
+    { path: 'facturacionelectronica', loadComponent: () => import('./facturacion-electronica/facturacion-electronica.component').then(m => m.FacturacionElectronicaComponent), title: 'Facturación electrónica' },
     { path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Reportes de Ventas' },
     { path: 'listaprecios', loadComponent: () => import('./lista-precios/lista-precios.component').then(m => m.ListaPreciosComponent), title: 'Lista de Precios' },
     { path: 'listaprecios/new', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Nueva lista de precios' },

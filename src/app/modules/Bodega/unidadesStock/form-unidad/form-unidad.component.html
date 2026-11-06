@@ -40,6 +40,14 @@
                             </mat-form-field>
                         </div>
                     </div>
+                    <div fxLayout="row" fxLayout.lt-md="column" fxLayoutAlign="space-between stretch"
+                        fxLayoutGap="10px">
+                        <div fxFlex="50" fxFlex.lt-md="100%">
+                            <combo-dian-catalogo tipo="UNIDAD_MEDIDA" [control]="codDianControl"
+                                etiqueta="Código DIAN (facturación electrónica)" [opcionview]="isReadOnly">
+                            </combo-dian-catalogo>
+                        </div>
+                    </div>
 
                 </div>
             </mat-tab>

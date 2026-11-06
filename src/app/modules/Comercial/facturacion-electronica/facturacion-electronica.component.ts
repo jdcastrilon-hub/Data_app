@@ -1,0 +1,192 @@
+import { Component } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FlexLayoutModule } from '@angular/flex-layout';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { modules_depencias } from '../../dependencias/modules_depencias.module';
+import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+import { ConfFacturacionElectronica } from 'src/app/core/models/Ventas/ConfFacturacionElectronica';
+import { ProveedorFE } from 'src/app/core/interfaces/Comercial/ProveedorFE';
+import { FacturacionElectronicaService } from 'src/app/core/services/Ventas/facturacion-electronica.service';
+import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
+import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
+import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
+
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'VEN_FE';
+const CAMPOS_CREDENCIAL = ['clientId', 'clientSecret', 'usuario', 'password'];
+
+// Las credenciales van completas o no van: si se digita alguna, las cuatro son obligatorias;
+// si no se digita ninguna, se conservan las ya guardadas.
+function credencialesCompletas(grupo: AbstractControl): ValidationErrors | null {
+  const valores = CAMPOS_CREDENCIAL.map(c => (grupo.get(c)?.value ?? '').toString().trim());
+  const llenos = valores.filter(v => v !== '').length;
+  return llenos === 0 || llenos === CAMPOS_CREDENCIAL.length ? null : { credencialesIncompletas: true };
+}
+
+@Component({
+  selector: 'app-facturacion-electronica',
+  standalone: true,
+  imports: [modules_depencias, ReactiveFormsModule, FormsModule, FlexLayoutModule, MatSlideToggleModule],
+  templateUrl: './facturacion-electronica.component.html',
+  styleUrl: './facturacion-electronica.component.scss'
+})
+export class FacturacionElectronicaComponent {
+
+  formulario!: FormGroup;
+  objeto: ConfFacturacionElectronica = new ConfFacturacionElectronica();
+  list_proveedores: ProveedorFE[] = [];
+  puedeEditar = false;
+  guardando = false;
+
+  list_ambientes = [
+    { valor: 'SANDBOX', nombre: 'Pruebas (sandbox)' },
+    { valor: 'PRODUCCION', nombre: 'Producción' },
+  ];
+
+  constructor(
+    private fb: FormBuilder,
+    private service: FacturacionElectronicaService,
+    private notificacion: NotificacionesService,
+    private logAuditoria: AuditoriaService,
+    private permisosState: PermisosStateService,
+    private dialog: MatDialog
+  ) { }
+
+  ngOnInit(): void {
+    this.formulario = this.fb.group({
+      idProveedor: [null as number | null, Validators.required],
+      activo: [false],
+      ambiente: ['SANDBOX', Validators.required],
+      enviarEmail: [true],
+      timeoutPosSeg: [8, [Validators.required, Validators.min(1), Validators.max(60)]],
+      credenciales: this.fb.group({
+        clientId: [''],
+        clientSecret: [''],
+        usuario: [''],
+        password: ['']
+      }, { validators: credencialesCompletas })
+    });
+
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+      if (!this.puedeEditar) {
+        this.formulario.disable();
+      }
+    });
+
+    this.service.listProveedores().subscribe({
+      next: (data) => this.list_proveedores = data,
+      error: (err) => console.error('Error cargando proveedores', err)
+    });
+
+    this.cargarConfiguracion();
+  }
+
+  get credencialesGroup(): FormGroup {
+    return this.formulario.get('credenciales') as FormGroup;
+  }
+
+  get proveedorElegido(): ProveedorFE | undefined {
+    return this.list_proveedores.find(p => p.idProveedor === this.formulario.get('idProveedor')?.value);
+  }
+
+  // URL a la que se conectara segun proveedor y ambiente (solo informativa).
+  get urlBase(): string {
+    const proveedor = this.proveedorElegido ?? this.objeto.proveedor;
+    if (!proveedor) {
+      return '';
+    }
+    return this.formulario.get('ambiente')?.value === 'PRODUCCION' ? proveedor.urlProduccion : proveedor.urlSandbox;
+  }
+
+  // Cambiar de proveedor borra las credenciales y el enlace de los rangos con el proveedor anterior.
+  get cambiaProveedor(): boolean {
+    const guardado = this.objeto.proveedor?.idProveedor;
+    return !!this.objeto.credencialesConfiguradas && !!guardado
+      && this.formulario.get('idProveedor')?.value !== guardado;
+  }
+
+  get credencialesIncompletas(): boolean {
+    return this.credencialesGroup.hasError('credencialesIncompletas');
+  }
+
+  cargarConfiguracion(): void {
+    this.service.getConfig().subscribe({
+      next: (data) => {
+        this.objeto = data;
+        this.formulario.patchValue({
+          idProveedor: data.idProveedor,
+          activo: data.activo,
+          ambiente: data.ambiente,
+          enviarEmail: data.enviarEmail,
+          timeoutPosSeg: data.timeoutPosSeg
+        });
+        this.credencialesGroup.reset({ clientId: '', clientSecret: '', usuario: '', password: '' });
+      },
+      error: (err) => {
+        console.error('Error cargando la configuración', err);
+        this.notificacion.showError('No se pudo cargar la configuración de facturación electrónica.');
+      }
+    });
+  }
+
+  verHistorialAuditoria(): void {
+    const dialogRef = this.dialog.open(AuditoriaDialogComponent, {
+      width: '500px',
+      data: {
+        titulo: 'Historial de Auditoría - Facturación electrónica',
+        logs: this.objeto.logs
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      (document.activeElement as HTMLElement)?.blur();
+    });
+  }
+
+  guardar(): void {
+    this.formulario.markAllAsTouched();
+    if (this.formulario.invalid) {
+      this.notificacion.showError('Revisa los campos marcados antes de guardar.');
+      return;
+    }
+
+    const valor = this.formulario.getRawValue();
+    const credenciales = valor.credenciales;
+    const digitoCredenciales = CAMPOS_CREDENCIAL.every(c => (credenciales[c] ?? '').toString().trim() !== '');
+
+    const logData = this.logAuditoria.generarLog(this.objeto.proveedor ? 'Edicion' : 'Nuevo');
+    const payload: any = {
+      idProveedor: valor.idProveedor,
+      activo: valor.activo,
+      ambiente: valor.ambiente,
+      enviarEmail: valor.enviarEmail,
+      timeoutPosSeg: valor.timeoutPosSeg,
+      fechaMod: new Date().toISOString(),
+      logs: [...(this.objeto.logs ?? []), logData]
+    };
+    if (digitoCredenciales) {
+      payload.credenciales = {
+        clientId: credenciales.clientId.trim(),
+        clientSecret: credenciales.clientSecret.trim(),
+        usuario: credenciales.usuario.trim(),
+        password: credenciales.password
+      };
+    }
+
+    this.guardando = true;
+    this.service.save(payload).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.notificacion.showSuccess('¡Configuración de facturación electrónica guardada con éxito!');
+        this.cargarConfiguracion();
+      },
+      // El interceptor ya muestra el mensaje del servidor.
+      error: (err) => {
+        this.guardando = false;
+        console.error('Error guardando la configuración', err);
+      }
+    });
+  }
+}

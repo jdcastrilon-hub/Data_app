@@ -14,10 +14,13 @@ import { MonitorstockService } from 'src/app/core/services/Bodega/monitorstock.s
 
 export interface ModalMovimientosData {
   idArticulo: number;
-  idCodBarra: number;
+  idCodBarra: number; // 0 = todos los codigos de barra del articulo
   codArticulo: string;
   nomArticulo: string;
-  codBarra: string;
+  codBarra?: string;
+  idBodega?: number; // 0 o ausente = todas las bodegas
+  nomBodega?: string; // con bodega fija el titulo la nombra y la columna Bodega sobra
+  saldo?: number; // existencia actual del articulo, se muestra en el titulo si viene
 }
 
 @Component({
@@ -29,7 +32,7 @@ export interface ModalMovimientosData {
 })
 export class ModalMovimientosComponent {
 
-  columnasMovimientos: string[] = ['fec_doc', 'documento', 'nro_docum', 'bodega', 'tipo_movimiento', 'cantidad', 'vista', 'fecha_mod', 'usuario_mod'];
+  columnasMovimientos: string[] = [];
   movimientos: MovimientoStock[] = [];
   cargando = false;
 
@@ -49,6 +52,9 @@ export class ModalMovimientosComponent {
     this.fechaFinal = new Date();
     this.fechaInicial = new Date();
     this.fechaInicial.setDate(this.fechaInicial.getDate() - 30);
+
+    // Con una bodega fija (viene del titulo) la columna Bodega es redundante; sin ella (Inventario) se necesita.
+    this.columnasMovimientos = ['fec_doc', 'documento', 'nro_docum', 'factura', ...(data.nomBodega ? [] : ['bodega']), 'estado', 'tipo_movimiento', 'cantidad', 'vista', 'fecha_mod', 'usuario_mod'];
   }
 
   ngOnInit(): void {
@@ -57,7 +63,7 @@ export class ModalMovimientosComponent {
 
   consultar(): void {
     this.cargando = true;
-    this.service.kardexArticulo(this.data.idArticulo, this.data.idCodBarra, this.fechaInicial, this.fechaFinal)
+    this.service.kardexArticulo(this.data.idArticulo, this.data.idCodBarra, this.fechaInicial, this.fechaFinal, this.data.idBodega ?? 0)
       .subscribe({
         next: (data) => {
           this.movimientos = data;

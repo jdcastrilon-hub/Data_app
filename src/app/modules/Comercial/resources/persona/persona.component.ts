@@ -19,11 +19,14 @@ export interface PersonaResumen {
   nombreCompleto: string;
 }
 
-// Codigo de tipo de documento que identifica una persona juridica en el catalogo
-// (m_tipodocumentos) - el resto de codigos (CC, CE, TI...) son persona natural.
-// Es una convencion, no una columna propia: ver docs/tecnica/... analisis de
-// Persona Natural/Juridica (Proveedores/Clientes).
-const CODIGO_TIPODOC_JURIDICA = 'NIT';
+// Tipo de persona: dato propio de la persona (m_personas.tipo_persona). Una persona
+// natural puede tener NIT, asi que el documento solo SUGIERE el tipo: al elegir un
+// documento NIT/NITE el tipo pasa a Juridica, y cualquier otro a Natural; el usuario
+// puede corregirlo despues con el selector.
+const TIPO_PERSONA_JURIDICA = 'J';
+const TIPO_PERSONA_NATURAL = 'N';
+const CODIGO_TIPODOC_NIT = 'NIT';
+const CODIGOS_TIPODOC_JURIDICA = [CODIGO_TIPODOC_NIT, 'NITE'];
 
 @Component({
   selector: 'app-persona',
@@ -76,12 +79,15 @@ export class PersonaComponent implements OnInit, OnChanges {
   list_tipos: TipoDocumento[] = [];
   SelecTiposControl = new FormControl<TipoDocumento | null>(this.defaultTipoDoc, Validators.required);
 
-  // Tipo de Persona (Natural/Juridica) - no es un campo propio, se infiere del
-  // tipo de documento elegido (NIT = Juridica). Determina que campos aplican:
-  // Juridica no tiene Sexo ni separa Nombres/Apellidos (un solo campo, "Razon
-  // Social"). Ver docs/tecnica/... analisis Persona Natural/Juridica.
+  // Tipo de Persona (Natural/Juridica): control propio `tipoPersona` del FormGroup.
+  // Determina que campos aplican: Juridica no tiene Sexo ni separa
+  // Nombres/Apellidos (un solo campo, "Razon Social").
   get esJuridica(): boolean {
-    return this.SelecTiposControl.value?.codigoTipoDocumento === CODIGO_TIPODOC_JURIDICA;
+    return this.group.get('tipoPersona')?.value === TIPO_PERSONA_JURIDICA;
+  }
+
+  private esDocumentoJuridico(tipo: TipoDocumento | null): boolean {
+    return !!tipo && CODIGOS_TIPODOC_JURIDICA.includes(tipo.codigoTipoDocumento);
   }
 
   //Tipos de sexo
@@ -114,6 +120,7 @@ export class PersonaComponent implements OnInit, OnChanges {
       telefono: new FormControl(data?.telefono ?? ''),
       email: new FormControl(data?.email ?? ''),
       idCiudad: new FormControl(data?.idCiudad ?? PersonaComponent.DEFAULT_CIUDAD.idCiudad, Validators.required),
+      tipoPersona: new FormControl(data?.tipoPersona ?? TIPO_PERSONA_NATURAL),
       fechaMod: new FormControl(data?.fechaMod ?? null),
       nombreCompleto: new FormControl(data?.nombreCompleto ?? ''),
     });
@@ -139,6 +146,9 @@ export class PersonaComponent implements OnInit, OnChanges {
     // Los combos "amigables" (objeto completo) sincronizan contra los campos crudos del FormGroup del padre
     this.SelecTiposControl.valueChanges.subscribe(tipo => {
       this.group.get('idTipoDoc')?.setValue(tipo?.id ?? null);
+      // El usuario cambio el documento: se sugiere el tipo de persona que le corresponde.
+      this.group.get('tipoPersona')?.setValue(
+        this.esDocumentoJuridico(tipo) ? TIPO_PERSONA_JURIDICA : TIPO_PERSONA_NATURAL);
     });
     this.SelecSexoControl.valueChanges.subscribe(sexo => {
       this.group.get('sexo')?.setValue(sexo);
@@ -154,11 +164,10 @@ export class PersonaComponent implements OnInit, OnChanges {
       if (match && this.SelecTiposControl.value?.id !== id) {
         this.SelecTiposControl.setValue(match, { emitEvent: false });
       }
-      // El tipo de documento es lo que determina Natural/Juridica: cualquier
-      // cambio (por el usuario o por cargar un registro existente) recalcula
-      // que campos aplican.
-      this.aplicarConsecuenciasTipoPersona();
     });
+    // Natural/Juridica determina que campos aplican: cualquier cambio (por el
+    // usuario o por cargar un registro existente) los recalcula.
+    this.group.get('tipoPersona')?.valueChanges.subscribe(() => this.aplicarConsecuenciasTipoPersona());
     this.group.get('sexo')?.valueChanges.subscribe(sexo => {
       if (sexo && this.SelecSexoControl.value !== sexo) {
         this.SelecSexoControl.setValue(sexo, { emitEvent: false });
@@ -185,16 +194,17 @@ export class PersonaComponent implements OnInit, OnChanges {
     }
   }
 
-  // El usuario eligio Natural o Juridica en el selector: busca el primer tipo
-  // de documento del catalogo que corresponda (NIT para Juridica, cualquier
-  // otro para Natural) y lo selecciona - el resto de ajustes (ocultar
-  // Sexo/Apellidos, etc.) los dispara la suscripcion a idTipoDoc.
+  // El usuario eligio Natural o Juridica en el selector. Juridica con un documento
+  // que no es NIT/NITE propone NIT; Natural no toca el documento (una persona
+  // natural puede tener NIT). Ocultar Sexo/Apellidos, etc. lo dispara la
+  // suscripcion a tipoPersona.
   elegirTipoPersona(tipo: 'natural' | 'juridica'): void {
-    const candidato = this.list_tipos.find(t =>
-      tipo === 'juridica' ? t.codigoTipoDocumento === CODIGO_TIPODOC_JURIDICA : t.codigoTipoDocumento !== CODIGO_TIPODOC_JURIDICA
-    );
-    if (candidato) {
-      this.SelecTiposControl.setValue(candidato);
+    this.group.get('tipoPersona')?.setValue(tipo === 'juridica' ? TIPO_PERSONA_JURIDICA : TIPO_PERSONA_NATURAL);
+    if (tipo === 'juridica' && !this.esDocumentoJuridico(this.SelecTiposControl.value)) {
+      const nit = this.list_tipos.find(t => t.codigoTipoDocumento === CODIGO_TIPODOC_NIT);
+      if (nit) {
+        this.SelecTiposControl.setValue(nit);
+      }
     }
   }
 

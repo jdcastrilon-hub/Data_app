@@ -109,7 +109,6 @@ export class MonitoroperacionesService {
 
   precioHistorial(idArticulo: number, idLista: number): Observable<PrecioHistorialLinea[]> {
     const params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()))
       .set('id_articulo', idArticulo.toString())
       .set('id_lista', idLista.toString());
 

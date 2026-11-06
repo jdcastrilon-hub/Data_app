@@ -93,6 +93,11 @@ export class FormCompraDirectaComponent {
   // m_confcompras.actPrecioCompra (ver cargarConfiguracionCompras).
   mostrarPrecioVenta: boolean = false;
 
+  // Utilidad general de la empresa (m_confcompras.porcUtilidadGeneral): piso
+  // para el % de utilidad de cada linea con precio (ver validarPrecioVenta).
+  // null = sin configurar, no se exige minimo.
+  porcUtilidadGeneral: number | null = null;
+
   //Informacion general de articulos
   //list_info_Articulos: AjusteStockInfoArticulos[] = [];
 
@@ -580,7 +585,12 @@ export class FormCompraDirectaComponent {
     this.confcomprasService.getConfCompras().subscribe({
       next: (conf) => {
         this.mostrarPrecioVenta = conf.actPrecioCompra;
+        this.porcUtilidadGeneral = conf.porcUtilidadGeneral ?? null;
         this.ValidarColumnas();
+        // La configuracion puede llegar despues de que ya existan lineas: se
+        // re-evalua el precio de cada una contra la utilidad minima.
+        this.detalles.controls.forEach(fila =>
+          fila.get('impPrecioVta')?.updateValueAndValidity({ emitEvent: false }));
 
         if (!this.isEditMode) {
           if (conf.idEstadoComp == null) {
@@ -1051,7 +1061,27 @@ export class FormCompraDirectaComponent {
     }
     const fila = control.parent;
     const costo = Number(fila?.get('costoUnit')?.value) || 0;
-    return valor < costo ? { precioMenorAlCosto: true } : null;
+    if (valor < costo) {
+      return { precioMenorAlCosto: true };
+    }
+
+    // Utilidad minima: la utilidad que deja este precio sobre el costo CON IVA
+    // (misma base que el markup de la grilla) no puede ser menor a la utilidad
+    // general de la empresa (Compras > Configuracion). Solo aplica con la
+    // columna de precio activa y si hay una utilidad general configurada; sin
+    // costo digitado todavia no hay base para medirla. Tolerancia de 1 centavo
+    // por el redondeo a 2 decimales del precio sugerido.
+    const minimo = this.porcUtilidadGeneral;
+    if (this.mostrarPrecioVenta && minimo != null && costo > 0) {
+      const tasa = Number(fila?.get('objimpuesto1')?.value?.porcentaje) || 0;
+      const costoConIva = costo * (1 + tasa / 100);
+      const precioMinimo = costoConIva * (1 + minimo / 100);
+      if (valor < precioMinimo - 0.01) {
+        const actual = Math.round(((valor / costoConIva) - 1) * 100 * 100) / 100;
+        return { utilidadMenorAlMinimo: { actual, minimo } };
+      }
+    }
+    return null;
   };
 
   /**

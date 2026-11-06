@@ -63,7 +63,9 @@
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>No.</mat-label>
                                 <input matInput formControlName="id">
-                                <mat-error>Codigo requerido</mat-error>
+                                @if (!isEditMode) {
+                                <mat-hint>Se asigna al guardar</mat-hint>
+                                }
                             </mat-form-field>
                         </div>
                         <div fxFlex="15">

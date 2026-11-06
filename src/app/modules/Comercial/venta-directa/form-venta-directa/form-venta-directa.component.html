@@ -1,12 +1,26 @@
-<form [formGroup]="formulario" #formDirective="ngForm" (keydown.enter)="$event.preventDefault()"
+<form [formGroup]="formulario" #formDirective="ngForm" [class.en-modal]="enModal" (keydown.enter)="$event.preventDefault()"
     (ngSubmit)="enviarFormulario()">
     <mat-card appearance="raised">
         <mat-card-header class="mat-header">
             <mat-card-title class="titulo-con-boton">
+                @if (!enModal) {
                 <a mat-icon-button color="primary" routerLink="/ventas">
                     <mat-icon>list</mat-icon>
                 </a>
+                }
                 <span>{{titulo_form}}</span>
+                <div class="acciones-titulo">
+                    @if (puedeReimprimir) {
+                    <button mat-icon-button type="button" (click)="reimprimirFactura()" title="Reimprimir factura">
+                        <mat-icon>print</mat-icon>
+                    </button>
+                    }
+                    @if (enModal) {
+                    <button mat-icon-button type="button" class="btn-cerrar-modal" (click)="cerrarModal()" title="Cerrar">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                    }
+                </div>
 
             </mat-card-title>
         </mat-card-header>
@@ -445,7 +459,7 @@
                         <mat-card-content>
                             @if (esPagoMixto) {
                             <form-mediopago [totalFactura]="totalFinal" [mediospago]="mediosPagoReales"
-                                [lineasIniciales]="lineasPagoIniciales"
+                                [lineasIniciales]="lineasPagoIniciales" [soloLectura]="isReadOnly"
                                 (pagosActualizados)="onPagosActualizados($event)">
                             </form-mediopago>
                             } @else {
@@ -487,11 +501,19 @@
         </mat-tab-group>
         <br>
 
+        @if (!enModal) {
         <mat-card-actions class="mat-accion-botones">
-            <button mat-raised-button color="primary" type="submit">Guardar</button>
+            @if (!isReadOnly) {
+            <button mat-raised-button color="primary" type="submit"
+                [disabled]="guardando || (!isEditMode && sinCodigo)">Guardar</button>
+            @if (!isEditMode && sinCodigo) {
+            <button mat-button type="button" (click)="solicitarCodigo()">Reintentar código</button>
+            }
+            }
             <br>
             <button mat-raised-button color="warn" type="button" routerLink="/ventas">Cancelar</button>
         </mat-card-actions>
+        }
 
     </mat-card>
 

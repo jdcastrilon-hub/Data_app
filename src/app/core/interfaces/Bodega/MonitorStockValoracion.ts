@@ -6,5 +6,8 @@ export class MonitorStockValoracion {
     number ! : number;
     size ! : number;
     valorTotalInventario! : number;
+    valorVentaTotal! : number;
+    utilidadTotal! : number;
+    filasSinPrecio! : number;
     detalles !: ValoracionDisponible[];
 }

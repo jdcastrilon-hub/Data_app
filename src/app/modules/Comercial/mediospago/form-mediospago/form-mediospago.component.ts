@@ -13,10 +13,11 @@ import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+import { ComboDianCatalogoComponent } from 'src/app/modules/resources/combo-dian-catalogo/combo-dian-catalogo.component';
 
 @Component({
   selector: 'app-form-mediospago',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule],
+  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, ComboDianCatalogoComponent],
   templateUrl: './form-mediospago.component.html',
   styleUrl: './form-mediospago.component.scss'
 })
@@ -47,6 +48,10 @@ export class FormMediospagoComponent {
     this.objeto = new MediosPago();
   }
 
+  get codDianControl(): FormControl<string | null> {
+    return this.formulario.get('codDian') as FormControl<string | null>;
+  }
+
   volver(): void {
     this.router.navigate(['/mediospago']);
   }
@@ -60,6 +65,8 @@ export class FormMediospagoComponent {
       tipo: [this.objeto.tipo, Validators.required],
       orden: [this.objeto.orden],
       idBanco: [this.objeto.idBanco],
+      // Codigo DIAN/Factus: lo elige el contador (catalogo MEDIO_PAGO), no se siembra.
+      codDian: [null],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([])
     });
@@ -104,7 +111,8 @@ export class FormMediospagoComponent {
           idEmp: data.idEmp,
           tipo: data.tipo,
           orden: data.orden,
-          idBanco: data.idBanco
+          idBanco: data.idBanco,
+          codDian: data.codDian ?? null
         });
 
         this.preseleccionarBanco();

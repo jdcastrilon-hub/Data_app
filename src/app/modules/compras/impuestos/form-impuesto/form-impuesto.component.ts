@@ -12,10 +12,11 @@ import { AuditoriaService } from '../../../../core/services/core/auditoria.servi
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 
 @Component({
   selector: 'form-impuesto',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule],
+  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
   templateUrl: './form-impuesto.component.html',
   styleUrl: './form-impuesto.component.scss'
 })
@@ -65,9 +66,11 @@ export class FormImpuestoComponent {
       tasaImpuesto: [this.objeto.tasaImpuesto],
       // Bloqueado: se arma solo concatenando Tipo + Porcentaje (ver actualizarNombreTasa()).
       nombreTasa: [this.objeto.nombreTasa, Validators.required],
-      // Sin campo en el formulario - siempre graba 'N' (no exenta). Mismo
-      // criterio que impMinimo/cuentaVenta/cuentaCompra: valor fijo por defecto.
+      // Sin campo en el formulario: en alta graba 'N' (no exenta) y al editar conserva
+      // el valor del registro (ver ModoEdicion). Exento = gravado a tarifa 0%.
       exenta: ['N'],
+      // Excluido = no causa IVA por ley (Factus is_excluded). Fuerza porcentaje 0 y no exento.
+      excluido: [false],
       porcentaje: [this.objeto.porcentaje, [Validators.required, Validators.min(0), Validators.max(100)]],
       // Sin campos en el formulario (todavia no hay modulo contable) - valores
       // fijos por defecto, mismo criterio que ctaInventario en Motivos de Ajuste.
@@ -84,6 +87,7 @@ export class FormImpuestoComponent {
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
       this.formulario.get('idTipo')?.disable();
+      this.formulario.get('excluido')?.disable();
     }
 
     this.cargarTiposImpuesto();
@@ -91,6 +95,12 @@ export class FormImpuestoComponent {
     // Nombre/Descripcion se recalcula solo, ante cualquier cambio de Tipo o Porcentaje.
     this.formulario.get('idTipo')?.valueChanges.subscribe(() => this.actualizarNombreTasa());
     this.formulario.get('porcentaje')?.valueChanges.subscribe(() => this.actualizarNombreTasa());
+    this.formulario.get('excluido')?.valueChanges.subscribe(excluido => {
+      if (excluido) {
+        this.formulario.patchValue({ porcentaje: 0, exenta: 'N' });
+      }
+      this.actualizarNombreTasa();
+    });
 
     //Validacion si es modo edicion o nuevo
     this.route.paramMap.subscribe(params => {
@@ -135,7 +145,8 @@ export class FormImpuestoComponent {
       return;
     }
 
-    this.formulario.get('nombreTasa')?.setValue(`${tipo.nombreTipo} ${porcentaje}%`, { emitEvent: false });
+    const sufijo = this.formulario.get('excluido')?.value ? ' Excluido' : '';
+    this.formulario.get('nombreTasa')?.setValue(`${tipo.nombreTipo} ${porcentaje}%${sufijo}`, { emitEvent: false });
   }
 
   /**
@@ -152,8 +163,11 @@ export class FormImpuestoComponent {
           tasaImpuesto: data.tasaImpuesto,
           nombreTasa: data.nombreTasa,
           porcentaje: data.porcentaje,
-          // exenta/impMinimo/cuentaVenta/cuentaCompra no se cargan del registro
-          // existente: quedan siempre en su valor fijo por defecto (ver ngOnInit).
+          // exenta y excluido se conservan del registro (la DIAN distingue exento de
+          // excluido, no se pueden pisar al editar). impMinimo/cuentaVenta/cuentaCompra
+          // no se cargan: quedan siempre en su valor fijo por defecto (ver ngOnInit).
+          exenta: data.exenta,
+          excluido: data.excluido ?? false,
         });
         // Refuerzo explicito: patchValue ya dispara la suscripcion de idTipo/porcentaje,
         // pero si el combo de tipos (cargarTiposImpuesto) todavia no habia llegado en

@@ -8,7 +8,11 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
 import { MonitorDetalleVentasRealizadas } from 'src/app/core/interfaces/Comercial/MonitorDetalleVentasRealizadas';
+import { FormVentaDialogData } from 'src/app/core/interfaces/Comercial/FormVentaDialogData';
+import { FormVentaDirectaComponent } from 'src/app/modules/Comercial/venta-directa/form-venta-directa/form-venta-directa.component';
+import { FormVentaposComponent } from 'src/app/modules/Comercial/venta-pos/venta-pos/form-ventapos/form-ventapos.component';
 
 const STORAGE_KEY_COLUMNAS = 'monitoroperaciones_vistaventas_columnas';
 
@@ -45,6 +49,8 @@ export class VistaventasrealizadasComponent implements OnChanges {
 
   @ViewChild(MatTable) table!: MatTable<any>;
 
+  constructor(private dialog: MatDialog) { }
+
   ngOnInit() {
     this.cargarColumnasGuardadas();
     this.ValidarColumnas();
@@ -76,7 +82,7 @@ export class VistaventasrealizadasComponent implements OnChanges {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', ...configurablesVisibles];
+    this.displayedColumns = ['position', ...configurablesVisibles, 'acciones'];
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -90,5 +96,18 @@ export class VistaventasrealizadasComponent implements OnChanges {
 
   cambioPagina(event: PageEvent) {
     this.paginacion.emit(event);
+  }
+
+  // Abre el mismo formulario donde se hizo la venta (POS o venta directa, segun su vista), en
+  // modo consulta, como modal encima del monitor: el monitor no se destruye, asi que conserva
+  // filtros, pagina y resultados al cerrar.
+  abrirDetalle(venta: MonitorDetalleVentasRealizadas): void {
+    const data: FormVentaDialogData = { idTrans: venta.id_trans };
+    const config = { width: '1300px', maxWidth: '95vw', height: '85vh', autoFocus: false, data };
+    if (venta.vista === 'VentaPOS') {
+      this.dialog.open(FormVentaposComponent, config);
+    } else {
+      this.dialog.open(FormVentaDirectaComponent, config);
+    }
   }
 }

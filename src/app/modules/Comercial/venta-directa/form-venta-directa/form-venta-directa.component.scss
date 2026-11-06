@@ -350,3 +350,39 @@ mat-cell input {
   width: 100%;
   box-sizing: border-box;
 }
+// Abierto como modal (desde el Monitor de Ventas): el dialogo tiene alto fijo, la tarjeta
+// lo ocupa completo y el encabezado con el titulo y la X queda visible. Mismo criterio que
+// form-compra-directa.
+:host:has(form.en-modal) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background-color: transparent;
+}
+
+form.en-modal {
+  > mat-card {
+    box-shadow: none;
+  }
+
+  .btn-cerrar-modal {
+    margin-left: auto;
+  }
+}
+
+// Acciones del titulo (reimprimir, cerrar): pegadas a la derecha.
+.acciones-titulo {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+// El texto del encabezado de la tarjeta se ajusta a su contenido: se estira para que las
+// acciones del titulo (reimprimir, cerrar) queden pegadas al borde derecho.
+.mat-header ::ng-deep .mat-mdc-card-header-text {
+  flex: 1;
+}
+
+.titulo-con-boton {
+  width: 100%;
+}

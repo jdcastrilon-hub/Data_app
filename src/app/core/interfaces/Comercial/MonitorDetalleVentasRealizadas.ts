@@ -7,4 +7,6 @@ export class MonitorDetalleVentasRealizadas {
     cliente!: string;
     caja?: string;
     importe!: number;
+    // 'VentaPOS' o 'VentaDirect' - decide que formulario se abre al ver el detalle.
+    vista?: string;
 }

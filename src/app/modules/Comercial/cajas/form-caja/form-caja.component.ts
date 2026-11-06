@@ -86,7 +86,7 @@ export class FormCajaComponent {
     this.formulario = this.fb.group({
       id: [this.objeto.id],
       idEmp: [this.objeto.idEmp],
-      idSucursal: [this.objeto.idSucursal],
+      idSucursal: [this.objeto.idSucursal, Validators.required],
       codCaja: [this.objeto.codCaja, Validators.required],
       nomCaja: [this.objeto.nomCaja, Validators.required],
       cajaPos: [this.objeto.cajaPos ?? false],
@@ -111,6 +111,10 @@ export class FormCajaComponent {
     //Subcribir los cambios al seleccionar la sucursal (aplica en modo Nuevo y Edicion)
     this.SelectSucursalControl.valueChanges.subscribe(objectoSucursal => {
       if (objectoSucursal) {
+        // El combo de sucursal es un control aparte: sin esto idSucursal quedaba en
+        // null en el formulario (el combo se veia seleccionado pero el backend
+        // recibia idSucursal = null y respondia 422).
+        this.formulario.patchValue({ idSucursal: objectoSucursal.id });
         this.list_bodegas = objectoSucursal.list_bodegas!;
         this.list_documentos = objectoSucursal.documentos!;
 
@@ -384,11 +388,13 @@ export class FormCajaComponent {
 
   enviarFormulario() {
     this.formulario.patchValue({
+      idSucursal: this.SelectSucursalControl.value?.id ?? this.formulario.get('idSucursal')?.value,
       fechaMod: new Date().toISOString()
     });
 
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.SelectSucursalControl.markAsTouched();
       return;
     }
 

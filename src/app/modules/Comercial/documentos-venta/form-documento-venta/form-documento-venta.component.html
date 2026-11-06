@@ -41,7 +41,11 @@
                         <div fxFlex="20">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Documento</mat-label>
-                                <input matInput formControlName="documento">
+                                <mat-select formControlName="documento">
+                                    @for (obj_docum of list_documentos; track obj_docum.documento) {
+                                    <mat-option [value]="obj_docum.documento">{{obj_docum.documento}}</mat-option>
+                                    }
+                                </mat-select>
                                 <mat-error>Documento requerido</mat-error>
                             </mat-form-field>
                         </div>
@@ -54,33 +58,27 @@
                             </mat-form-field>
                         </div>
 
-                        <div fxFlex="10">
-                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                                <mat-label>Serie</mat-label>
-                                <input matInput formControlName="serie">
-                                <mat-error>Serie requerida</mat-error>
-                            </mat-form-field>
-                        </div>
-
                         <div fxFlex="15">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Clase</mat-label>
-                                <mat-select formControlName="clase">
-                                    @for (opcion of list_clases; track opcion) {
-                                    <mat-option [value]="opcion">{{opcion}}</mat-option>
-                                    }
-                                </mat-select>
-                                <mat-error>Clase requerida</mat-error>
+                                <input matInput formControlName="clase" readonly>
                             </mat-form-field>
                         </div>
                     </div>
 
                     <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
-                        <div fxFlex="25">
+                        <div fxFlex="50">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                                <mat-label>Secuencia (numerador)</mat-label>
-                                <input matInput formControlName="secuencia" readonly>
-                                <mat-hint>Se genera automáticamente (documento-sucursal)</mat-hint>
+                                <mat-label>Resolución (serie y consecutivo)</mat-label>
+                                <mat-select formControlName="idResolucion" required>
+                                    @for (res of list_resoluciones; track res.idResolucion) {
+                                    <mat-option [value]="res.idResolucion">
+                                        {{res.prefijo}} · {{res.nroResolucion || 'Numeración interna'}} · siguiente {{res.siguienteNumero}}
+                                    </mat-option>
+                                    }
+                                </mat-select>
+                                <mat-hint>La serie es el prefijo de la resolución. Se configuran en Resoluciones.</mat-hint>
+                                <mat-error>Resolución requerida</mat-error>
                             </mat-form-field>
                         </div>
 

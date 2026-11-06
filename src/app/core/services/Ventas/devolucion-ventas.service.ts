@@ -12,6 +12,7 @@ interface ApiResponse<T = void> {
   status: 'success' | 'error';
   message: string;
   data?: T;
+  repetida?: boolean; // true si el codigo unico ya tenia una nota (reenvio): no se creo otra
 }
 
 @Injectable({
@@ -61,13 +62,18 @@ export class DevolucionVentasService {
     return this.http.get<NotaFactura>(this.url + "search", { params });
   }
 
+  // Codigo unico de la nota que se esta por armar; evita crearla dos veces ante un doble clic.
+  nuevoCodigo(): Observable<number> {
+    return this.http.get<{ codigoUnico: number }>(this.url + "nuevo-codigo").pipe(map(r => r.codigoUnico));
+  }
+
   save(objecto: any): Observable<any> {
     return this.http.post<ApiResponse>(this.url + "save", objecto).pipe(
       map((response: ApiResponse) => {
         if (response.status !== 'success') {
           throw new Error(response.message || 'Error desconocido al guardar la nota crédito.');
         }
-        return response.data;
+        return { repetida: !!response.repetida };
       })
     );
   }

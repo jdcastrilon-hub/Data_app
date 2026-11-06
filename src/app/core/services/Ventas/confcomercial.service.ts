@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ConfComercial } from '../../models/Ventas/ConfComercial';
+import { MiDescuento } from '../../interfaces/Comercial/MiDescuento';
 
 interface ApiResponse<T = void> {
   status: 'success' | 'error';
@@ -23,6 +24,11 @@ export class ConfcomercialService {
   // empresa todavia no ha guardado ninguna configuracion), nunca 404.
   getConfComercial(): Observable<ConfComercial> {
     return this.http.get<ConfComercial>(this.url + "search");
+  }
+
+  // Maximo % de descuento del usuario autenticado (para validar al digitar en las ventas).
+  getMiDescuento(): Observable<MiDescuento> {
+    return this.http.get<MiDescuento>(this.url + "mi-descuento");
   }
 
   // Guarda la configuracion y la grilla completa de roles con descuento en

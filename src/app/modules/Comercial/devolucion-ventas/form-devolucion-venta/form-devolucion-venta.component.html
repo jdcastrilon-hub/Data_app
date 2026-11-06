@@ -165,7 +165,10 @@
         <br>
 
         <mat-card-actions class="mat-accion-botones">
-            <button mat-raised-button color="primary" type="submit" *ngIf="!isReadOnly">Guardar</button>
+            <button mat-raised-button color="primary" type="submit" *ngIf="!isReadOnly"
+                [disabled]="guardando || (!isEditMode && sinCodigo)">Guardar</button>
+            <button mat-button type="button" *ngIf="!isReadOnly && !isEditMode && sinCodigo"
+                (click)="solicitarCodigo()">Reintentar código</button>
             <br>
             <button mat-raised-button color="warn" type="button" (click)="volver()">Cancelar</button>
         </mat-card-actions>

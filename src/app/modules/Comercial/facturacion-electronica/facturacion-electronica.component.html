@@ -1,0 +1,138 @@
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <span>FACTURACIÓN ELECTRÓNICA</span>
+                <button mat-icon-button type="button" (click)="verHistorialAuditoria()" matTooltip="Ver historial">
+                    <mat-icon>history</mat-icon>
+                </button>
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+
+        <mat-card-content class="mat-content">
+
+            <div class="bloque">
+                <h3>Proveedor</h3>
+                <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                    <div fxFlex="30" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Proveedor</mat-label>
+                            <mat-select formControlName="idProveedor" required>
+                                @for (p of list_proveedores; track p.idProveedor) {
+                                <mat-option [value]="p.idProveedor">{{p.nombre}}</mat-option>
+                                }
+                            </mat-select>
+                            <mat-error>Proveedor requerido</mat-error>
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="30" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Ambiente</mat-label>
+                            <mat-select formControlName="ambiente" required>
+                                @for (a of list_ambientes; track a.valor) {
+                                <mat-option [value]="a.valor">{{a.nombre}}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="40" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Se conecta a</mat-label>
+                            <input matInput [value]="urlBase" readonly>
+                        </mat-form-field>
+                    </div>
+                </div>
+                @if (cambiaProveedor) {
+                <div class="ayuda-toggle ayuda-bloqueo">
+                    Al cambiar de proveedor se borran las credenciales guardadas y el enlace de los rangos
+                    de las resoluciones: hay que digitar las credenciales del nuevo proveedor y volver a enlazar
+                    cada rango.
+                </div>
+                }
+            </div>
+
+            <div class="bloque">
+                <h3>Credenciales</h3>
+                @if (objeto.credencialesConfiguradas) {
+                <div class="ayuda-toggle">
+                    Ya hay credenciales guardadas (cuenta: <b>{{objeto.usuarioCredencial}}</b>). Déjalas vacías para
+                    conservarlas o digita las cuatro para reemplazarlas. Nunca se muestran de nuevo.
+                </div>
+                } @else {
+                <div class="ayuda-toggle ayuda-bloqueo">
+                    Aún no hay credenciales guardadas. Se guardan cifradas y no se pueden volver a ver.
+                </div>
+                }
+                <div formGroupName="credenciales" fxLayout="row wrap" fxLayoutAlign="start stretch"
+                    fxLayoutGap="3px grid" style="margin-top: 12px;">
+                    <div fxFlex="25" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Client ID</mat-label>
+                            <input matInput formControlName="clientId" autocomplete="off">
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="25" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Client Secret</mat-label>
+                            <input matInput type="password" formControlName="clientSecret" autocomplete="new-password">
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="25" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Usuario (correo)</mat-label>
+                            <input matInput formControlName="usuario" autocomplete="off">
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="25" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Contraseña</mat-label>
+                            <input matInput type="password" formControlName="password" autocomplete="new-password">
+                        </mat-form-field>
+                    </div>
+                </div>
+                @if (credencialesIncompletas) {
+                <div class="ayuda-toggle ayuda-error">Digita los cuatro datos de las credenciales, o ninguno para conservar las guardadas.</div>
+                }
+            </div>
+
+            <div class="bloque">
+                <h3>Comportamiento</h3>
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Facturación electrónica activa</span>
+                        <span class="ayuda-toggle">
+                            Solo las empresas con este interruptor encendido emiten factura electrónica. Para activarla
+                            deben estar guardadas las credenciales.
+                        </span>
+                    </div>
+                    <mat-slide-toggle formControlName="activo" color="primary"></mat-slide-toggle>
+                </div>
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Enviar la factura por correo al cliente</span>
+                        <span class="ayuda-toggle">Solo se envía si el cliente tiene correo; el consumidor final normalmente no.</span>
+                    </div>
+                    <mat-slide-toggle formControlName="enviarEmail" color="primary"></mat-slide-toggle>
+                </div>
+                <div fxLayout="row" fxLayoutAlign="start stretch">
+                    <div fxFlex="30" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Espera máxima en el POS (segundos)</mat-label>
+                            <input matInput type="number" formControlName="timeoutPosSeg" min="1" max="60">
+                            <mat-hint>Si el proveedor no responde en este tiempo, el ticket sale provisional</mat-hint>
+                            <mat-error>Entre 1 y 60</mat-error>
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+
+        </mat-card-content>
+
+        <mat-card-actions class="mat-accion-botones">
+            @if (puedeEditar) {
+            <button mat-raised-button color="primary" type="submit" [disabled]="guardando">Guardar</button>
+            }
+        </mat-card-actions>
+    </mat-card>
+</form>

@@ -75,9 +75,35 @@
             <th mat-header-cell *matHeaderCellDef>Costo Unitario</th>
             <td mat-cell *matCellDef="let element">{{ element.costounitario | number:'1.2-2' }}</td>
         </ng-container>
-        <ng-container matColumnDef="valortotal">
-            <th mat-header-cell *matHeaderCellDef>Valor Total</th>
-            <td mat-cell *matCellDef="let element">{{ element.valortotal | number:'1.2-2' }}</td>
+        <ng-container matColumnDef="preciosiniva">
+            <th mat-header-cell *matHeaderCellDef>Precio sin IVA</th>
+            <td mat-cell *matCellDef="let element">{{ element.preciosiniva === null ? '—' : (element.preciosiniva | number:'1.2-2') }}</td>
+        </ng-container>
+        <ng-container matColumnDef="precioconiva">
+            <th mat-header-cell *matHeaderCellDef>Precio con IVA</th>
+            <td mat-cell *matCellDef="let element">{{ element.precioconiva === null ? '—' : (element.precioconiva | number:'1.2-2') }}</td>
+        </ng-container>
+        <ng-container matColumnDef="utilidadunitaria">
+            <th mat-header-cell *matHeaderCellDef>Utilidad Unit.</th>
+            <td mat-cell *matCellDef="let element" [class.valor-negativo]="element.utilidadunitaria < 0">{{ element.utilidadunitaria === null ? '—' : (element.utilidadunitaria | number:'1.2-2') }}</td>
+        </ng-container>
+        <ng-container matColumnDef="porcutilidad">
+            <th mat-header-cell *matHeaderCellDef>% Utilidad</th>
+            <td mat-cell *matCellDef="let element" [class.valor-negativo]="element.porcutilidad < 0">{{ element.porcutilidad === null ? '—' : (element.porcutilidad | number:'1.2-2') + ' %' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let element" class="celda-acciones">
+                <button mat-icon-button matTooltip="Ver movimientos de stock" [disabled]="!element.idbodega" (click)="abrirMovimientos(element)" type="button">
+                    <mat-icon>swap_vert</mat-icon>
+                </button>
+                <button mat-icon-button matTooltip="Ver historial de costo" [disabled]="!element.idbodega" (click)="abrirHistorialCosto(element)" type="button">
+                    <mat-icon>price_change</mat-icon>
+                </button>
+                <button mat-icon-button matTooltip="Ver historial de precio" [disabled]="!element.idlista" (click)="abrirHistorialPrecio(element)" type="button">
+                    <mat-icon>sell</mat-icon>
+                </button>
+            </td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

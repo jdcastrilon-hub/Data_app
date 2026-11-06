@@ -208,9 +208,26 @@
   flex-direction: row;
   align-items: center;
   /* Centra verticalmente el input y el botón */
-  gap: 8px;
-  /* Espacio entre el buscador y el botón */
+  gap: 0px;
+  /* Pegado al input - el boton en si compensa con margen negativo */
   width: 100%;
+}
+
+/* Boton para quitar la linea: "x" chica y pegada al input, igual que en compras. */
+.btn-quitar-linea {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  line-height: 28px;
+  margin-left: -6px;
+  flex-shrink: 0;
+
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+  }
 }
 
 .proveedor-container {
@@ -363,4 +380,40 @@ articulo-autocomplet {
 mat-cell input {
   width: 100%;
   box-sizing: border-box;
+}
+// Abierto como modal (desde el Monitor de Ventas): el dialogo tiene alto fijo, la tarjeta
+// lo ocupa completo y el encabezado con el titulo y la X queda visible. Mismo criterio que
+// form-compra-directa.
+:host:has(form.en-modal) {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background-color: transparent;
+}
+
+form.en-modal {
+  > mat-card {
+    box-shadow: none;
+  }
+
+  .btn-cerrar-modal {
+    margin-left: auto;
+  }
+}
+
+// Acciones del titulo (reimprimir, cerrar): pegadas a la derecha.
+.acciones-titulo {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+// El texto del encabezado de la tarjeta se ajusta a su contenido: se estira para que las
+// acciones del titulo (reimprimir, cerrar) queden pegadas al borde derecho.
+.mat-header ::ng-deep .mat-mdc-card-header-text {
+  flex: 1;
+}
+
+.titulo-con-boton {
+  width: 100%;
 }

@@ -22,7 +22,7 @@ import { DevolucionVentasService } from 'src/app/core/services/Ventas/devolucion
 import { MotivosDevolucionVentaService } from 'src/app/core/services/Ventas/motivos-devolucionventa.service';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
 import { DocumentosVentaService } from 'src/app/core/services/Ventas/documentos-venta.service';
-import { NumeradorService } from 'src/app/core/services/core/numerador.service';
+import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
 import { ModalSeleccionarArticulosComponent, LineaSeleccionada } from '../modal-seleccionar-articulos/modal-seleccionar-articulos.component';
 
 // Clase del documento (m_documventas.clase_docum) que agrupa los tipos de
@@ -45,6 +45,7 @@ export class FormDevolucionVentaComponent {
   titulo_form: string = 'REGISTRO NOTA CREDITO';
   isEditMode: boolean = false;
   isReadOnly: boolean = false;
+  guardando: boolean = false; // hay un guardado en curso (evita el doble clic)
 
   dataSource = new MatTableDataSource<FormGroup>();
   displayedColumns: string[] = ['articulo', 'lote', 'vendida', 'cantidad', 'precioUnit', 'impTotal', 'actions'];
@@ -72,7 +73,7 @@ export class FormDevolucionVentaComponent {
     private motivoService: MotivosDevolucionVentaService,
     private ventaService: VentaServiceService,
     private documentosService: DocumentosVentaService,
-    private numeradorService: NumeradorService,
+    private resolucionesService: ResolucionesService,
     private notificacion: NotificacionesService,
     private loginService: LoginService,
     private route: ActivatedRoute,
@@ -109,6 +110,7 @@ export class FormDevolucionVentaComponent {
       serie: [this.objeto.serie],
       secuencia: [this.objeto.secuencia],
       factura: [this.objeto.factura],
+      codigoUnico: [null as number | null], // lo emite el servidor, ver solicitarCodigo()
       idMotivo: [this.objeto.idMotivo, Validators.required],
       observacion: [this.objeto.observacion],
       impNeto: [0],
@@ -149,7 +151,7 @@ export class FormDevolucionVentaComponent {
         });
 
         if (!this.isEditMode) {
-          this.previsualizarNumerador(objDocumento.secuencia);
+          this.previsualizarNumerador(objDocumento.idResolucion);
         }
       }
     });
@@ -165,6 +167,7 @@ export class FormDevolucionVentaComponent {
         this.isEditMode = false;
         this.objeto = new NotaFactura();
         this.formulario.patchValue({ vista: 'NotaCredito' });
+        this.solicitarCodigo();
       }
     });
   }
@@ -199,20 +202,21 @@ export class FormDevolucionVentaComponent {
   /**
    * Muestra el numero de nota tentativo (sin consumir el numerador real). El
    * campo visible en la plantilla es "factura" (serie + numero); el numero
-   * definitivo se asigna recien al grabar (backend, md_numeradores).
+   * definitivo (y la serie) los asigna el backend desde la resolucion del documento al grabar.
    */
-  previsualizarNumerador(secuencia: string): void {
-    const idEmp = this.loginService.getIdEmpresaActual();
-    if (!idEmp || !secuencia) {
+  previsualizarNumerador(idResolucion: number): void {
+    if (!idResolucion) {
       return;
     }
-    this.numeradorService.preview(idEmp, secuencia).subscribe({
+    this.resolucionesService.preview(idResolucion).subscribe({
       next: (data) => {
-        const serie = this.formulario.get('serie')?.value || '';
-        const fact = `${serie}${data.next_value ?? ''}`;
-
-        this.formulario.get('nroDocum')?.patchValue(data.next_value);
-        this.formulario.get('factura')?.patchValue(fact);
+        this.formulario.get('serie')?.patchValue(data.prefijo);
+        this.formulario.get('nroDocum')?.patchValue(data.siguienteNumero);
+        this.formulario.get('factura')?.patchValue(`${data.prefijo}${data.siguienteNumero}`);
+        // Avisa antes de emitir si hoy no se podria hacer (vencida, agotada, inactiva).
+        if (!data.disponible && data.motivo) {
+          this.notificacion.showError(data.motivo);
+        }
       },
       error: (err) => console.error('Error (previsualizarNumerador)', err)
     });
@@ -492,7 +496,31 @@ export class FormDevolucionVentaComponent {
     logsArray.push(auditoriaGroup);
   }
 
+  // Codigo unico de esta nota: lo emite el servidor al abrir la pantalla y viaja en el guardado.
+  // Si el mismo codigo llega dos veces (doble clic, reenvio) el servidor devuelve la nota ya
+  // creada en vez de duplicarla.
+  get sinCodigo(): boolean {
+    return !this.formulario.get('codigoUnico')?.value;
+  }
+
+  solicitarCodigo(): void {
+    this.formulario.get('codigoUnico')?.setValue(null);
+    this.devolucionService.nuevoCodigo().subscribe({
+      next: (codigo) => this.formulario.get('codigoUnico')?.setValue(codigo),
+      error: (err) => console.error('Error obteniendo el código único', err)
+    });
+  }
+
   enviarFormulario(): void {
+    // Doble clic: mientras hay un guardado en curso no se envia otro (la garantia real es el
+    // codigo unico en el servidor).
+    if (this.guardando) {
+      return;
+    }
+    if (!this.isEditMode && this.sinCodigo) {
+      this.notificacion.showError('Aún no se obtiene el código de la nota. Espera un momento o usa "Reintentar código".');
+      return;
+    }
     if (this.detalles.length === 0) {
       this.notificacion.showError('Debes seleccionar al menos un artículo a devolver.');
       return;
@@ -535,12 +563,17 @@ export class FormDevolucionVentaComponent {
         }
       });
     } else {
+      this.guardando = true;
       this.devolucionService.save(jsonParaAPI).subscribe({
-        next: () => {
-          this.notificacion.showSuccess('¡Nota crédito guardada con éxito!');
+        next: (resultado) => {
+          this.guardando = false;
+          this.notificacion.showSuccess(resultado.repetida
+            ? 'Esta nota crédito ya estaba registrada.'
+            : '¡Nota crédito guardada con éxito!');
           this.router.navigate(['/devolucionventas']);
         },
         error: (err) => {
+          this.guardando = false;
           console.error('Error al guardar:', err);
           this.notificacion.showError(err.error?.message || 'No se pudo guardar la nota crédito.');
         }

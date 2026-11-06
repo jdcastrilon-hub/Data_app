@@ -10,5 +10,7 @@ export class Persona{
     telefono! : string;
     email! : string;
     idCiudad! : number;
+    // 'J' juridica / 'N' natural (dato propio; una persona natural puede tener NIT).
+    tipoPersona?: string;
     fechaMod! : Date;
 }

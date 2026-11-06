@@ -1,0 +1,14 @@
+<mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+    <mat-label>{{ etiqueta() }}</mat-label>
+    <mat-select [formControl]="control()" [multiple]="multiple()">
+        @if (!multiple()) {
+        <mat-option [value]="null">Sin código</mat-option>
+        }
+        @for (item of items; track item.codigo) {
+        <mat-option [value]="item.codigo">{{ item.codigo }} - {{ item.nombre }}</mat-option>
+        }
+    </mat-select>
+    @if (ayuda()) {
+    <mat-hint>{{ ayuda() }}</mat-hint>
+    }
+</mat-form-field>

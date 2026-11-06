@@ -116,10 +116,12 @@ export class MonitorstockService {
     return this.http.get(this.url + "vencimientos/export", { params, responseType: 'blob' });
   }
 
-  kardexArticulo(idArticulo: number, idCodBarra: number, fechaInicial?: Date | null, fechaFinal?: Date | null): Observable<MovimientoStock[]> {
+  // idCodBarra = 0: todos los codigos de barra; idBodega = 0: todas las bodegas
+  kardexArticulo(idArticulo: number, idCodBarra: number, fechaInicial?: Date | null, fechaFinal?: Date | null, idBodega: number = 0): Observable<MovimientoStock[]> {
     let params = new HttpParams()
       .set('id_articulo', idArticulo.toString())
-      .set('id_codbarra', idCodBarra.toString());
+      .set('id_codbarra', idCodBarra.toString())
+      .set('id_bodega', idBodega.toString());
 
     if (fechaInicial) {
       params = params.set('fecha_inicial', fechaInicial.toISOString().substring(0, 10));

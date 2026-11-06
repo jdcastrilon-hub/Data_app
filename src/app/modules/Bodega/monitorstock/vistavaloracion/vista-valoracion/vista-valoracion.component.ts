@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild } from
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -11,8 +12,16 @@ import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ValoracionDisponible } from 'src/app/core/interfaces/Bodega/ValoracionDisponible';
 import { MonitorstockService } from 'src/app/core/services/Bodega/monitorstock.service';
+import { ModalHistorialCostoComponent } from 'src/app/modules/compras/monitorcompras/vistacostos/modal-historial-costo/modal-historial-costo.component';
+import { ModalHistorialPrecioComponent } from 'src/app/modules/Comercial/monitoroperaciones/vistaprecios/modal-historial-precio/modal-historial-precio.component';
+import { ModalMovimientosComponent } from '../../vistainventario/modal-movimientos/modal-movimientos.component';
 
-const STORAGE_KEY_COLUMNAS = 'monitorstock_vistavaloracion_columnas';
+// Se guardan las columnas OCULTAS (no las visibles): asi una columna nueva aparece por defecto
+// y no queda escondida por una preferencia guardada antes de que existiera.
+const STORAGE_KEY_COLUMNAS_OCULTAS = 'monitorstock_vistavaloracion_columnas_ocultas';
+// Preferencia anterior (columnas visibles) y las columnas que existian entonces, para migrarla una vez.
+const STORAGE_KEY_COLUMNAS_VISIBLES_ANTERIOR = 'monitorstock_vistavaloracion_columnas';
+const COLUMNAS_ANTERIORES = ['negocio', 'bodega', 'categoria', 'subcategoria', 'articulo', 'nombre', 'unidad', 'cantidad', 'costounitario', 'valortotal'];
 
 @Component({
   selector: 'vistavaloracion',
@@ -32,7 +41,7 @@ export class VistaValoracionComponent {
 
   exportando = false;
 
-  // Columnas que el usuario puede mostrar/ocultar (position siempre se ve)
+  // Columnas que el usuario puede mostrar/ocultar (position y acciones siempre se ven)
   columnasConfigurables: { clave: string, label: string }[] = [
     { clave: 'negocio', label: 'Negocio' },
     { clave: 'bodega', label: 'Bodega' },
@@ -43,7 +52,10 @@ export class VistaValoracionComponent {
     { clave: 'unidad', label: 'Unidad' },
     { clave: 'cantidad', label: 'Cantidad' },
     { clave: 'costounitario', label: 'Costo Unitario' },
-    { clave: 'valortotal', label: 'Valor Total' },
+    { clave: 'preciosiniva', label: 'Precio sin IVA' },
+    { clave: 'precioconiva', label: 'Precio con IVA' },
+    { clave: 'utilidadunitaria', label: 'Utilidad Unit.' },
+    { clave: 'porcutilidad', label: '% Utilidad' },
   ];
   columnasVisibles: Set<string> = new Set(this.columnasConfigurables.map(c => c.clave));
 
@@ -53,7 +65,7 @@ export class VistaValoracionComponent {
 
   @ViewChild(MatTable) table!: MatTable<any>;
 
-  constructor(private service: MonitorstockService) { }
+  constructor(private dialog: MatDialog, private service: MonitorstockService) { }
 
   ngOnInit() {
     this.cargarColumnasGuardadas();
@@ -62,9 +74,32 @@ export class VistaValoracionComponent {
   }
 
   cargarColumnasGuardadas(): void {
-    const guardadas = localStorage.getItem(STORAGE_KEY_COLUMNAS);
-    if (guardadas) {
-      this.columnasVisibles = new Set(JSON.parse(guardadas));
+    try {
+      let ocultas: string[] | null = null;
+      const guardadas = localStorage.getItem(STORAGE_KEY_COLUMNAS_OCULTAS);
+      if (guardadas) {
+        ocultas = JSON.parse(guardadas);
+      } else {
+        const anteriores = localStorage.getItem(STORAGE_KEY_COLUMNAS_VISIBLES_ANTERIOR);
+        if (anteriores) {
+          const visibles: string[] = JSON.parse(anteriores);
+          ocultas = COLUMNAS_ANTERIORES.filter(clave => !visibles.includes(clave));
+        }
+      }
+      if (ocultas) {
+        ocultas.forEach(clave => this.columnasVisibles.delete(clave));
+      }
+    } catch {
+      // Sin acceso a localStorage (o dato corrupto): se muestran todas las columnas.
+    }
+  }
+
+  private guardarColumnas(): void {
+    const ocultas = this.columnasConfigurables.map(c => c.clave).filter(clave => !this.columnasVisibles.has(clave));
+    try {
+      localStorage.setItem(STORAGE_KEY_COLUMNAS_OCULTAS, JSON.stringify(ocultas));
+    } catch {
+      // La preferencia es solo una comodidad: si no se puede guardar, la pantalla sigue funcionando.
     }
   }
 
@@ -78,7 +113,7 @@ export class VistaValoracionComponent {
     } else {
       this.columnasVisibles.add(clave);
     }
-    localStorage.setItem(STORAGE_KEY_COLUMNAS, JSON.stringify([...this.columnasVisibles]));
+    this.guardarColumnas();
     this.ValidarColumnas();
   }
 
@@ -86,7 +121,7 @@ export class VistaValoracionComponent {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', ...configurablesVisibles];
+    this.displayedColumns = ['position', ...configurablesVisibles, 'acciones'];
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -100,6 +135,47 @@ export class VistaValoracionComponent {
 
   cambioPagina(event: PageEvent) {
     this.paginacion.emit(event);
+  }
+
+  // Las tres acciones son de solo lectura: el ajuste de costo y de precio sigue en su reporte original.
+  abrirMovimientos(fila: ValoracionDisponible): void {
+    this.dialog.open(ModalMovimientosComponent, {
+      width: '70%',
+      data: {
+        idArticulo: fila.idarticulo,
+        idCodBarra: 0,
+        codArticulo: fila.codarticulo,
+        nomArticulo: fila.nomarticulo,
+        idBodega: fila.idbodega,
+        nomBodega: fila.bodega,
+        saldo: fila.cantidad
+      }
+    });
+  }
+
+  abrirHistorialCosto(fila: ValoracionDisponible): void {
+    this.dialog.open(ModalHistorialCostoComponent, {
+      width: '70%',
+      data: {
+        idArticulo: fila.idarticulo,
+        idBodega: fila.idbodega,
+        nomBodega: fila.bodega,
+        codArticulo: fila.codarticulo,
+        nomArticulo: fila.nomarticulo
+      }
+    });
+  }
+
+  abrirHistorialPrecio(fila: ValoracionDisponible): void {
+    this.dialog.open(ModalHistorialPrecioComponent, {
+      width: '70%',
+      data: {
+        idArticulo: fila.idarticulo,
+        idLista: fila.idlista,
+        codArticulo: fila.codarticulo,
+        nomArticulo: fila.nomarticulo
+      }
+    });
   }
 
   exportarExcel(): void {

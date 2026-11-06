@@ -9,10 +9,10 @@ export class Clientes {
     persona!: Persona;
     codigoTitular!: string;
     nomCliente!: string;
-    direccion!: string;
-    mail!: string;
     activo!: boolean;
     observacion!: string;
+    // Codigos DIAN (tipo RESP_FISCAL); vacio = sin definir (Factus asume No responsable).
+    responsabilidades?: string[];
     fechaMod!: Date;
     logs!: Auditoria[];
 }

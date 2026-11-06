@@ -161,6 +161,18 @@ export class MonitorstockComponent {
               color: '#2e7d32'
             },
             {
+              titulo: res.filasSinPrecio > 0 ? `Valor de Venta con IVA (${res.filasSinPrecio} sin precio)` : 'Valor de Venta con IVA',
+              valor: new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2 }).format(res.valorVentaTotal),
+              icono: 'sell',
+              color: '#6a1b9a'
+            },
+            {
+              titulo: 'Utilidad Total',
+              valor: new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2 }).format(res.utilidadTotal),
+              icono: 'trending_up',
+              color: res.utilidadTotal < 0 ? '#c62828' : '#ef6c00'
+            },
+            {
               titulo: 'Numero de Artículos',
               valor: new Intl.NumberFormat('es-CO').format(res.totalElements),
               icono: 'inventory_2',

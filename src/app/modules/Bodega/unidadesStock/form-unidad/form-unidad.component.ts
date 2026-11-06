@@ -1,5 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -12,10 +12,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { LoginService } from 'src/app/core/services/core/login.service';
+import { ComboDianCatalogoComponent } from 'src/app/modules/resources/combo-dian-catalogo/combo-dian-catalogo.component';
 
 @Component({
   selector: 'form-unidad',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
+  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule, ComboDianCatalogoComponent],
   templateUrl: './form-unidad.component.html',
   styleUrl: './form-unidad.component.scss'
 })
@@ -47,6 +48,10 @@ export class FormUnidadComponent {
     this.objeto = new Unidad();
   }
 
+  get codDianControl(): FormControl<string | null> {
+    return this.formulario.get('codDian') as FormControl<string | null>;
+  }
+
   // Vuelve al listado. El filtro/pagina en el que se quedo la lista se restaura
   // desde UnidadListStateService (no desde el historial del navegador: se puede
   // llegar a este formulario desde cualquier otra pantalla, no solo desde la lista).
@@ -68,6 +73,8 @@ export class FormUnidadComponent {
       // diseño.
       esPaquete: ['N'],
       convertUnidad: [0],
+      // Codigo DIAN/Factus de la unidad (catalogo UNIDAD_MEDIDA); opcional hasta que la empresa facture electronicamente.
+      codDian: [null],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([]),
       id: [this.objeto.id],
@@ -111,6 +118,7 @@ export class FormUnidadComponent {
         this.formulario.get('idEmp')?.patchValue(data.idEmp);
         this.formulario.get('codUnidad')?.patchValue(data.codUnidad);
         this.formulario.get('nomUnidad')?.patchValue(data.nomUnidad);
+        this.formulario.get('codDian')?.patchValue(data.codDian ?? null);
         // esPaquete/convertUnidad ya no se cargan desde el registro existente:
         // quedan siempre en su valor por defecto ('N'/0) hasta que exista un
         // diseño real de conversion de unidades.

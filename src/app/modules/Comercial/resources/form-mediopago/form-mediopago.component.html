@@ -7,6 +7,7 @@
                 <td mat-cell *matCellDef="let element; let i = index">
                     <select [ngModel]="element.idMediopago"
                         (ngModelChange)="actualizarMedio(i, $event)"
+                        [disabled]="soloLectura()"
                         class="input-tabla-select">
                         @for (medio of mediospago(); track medio.id) {
                         <option [ngValue]="medio.id">{{ medio.tipo }}</option>
@@ -20,6 +21,7 @@
                 <td mat-cell *matCellDef="let element; let i = index">
                     <input matInput type="text" [value]="formatearValor(element.valor)"
                             (input)="onValorInput($event, i)" (blur)="marcarTocado(i)"
+                            [readonly]="soloLectura()"
                             placeholder="0" class="text-right" />
                     @if (filasTocadas.has(i) && element.valor <= 0) {
                     <small class="error-texto">Obligatorio</small>
@@ -30,7 +32,8 @@
             <ng-container matColumnDef="acciones">
                 <th mat-header-cell *matHeaderCellDef class="text-center"> Acciones </th>
                 <td mat-cell *matCellDef="let element; let i = index" class="text-center">
-                    <button mat-icon-button color="warn" type="button" (click)="eliminarLinea(i)" title="Eliminar fila">
+                    <button mat-icon-button color="warn" type="button" (click)="eliminarLinea(i)" title="Eliminar fila"
+                        [disabled]="soloLectura()">
                         <mat-icon>delete</mat-icon>
                     </button>
                 </td>
@@ -40,11 +43,13 @@
             <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
         </table>
     </div>
+    @if (!soloLectura()) {
     <div class="acciones-tabla">
         <button mat-flat-button color="primary" type="button" (click)="agregarLinea()">
             <mat-icon>add</mat-icon> Agregar Medio de Pago
         </button>
     </div>
+    }
 
     <div class="contenedor-resumen">
         <span>Distribuido: {{ totalIngresado() | currency }}</span>

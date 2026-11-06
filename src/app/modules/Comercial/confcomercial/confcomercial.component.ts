@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTableDataSource } from '@angular/material/table';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { ConfComercial } from 'src/app/core/models/Ventas/ConfComercial';
@@ -28,6 +29,11 @@ export class ConfcomercialComponent {
 
   list_roles: RolCombo[] = [];
   list_bodegas: BodegaCombo[] = [];
+
+  // La grilla de descuento por rol se alimenta de un MatTableDataSource y no del array
+  // de controles del FormArray: push()/removeAt() mutan ese array en el mismo lugar y
+  // mat-table no detecta el cambio (la fila se agregaba al formulario pero no se pintaba).
+  dataSourceRoles = new MatTableDataSource<AbstractControl>([]);
 
   // Picker para agregar una fila nueva a la grilla de descuento por rol.
   SelecRolControl = new FormControl<RolCombo | null>(null);
@@ -101,12 +107,17 @@ export class ConfcomercialComponent {
 
         this.rolesDescuentoArray.clear();
         (data.rolesDescuento || []).forEach(item => this.agregarFilaRol(item.idRol, item.rol?.nombre || '', item.maxDescuento));
+        this.refrescarTablaRoles();
       },
       error: (err) => {
         console.error('Error cargando la configuración comercial', err);
         this.notificacion.showError('No se pudo cargar la configuración comercial.');
       }
     });
+  }
+
+  private refrescarTablaRoles(): void {
+    this.dataSourceRoles.data = [...this.rolesDescuentoArray.controls];
   }
 
   private agregarFilaRol(idRol: number, nombreRol: string, maxDescuento: number): void {
@@ -125,12 +136,14 @@ export class ConfcomercialComponent {
       return;
     }
     this.agregarFilaRol(rol.idRol, rol.nombre, this.nuevoMaxDescuento || 0);
+    this.refrescarTablaRoles();
     this.SelecRolControl.setValue(null);
     this.nuevoMaxDescuento = 0;
   }
 
   eliminarFilaRol(index: number): void {
     this.rolesDescuentoArray.removeAt(index);
+    this.refrescarTablaRoles();
   }
 
   verHistorialAuditoria(): void {

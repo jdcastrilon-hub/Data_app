@@ -43,6 +43,9 @@ export class FormMediopagoComponent {
   // Para modo edicion/vista: precarga las lineas ya guardadas de la venta.
   lineasIniciales = input<LineaPago[]>([]);
 
+  // Modo visualizar: las lineas se ven pero no se pueden cambiar, agregar ni quitar.
+  soloLectura = input<boolean>(false);
+
   pagosActualizados = output<LineaPago[]>();
 
   lineasPago = signal<LineaPago[]>([]);
@@ -74,16 +77,26 @@ export class FormMediopagoComponent {
   }
 
   ngOnInit() {
+    // La primera linea arranca en 0 (el cajero digita su valor); el autocompletado
+    // con la diferencia aplica solo a las lineas que se agregan despues.
     if (this.lineasPago().length === 0 && this.lineasIniciales().length === 0) {
-      this.agregarLinea();
+      const primerMedio = this.mediospago()[0];
+      this.lineasPago.set([{ idMediopago: primerMedio?.id ?? 0, tipo: primerMedio?.tipo ?? '', valor: 0 }]);
     }
   }
 
   agregarLinea() {
-    const primerMedio = this.mediospago()[0];
+    // La linea nueva preselecciona el primer medio que todavia no esta en la grilla
+    // (si ya estan todos usados, cae al primero), para no tener que buscarlo otra vez.
+    const usados = new Set(this.lineasPago().map(l => l.idMediopago));
+    const medio = this.mediospago().find(m => !usados.has(m.id)) ?? this.mediospago()[0];
+    // Nace con lo que falta por distribuir (total de la factura menos lo ya digitado),
+    // para que el cajero no tenga que calcular ni escribir la diferencia. Si ya cuadra
+    // (o se pasa), arranca en 0.
+    const faltante = Math.max(this.diferencia(), 0);
     this.lineasPago.update(lineas => [
       ...lineas,
-      { idMediopago: primerMedio?.id ?? 0, tipo: primerMedio?.tipo ?? '', valor: 0 }
+      { idMediopago: medio?.id ?? 0, tipo: medio?.tipo ?? '', valor: faltante }
     ]);
   }
 

@@ -51,6 +51,13 @@
                                 <mat-hint>Solo aplica si este medio de pago liquida en una cuenta bancaria</mat-hint>
                             </mat-form-field>
                         </div>
+
+                        <div fxFlex="30">
+                            <combo-dian-catalogo tipo="MEDIO_PAGO" [control]="codDianControl"
+                                etiqueta="Código DIAN (facturación electrónica)"
+                                ayuda="Lo define el contador" [opcionview]="isReadOnly">
+                            </combo-dian-catalogo>
+                        </div>
                     </div>
                     <br />
                 </div>

@@ -8,6 +8,7 @@ export class Impuesto {
     tasaImpuesto!: string;
     nombreTasa!: string;
     exenta!: string;
+    excluido?: boolean;
     porcentaje!: number;
     impMinimo!: number;
     cuentaVenta!: string;

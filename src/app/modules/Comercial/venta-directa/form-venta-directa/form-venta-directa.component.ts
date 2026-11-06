@@ -1,12 +1,13 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, inject, ViewChild } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialog } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { combineLatest, startWith } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router, RouterModule } from '@angular/router';
+import { FormVentaDialogData } from 'src/app/core/interfaces/Comercial/FormVentaDialogData';
+import { combineLatest, of, startWith } from 'rxjs';
 import { BodegaCombo } from 'src/app/core/interfaces/Bodega/BodegaCombo';
 import { EstadoCombo } from 'src/app/core/interfaces/Bodega/EstadoCombo';
 import { ClienteSearch } from 'src/app/core/interfaces/Comercial/ClienteSearch';
@@ -19,10 +20,12 @@ import { Ventas } from 'src/app/core/models/Ventas/Ventas';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { ServiciosiniService } from 'src/app/core/services/core/serviciosini.service';
-import { NumeradorService } from 'src/app/core/services/core/numerador.service';
+import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
 import { SucursalServiceService } from 'src/app/core/services/General/sucursal-service.service';
 import { TasaImpuestoService } from 'src/app/core/services/impuestos/tasa-impuesto.service';
+import { ConfcomercialService } from 'src/app/core/services/Ventas/confcomercial.service';
+import { calcularLineaConIva } from 'src/app/core/utils/calculo-linea-venta';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
 import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.service';
 import { CajasService } from 'src/app/core/services/Ventas/cajas.service';
@@ -70,6 +73,7 @@ export class FormVentaDirectaComponent {
   // Se pone en true la primera vez que se intenta guardar; recien ahi se pintan
   // en rojo los campos obligatorios sin llenar (combo-cliente, ver mostrarError).
   intentoGuardar: boolean = false;
+  guardando: boolean = false; // hay un guardado en curso (evita el doble clic)
 
   // Indice de pestana activa (0=Datos Generales, 1=Medio de Pago y Totales) -
   // controlado por codigo para poder saltar a la pestana de pago cuando el
@@ -172,11 +176,55 @@ export class FormVentaDirectaComponent {
   list_listaprecio: ListaPrecioCombo[] = [];
   SelectListaControl = new FormControl<ListaPrecioCombo | null>(null, Validators.required);
 
+  // Reimpresion (solo se ofrece al ver una factura ya guardada y si la empresa la
+  // permite en Configuracion Comercial): abre el modal de confirmacion de reportes
+  // con Tirilla y Carta, cada una genera su PDF al hacer clic.
+  reimpresionPermitida = false;
+
+  get puedeReimprimir(): boolean {
+    return this.isReadOnly && this.reimpresionPermitida && !!this.objeto?.idTrans;
+  }
+
+  reimprimirFactura(): void {
+    const venta = this.objeto;
+    const factura = () => this.reporteService.construirFacturaJson(venta, venta.cliente);
+    const consecutivo = `${venta.serie || ''}-${venta.nroDocum || ''}`;
+    this.dialog.open(ModalConfirmacionReporteComponent, {
+      data: {
+        titulo: `Factura ${consecutivo}`,
+        subtitulo: `Total: ${Number(venta.impTotal ?? 0).toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}`,
+        acciones: [
+          { label: 'Imprimir Tirilla', generarUrl: () => this.reporteService.generarUrlFactura(factura(), 'TIRILLA') },
+          { label: 'Imprimir Carta', generarUrl: () => this.reporteService.generarUrlFactura(factura(), 'CARTA') }
+        ]
+      } as ModalConfirmacionReporteData
+    });
+  }
+
+
+  // Titulo con el consecutivo de la factura cargada (serie + numero, ej. "DETALLE VENTA POS FE2").
+  private tituloConFactura(base: string): string {
+    const factura = `${this.objeto?.serie ?? ''}${this.objeto?.nroDocum ?? ''}`;
+    return factura ? `${base} ${factura}` : base;
+  }
+
+  // Abierto como modal de consulta (ej. desde el Monitor de Ventas): el id llega por
+  // MAT_DIALOG_DATA y el formulario queda siempre en solo lectura. Por ruta se
+  // comporta como siempre (new / edit/:id / view/:id).
+  private dialogData = inject<FormVentaDialogData | null>(MAT_DIALOG_DATA, { optional: true });
+  private dialogRef = inject<MatDialogRef<any> | null>(MatDialogRef, { optional: true });
+  enModal: boolean = !!this.dialogData;
+
+  cerrarModal(): void {
+    this.dialogRef?.close();
+  }
+
   constructor(private fb: FormBuilder,
     private logAuditoria: AuditoriaService,
     private VentasService: VentaServiceService,
     private serviceIni: ServiciosiniService,
-    private numeradorService: NumeradorService,
+    private confService: ConfcomercialService,
+    private resolucionesService: ResolucionesService,
     private loginService: LoginService,
     private turnoService: AbrirturnoService,
     private cajasService: CajasService,
@@ -191,7 +239,18 @@ export class FormVentaDirectaComponent {
     this.objeto = new Ventas();
   }
 
+  // m_confcomercial.precio_incluye_iva: con la marca activa la linea se calcula
+  // desde el precio CON IVA (ver core/utils/calculo-linea-venta.ts).
+  precioIncluyeIva = false;
+
   ngOnInit() {
+    this.confService.getConfComercial().subscribe({
+      next: (conf) => {
+        this.precioIncluyeIva = !!conf.precioIncluyeIva;
+        this.reimpresionPermitida = !!conf.reimpresionFacturaPermitida;
+      },
+      error: (err) => console.error('Error cargando la configuracion comercial', err)
+    });
     console.log(this.objeto);
 
     let cliente_filtro: ClienteSearch = {
@@ -223,6 +282,7 @@ export class FormVentaDirectaComponent {
       nroDocum: [this.objeto.nroDocum],
       secuencia: this.objeto.secuencia,
       factura: this.objeto.factura,
+      codigoUnico: [null as number | null], // lo emite el servidor, ver solicitarCodigo()
 
       idTurno: this.objeto.idTurno,
       idCaja: null,
@@ -255,7 +315,7 @@ export class FormVentaDirectaComponent {
     // Igual que compradirecta: la grilla y varios combos (combo-cliente, articulo-autocomplet)
     // implementan ControlValueAccessor.setDisabledState, asi que formulario.disable() se
     // propaga correctamente con un solo llamado.
-    this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
+    this.isReadOnly = this.enModal || this.route.snapshot.url.some(segment => segment.path === 'view');
 
     //Subcribir los cambios al seleccionar la lista de precios
     this.SelectListaControl.valueChanges.subscribe(objLista => {
@@ -368,7 +428,7 @@ export class FormVentaDirectaComponent {
         // Numero tentativo (no consume el numerador, solo lo previsualiza). Solo
         // aplica en modo Nuevo: en edicion nroDocum ya quedo asignado al crear.
         if (!this.isEditMode) {
-          this.previsualizarNumerador(objDocumento.secuencia);
+          this.previsualizarNumerador(objDocumento.idResolucion);
         }
       }
     });
@@ -409,7 +469,11 @@ export class FormVentaDirectaComponent {
     });
 
     //Validacion si es modo edicion o nuevo
-    this.route.paramMap.subscribe(params => {
+    // En modal el id llega por MAT_DIALOG_DATA (la ruta activa es la del monitor y no trae id).
+    const params$ = this.enModal
+      ? of(convertToParamMap({ id: String(this.dialogData!.idTrans) }))
+      : this.route.paramMap;
+    params$.subscribe(params => {
       const id = params.get('id'); // Obtener el valor del parámetro 'id'
 
       if (id) {
@@ -423,6 +487,7 @@ export class FormVentaDirectaComponent {
         console.log("Nuevo")
         this.isEditMode = false;
         this.objeto = new Ventas();
+        this.solicitarCodigo();
 
         this.cargarSucursales();
         this.agregarLineaVacia();
@@ -439,7 +504,7 @@ export class FormVentaDirectaComponent {
     this.VentasService.getVentaById(id).subscribe({
       next: (data: Ventas) => {
         this.objeto = data;
-        this.titulo_form = this.isReadOnly ? 'DETALLE VENTA DIRECTA' : 'ACTUALIZACION VENTA DIRECTA';
+        this.titulo_form = this.tituloConFactura(this.isReadOnly ? 'DETALLE VENTA DIRECTA' : 'ACTUALIZACION VENTA DIRECTA');
 
         //1. Cargar auditoria del formulario
         const logsFormArray = this.formulario.get('logs') as FormArray;
@@ -526,7 +591,7 @@ export class FormVentaDirectaComponent {
               if (this.isEditMode && turno.status === false) {
                 this.isReadOnly = true;
                 this.turnoCerrado = true;
-                this.titulo_form = 'DETALLE VENTA DIRECTA';
+                this.titulo_form = this.tituloConFactura('DETALLE VENTA DIRECTA');
                 this.bloquearFormularioSoloLectura();
               }
             }
@@ -600,7 +665,11 @@ export class FormVentaDirectaComponent {
       },
       error: (err) => {
         console.error('Error al cargar la venta:', err);
-        this.router.navigate(['/ventas']);
+        if (this.enModal) {
+          this.cerrarModal();
+        } else {
+          this.router.navigate(['/ventas']);
+        }
       }
     });
   }
@@ -770,24 +839,23 @@ Receptores
   /**
    * Muestra el numero de factura tentativo (sin consumir el numerador real).
    * El campo visible en la plantilla es "factura" (serie + numero, ej. "FE1"),
-   * nroDocum no tiene input propio pero igual se guarda en el formulario porque
-   * se envia en el payload. El numero definitivo se asigna recien al grabar
-   * (backend, md_numeradores) - este solo es informativo para el usuario.
+   * nroDocum no tiene input propio pero igual se guarda en el formulario. El numero
+   * definitivo (y la serie) los asigna el backend desde la resolucion del documento
+   * al grabar - este solo es informativo para el usuario.
    */
-  previsualizarNumerador(secuencia: string): void {
-    console.log("previsualizarNumerador")
-    console.log(secuencia)
-    const idEmp = this.loginService.getIdEmpresaActual();
-    if (!idEmp || !secuencia) {
+  previsualizarNumerador(idResolucion: number): void {
+    if (!idResolucion) {
       return;
     }
-    this.numeradorService.preview(idEmp, secuencia).subscribe({
+    this.resolucionesService.preview(idResolucion).subscribe({
       next: (data) => {
-        const serie = this.formulario.get('serie')?.value || '';
-        const fact = `${serie}${data.next_value ?? ''}`;
-
-        this.formulario.get('nroDocum')?.patchValue(data.next_value);
-        this.formulario.get('factura')?.patchValue(fact);
+        this.formulario.get('serie')?.patchValue(data.prefijo);
+        this.formulario.get('nroDocum')?.patchValue(data.siguienteNumero);
+        this.formulario.get('factura')?.patchValue(`${data.prefijo}${data.siguienteNumero}`);
+        // Avisa antes de emitir si hoy no se podria hacer (vencida, agotada, inactiva).
+        if (!data.disponible && data.motivo) {
+          this.notificacion.showError(data.motivo);
+        }
       },
       error: (err) => {
         console.error('Error (previsualizarNumerador)', err);
@@ -955,6 +1023,16 @@ Receptores
 
       ]).subscribe(([cantidad, porc_dcto, porc_tasa1, precio]) => {
         console.log('Calculando...', { precio, cantidad }); // Ahora sí debería entrar
+        if (this.precioIncluyeIva) {
+          // Lista con IVA: se parte del precio final y el neto sale por resta.
+          const l = calcularLineaConIva(precio, cantidad, porc_dcto, porc_tasa1);
+          nuevoDetalle.get('neto')?.setValue(l.neto, { emitEvent: false });
+          nuevoDetalle.get('valorImpuesto1')?.setValue(l.iva, { emitEvent: false });
+          nuevoDetalle.get('imp_dcto')?.setValue(l.impDcto, { emitEvent: false });
+          nuevoDetalle.get('importeTotal')?.setValue(l.total, { emitEvent: false });
+          return;
+        }
+
         const Netototal = (precio || 0) * (cantidad || 0);
         const imp_dcto = Netototal * ((porc_dcto / 100));
         const valorImpu1 = ((Netototal - imp_dcto) || 0) * ((porc_tasa1 / 100) || 0);
@@ -1307,13 +1385,23 @@ Receptores
   }
 
   enviarFormulario() {
+    // Doble clic: mientras hay un guardado en curso no se envia otro. La garantia real es el
+    // codigo unico en el servidor; esto solo evita la llamada de mas.
+    if (this.guardando) {
+      return;
+    }
+    if (!this.isEditMode && this.sinCodigo) {
+      this.notificacion.showError('Aún no se obtiene el código de la venta. Espera un momento o usa "Reintentar código".');
+      return;
+    }
     //Asignacion de campos en cabezal
     console.log("enviarFormulario")
     const fecha_envio = new Date()
     this.intentoGuardar = true; // A partir de aca se pintan en rojo los campos obligatorios vacios (ej. combo-cliente)
 
     this.formulario.patchValue({
-      idEmp: 1,
+      // Empresa activa de la sesion (antes fijo en 1: una venta de otra empresa no encontraba su documento).
+      idEmp: this.loginService.getIdEmpresaActual(),
       idSucursalEmp: this.SelectSucursalControl.value?.id,
       idBodega: this.SelectBodegasControl.value?.id,
       tipoDcto: this.SelecdctoControl.value,
@@ -1460,9 +1548,13 @@ Receptores
       });
     } else {
       console.log("Nuevo")
+      this.guardando = true;
       this.VentasService.save(jsonParaAPI).subscribe({
         next: (venta) => {
-          this.notificacion.showSuccess('Venta guardada con éxito!');
+          this.guardando = false;
+          this.notificacion.showSuccess(venta.repetida
+            ? 'Esta venta ya estaba registrada: se muestra la existente.'
+            : 'Venta guardada con éxito!');
           // .value excluye searchCliente porque queda deshabilitado tras
           // seleccionar el cliente (ver onClienteChange) - getRawValue() si
           // trae su valor, mismo criterio que dataCompleta mas arriba.
@@ -1470,6 +1562,7 @@ Receptores
           this.resetCampos();
         },
         error: (err) => {
+          this.guardando = false;
           console.error('Error al guardar:', err);
           this.notificacion.showError(err.error?.message || 'No se pudo guardar la venta.');
         }
@@ -1519,7 +1612,23 @@ Receptores
     });
   }
 
+  // Codigo unico de esta venta: lo emite el servidor al abrir la pantalla (y despues de cada venta
+  // guardada) y viaja en el guardado. Si el mismo codigo llega dos veces (doble clic, pagina
+  // bloqueada, reenvio) el servidor devuelve la venta ya creada en vez de duplicarla.
+  get sinCodigo(): boolean {
+    return !this.formulario.get('codigoUnico')?.value;
+  }
+
+  solicitarCodigo(): void {
+    this.formulario.get('codigoUnico')?.setValue(null);
+    this.VentasService.nuevoCodigo().subscribe({
+      next: (codigo) => this.formulario.get('codigoUnico')?.setValue(codigo),
+      error: (err) => console.error('Error obteniendo el código único', err)
+    });
+  }
+
   resetCampos() {
+    this.solicitarCodigo();
     const idBodega = this.formulario.value.idBodega;
     const idEstado = this.formulario.value.idEstado;
     // idTurno/idCaja ya quedaron resueltos por resolverCajaTurno() (escenario A o B)
@@ -1581,7 +1690,7 @@ Receptores
         serie: objDocumento.serie,
         secuencia: objDocumento.secuencia
       });
-      this.previsualizarNumerador(objDocumento.secuencia);
+      this.previsualizarNumerador(objDocumento.idResolucion);
     }
 
     this.lineasPagoMixto = [];

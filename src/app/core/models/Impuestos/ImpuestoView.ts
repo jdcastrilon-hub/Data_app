@@ -5,6 +5,7 @@ export class ImpuestoView {
     tasaImpuesto!: string;
     nombreTasa!: string;
     exenta!: string;
+    excluido?: boolean;
     porcentaje!: number;
     fechaMod!: Date;
     // El backend no le pone alias a este campo anidado (igual que "compra_origen"
