@@ -1,0 +1,94 @@
+.bloque_logo {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 0 16px 16px 16px;
+  margin-top: 8px;
+
+  h4 {
+    margin-bottom: 4px;
+  }
+}
+
+.ayuda {
+  font-size: 12px;
+  color: #777;
+  margin: 2px 0 8px 0;
+}
+
+.cargando {
+  color: var(--nk-text-hint);
+  font-style: italic;
+}
+
+.fila-logo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 8px 0;
+}
+
+.caja {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.etiqueta {
+  font-weight: 500;
+  font-size: 13px;
+}
+
+// Simula el papel termico: fondo blanco con borde, para ver el logo tal como saldra
+.papel {
+  min-width: 220px;
+  min-height: 70px;
+  padding: 8px;
+  background: #fff;
+  border: 1px dashed #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+
+  &.vacio {
+    color: #999;
+    font-style: italic;
+  }
+}
+
+.medidas {
+  font-size: 12px;
+  color: #777;
+}
+
+.acciones-logo {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin: 8px 0;
+}
+
+.umbral {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  min-width: 240px;
+}
+
+.error {
+  color: #b3261e;
+  font-size: 13px;
+  margin: 4px 0;
+}

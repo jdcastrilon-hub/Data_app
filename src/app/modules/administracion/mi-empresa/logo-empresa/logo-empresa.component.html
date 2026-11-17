@@ -1,0 +1,73 @@
+<div class="bloque_logo">
+    <h4>Logo para la tirilla</h4>
+    <p class="ayuda">
+        Se imprime en blanco y negro en la parte de arriba de la tirilla. Si prefieres ahorrar tinta, puedes dejar de
+        usarlo desde Facturación electrónica › Impresión sin quitarlo aquí.
+    </p>
+
+    @if (cargando) {
+    <p class="cargando">Cargando logo...</p>
+    } @else {
+    <div class="fila-logo">
+        <div class="caja">
+            <span class="etiqueta">Logo guardado</span>
+            @if (actual) {
+            <div class="papel">
+                <img [src]="actual.dataUrl" alt="Logo de la empresa" [style.maxWidth.px]="actual.ancho">
+            </div>
+            <span class="medidas">{{actual.ancho}} x {{actual.alto}} px</span>
+            } @else {
+            <div class="papel vacio">Sin logo</div>
+            }
+        </div>
+
+        @if (previa) {
+        <div class="caja">
+            <span class="etiqueta">Así saldrá impreso</span>
+            <div class="papel">
+                <img [src]="previa.url" alt="Vista previa del logo" [style.maxWidth.px]="previa.ancho">
+            </div>
+            <span class="medidas">{{previa.ancho}} x {{previa.alto}} px · {{previa.kb}} KB</span>
+        </div>
+        }
+    </div>
+
+    @if (puedeEditar) {
+    <div class="acciones-logo">
+        <input #selector type="file" accept="image/*" hidden (change)="onArchivo($event)">
+        <button mat-stroked-button color="primary" type="button" (click)="selector.click()">
+            <mat-icon>upload</mat-icon>
+            {{ actual ? 'Cambiar logo' : 'Subir logo' }}
+        </button>
+        @if (actual && !previa) {
+        <button mat-stroked-button color="warn" type="button" (click)="quitar()">
+            <mat-icon>delete</mat-icon> Quitar logo
+        </button>
+        }
+    </div>
+
+    @if (previa) {
+    <div class="ajustes">
+        <label class="umbral">
+            <span>Oscuridad (umbral): {{umbral}}</span>
+            <input type="range" min="30" max="230" step="5" [(ngModel)]="umbral" (ngModelChange)="procesar()">
+        </label>
+        <mat-slide-toggle [(ngModel)]="tramado" (ngModelChange)="procesar()" color="primary">
+            Tramado (simula grises con puntos; pesa más)
+        </mat-slide-toggle>
+    </div>
+    <div class="acciones-logo">
+        <button mat-raised-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">
+            Guardar logo
+        </button>
+        <button mat-raised-button color="warn" type="button" (click)="cancelarNuevo()">Cancelar</button>
+    </div>
+    }
+    @if (error) {
+    <div class="error">{{error}}</div>
+    }
+    <p class="ayuda">Máximo {{maxAncho}} x {{maxAlto}} px (se reduce solo si es más grande). Cualquier imagen sirve:
+        el navegador la deja en blanco y negro.</p>
+    }
+    }
+</div>

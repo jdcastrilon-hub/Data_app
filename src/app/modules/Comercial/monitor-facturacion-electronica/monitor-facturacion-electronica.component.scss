@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  padding: 8px;
+}
+
+.titulo-con-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.acciones-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.separador {
+  height: 1px;
+  background-color: rgba(128, 128, 128, 0.35);
+  margin: 1px 0;
+}
+
+// Tarjetas de salud
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tarjeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  position: relative;
+
+  mat-icon {
+    color: #2e7d32;
+    flex: none;
+  }
+
+  &.alerta {
+    border-color: #ef6c00;
+    mat-icon { color: #ef6c00; }
+  }
+
+  .titulo { font-size: 12px; color: rgba(128, 128, 128, 1); }
+  .valor { font-size: 16px; font-weight: 500; }
+  .ayuda { font-size: 12px; color: rgba(128, 128, 128, 1); margin-top: 2px; }
+}
+
+.boton-conexion {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}
+
+.resultado-conexion {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid #2e7d32;
+  border-radius: 8px;
+
+  &.alerta { border-color: #d32f2f; }
+
+  .rangos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .rango {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.16);
+  }
+}
+
+.filtros {
+  margin-top: 4px;
+}
+
+.tabla-contenedor {
+  overflow-x: auto;
+}
+
+.celda-mensaje {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.celda-acciones {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.vieja {
+  color: #ef6c00;
+  font-weight: 500;
+}
+
+.vacio {
+  padding: 16px;
+  color: rgba(128, 128, 128, 0.9);
+  font-style: italic;
+}

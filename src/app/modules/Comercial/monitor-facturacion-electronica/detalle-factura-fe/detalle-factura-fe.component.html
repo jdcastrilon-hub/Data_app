@@ -1,0 +1,111 @@
+<div class="encabezado">
+    <h2 mat-dialog-title>
+        Factura electrónica · venta {{ data.idTrans }}
+        @if (detalle) {
+        <chip-estado-dian [estado]="detalle.estado" [codigo]="detalle.codigoError" [mensaje]="detalle.mensaje"></chip-estado-dian>
+        }
+    </h2>
+    <button mat-icon-button type="button" (click)="cerrar()" title="Cerrar"><mat-icon>close</mat-icon></button>
+</div>
+
+<mat-dialog-content>
+    @if (cargando) {
+    <p class="cargando">Cargando...</p>
+    } @else if (detalle) {
+    <mat-tab-group animationDuration="0ms">
+
+        <mat-tab label="Resumen">
+            <div class="pestana">
+                <table class="ficha">
+                    <tr><th>Número fiscal</th><td>{{ detalle.numero || '—' }}</td></tr>
+                    <tr><th>Referencia</th><td>{{ detalle.referencia }}</td></tr>
+                    <tr><th>Proveedor</th><td>{{ detalle.proveedor || '—' }}</td></tr>
+                    <tr><th>Intentos</th><td>{{ detalle.intentos }}</td></tr>
+                    <tr><th>Creada</th><td>{{ detalle.creadaEn | date:'dd/MM/yyyy HH:mm:ss' }}</td></tr>
+                    <tr><th>Validada</th><td>{{ detalle.validadaEn ? (detalle.validadaEn | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td></tr>
+                    <tr><th>Total en Nekoor</th><td>{{ detalle.totalNekoor | currency:'COP':'symbol-narrow':'1.2-2' }}</td></tr>
+                    <tr><th>Total del proveedor</th><td>{{ detalle.totalProveedor != null ? (detalle.totalProveedor | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
+                    <tr><th>Diferencia de totales</th>
+                        <td [class.error]="detalle.diferenciaTotal != null && +detalle.diferenciaTotal !== 0">
+                            {{ detalle.diferenciaTotal != null ? (detalle.diferenciaTotal | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
+                    <tr><th>Resolución</th><td>{{ detalle.resolucion || '—' }}</td></tr>
+                    @if (detalle.mensaje) {
+                    <tr><th>Último error</th><td class="error">{{ detalle.mensaje }}</td></tr>
+                    }
+                    @if (detalle.cufe) {
+                    <tr><th>CUFE</th><td class="cufe">{{ detalle.cufe }}</td></tr>
+                    }
+                </table>
+                <div class="enlaces">
+                    @if (detalle.publicUrl) {
+                    <a mat-stroked-button [href]="detalle.publicUrl" target="_blank" rel="noopener">
+                        <mat-icon>open_in_new</mat-icon> Factura oficial del proveedor
+                    </a>
+                    }
+                    @if (detalle.qrUrl) {
+                    <a mat-stroked-button [href]="detalle.qrUrl" target="_blank" rel="noopener">
+                        <mat-icon>qr_code_2</mat-icon> Verificar en la DIAN
+                    </a>
+                    }
+                </div>
+            </div>
+        </mat-tab>
+
+        <mat-tab [label]="'Línea de tiempo (' + detalle.eventos.length + ')'">
+            <div class="pestana">
+                <ol class="linea">
+                    @for (e of detalle.eventos; track e.id) {
+                    <li [class]="'evento ' + clase(e)">
+                        <mat-icon class="punto">{{ icono(e) }}</mat-icon>
+                        <div class="contenido">
+                            <div class="cabecera">
+                                <b>{{ etiquetaTipo(e) }}</b>
+                                @if (e.estado) { <chip-estado-dian [estado]="e.estado" [codigo]="e.codigoError"></chip-estado-dian> }
+                                <span class="fecha">{{ e.fecha | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                            </div>
+                            @if (e.mensaje) { <div class="mensaje">{{ e.mensaje }}</div> }
+                            @if (extra(e)) { <div class="extra">{{ extra(e) }}</div> }
+                        </div>
+                    </li>
+                    }
+                </ol>
+            </div>
+        </mat-tab>
+
+        <mat-tab label="Enviado">
+            <div class="pestana">
+                @if (detalle.payload) {
+                <pre class="json">{{ json(detalle.payload) }}</pre>
+                } @else {
+                <p class="vacio">Todavía no se armó el JSON (la factura no ha salido: faltan datos o no se ha intentado).</p>
+                }
+            </div>
+        </mat-tab>
+
+        <mat-tab label="Respuesta">
+            <div class="pestana">
+                @if (detalle.respuesta) {
+                <pre class="json">{{ json(detalle.respuesta) }}</pre>
+                } @else {
+                <p class="vacio">El proveedor todavía no ha respondido.</p>
+                }
+            </div>
+        </mat-tab>
+
+        <mat-tab [label]="'Avisos DIAN (' + avisos.length + ')'">
+            <div class="pestana">
+                @if (avisos.length) {
+                <p class="vacio">Notificaciones de la DIAN: no implican que la factura haya sido rechazada.</p>
+                <ul class="avisos">
+                    @for (a of avisos; track a.regla) {
+                    <li><b>{{ a.regla }}</b> · {{ a.texto }}</li>
+                    }
+                </ul>
+                } @else {
+                <p class="vacio">Sin avisos de la DIAN.</p>
+                }
+            </div>
+        </mat-tab>
+    </mat-tab-group>
+    }
+</mat-dialog-content>

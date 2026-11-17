@@ -1,0 +1,204 @@
+<mat-card appearance="raised">
+    <mat-card-header class="mat-header">
+        <mat-card-title class="titulo-con-boton">
+            <span>MONITOR DE FACTURACIÓN ELECTRÓNICA</span>
+            <div class="acciones-titulo">
+                <mat-checkbox [(ngModel)]="autoActualizar" (change)="alternarAutoActualizar()" color="primary"
+                    matTooltip="Vuelve a consultar cada 15 segundos">Actualizar solo</mat-checkbox>
+                <button mat-icon-button type="button" (click)="actualizar()" matTooltip="Actualizar ahora">
+                    <mat-icon>refresh</mat-icon>
+                </button>
+            </div>
+        </mat-card-title>
+    </mat-card-header>
+    <div class="separador"></div>
+
+    <mat-card-content class="mat-content">
+
+        <!-- Salud del sistema -->
+        @if (salud) {
+        <div class="tarjetas">
+            <div class="tarjeta" [class.alerta]="!salud.worker.vivo">
+                <mat-icon>{{ salud.worker.vivo ? 'check_circle' : 'error' }}</mat-icon>
+                <div>
+                    <div class="titulo">Worker de envío</div>
+                    <div class="valor">{{ textoWorker }}</div>
+                    @if (!salud.worker.vivo) {
+                    <div class="ayuda">Sin worker, las facturas que no salen en el primer intento no se reintentan.</div>
+                    }
+                </div>
+            </div>
+            <div class="tarjeta" [class.alerta]="salud.porAtender > 0">
+                <mat-icon>pending_actions</mat-icon>
+                <div>
+                    <div class="titulo">Por atender</div>
+                    <div class="valor">{{ salud.porAtender }}</div>
+                    <div class="ayuda">Pendientes, datos incompletos y rechazadas</div>
+                </div>
+            </div>
+            <div class="tarjeta" [class.alerta]="salud.atrasadas > 0">
+                <mat-icon>schedule</mat-icon>
+                <div>
+                    <div class="titulo">Atrasadas</div>
+                    <div class="valor">{{ salud.atrasadas }}</div>
+                    <div class="ayuda">
+                        @if (salud.masAntiguaMin != null) { Más antigua sin validar: {{ edad(salud.masAntiguaMin) }} } @else { Todo al día }
+                    </div>
+                </div>
+            </div>
+            <div class="tarjeta" [class.alerta]="salud.requiereRevision > 0">
+                <mat-icon>rule</mat-icon>
+                <div>
+                    <div class="titulo">Requieren revisión</div>
+                    <div class="valor">{{ salud.requiereRevision }}</div>
+                    <div class="ayuda">Más de 2 h pendientes en la DIAN</div>
+                </div>
+            </div>
+            <div class="tarjeta">
+                <mat-icon>cloud</mat-icon>
+                <div>
+                    <div class="titulo">Proveedor</div>
+                    <div class="valor">{{ salud.proveedor || 'Sin configurar' }}</div>
+                    <div class="ayuda">
+                        {{ salud.ambiente === 'PRODUCCION' ? 'Producción' : 'Pruebas (sandbox)' }} ·
+                        {{ salud.activa ? 'activa' : 'apagada' }}
+                    </div>
+                </div>
+                @if (puedeEditar && salud.credencialesConfiguradas) {
+                <button mat-stroked-button type="button" (click)="probarConexion()" [disabled]="probando" class="boton-conexion">
+                    {{ probando ? 'Probando...' : 'Probar conexión' }}
+                </button>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- Resultado de probar la conexion -->
+        @if (conexion) {
+        <div class="resultado-conexion" [class.alerta]="!conexion.autenticado">
+            @if (conexion.autenticado) {
+            <b>Conexión correcta.</b>
+            @if (cuota; as c) {
+            <span> Plan: {{ c.nombre }}.
+                @if (c.disponibles != null) { Documentos disponibles: <b>{{ c.disponibles }}</b>. }
+                @if (c.consumidos != null) { Consumidos: {{ c.consumidos }}. }
+                @if (c.cuota != null) { Cuota: {{ c.cuota }}. }
+            </span>
+            }
+            @if (conexion.rangos.length) {
+            <div class="rangos">
+                @for (r of conexion.rangos; track r.idExterno) {
+                <span class="rango">{{ r.prefijo }} · {{ r.desde }}–{{ r.hasta }} · siguiente {{ r.actual }}
+                    @if (r.vigenteHasta) { · vence {{ r.vigenteHasta }} } @if (r.vencido) { (vencido) }</span>
+                }
+            </div>
+            }
+            } @else {
+            <b>No se pudo conectar.</b> {{ conexion.detalle }}
+            }
+            <button mat-icon-button type="button" (click)="conexion = null" matTooltip="Cerrar"><mat-icon>close</mat-icon></button>
+        </div>
+        }
+
+        <!-- Filtros -->
+        <div class="filtros" fxLayout="row wrap" fxLayoutGap="8px grid">
+            <div fxFlex="20" fxFlex.lt-md="100%">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Estado</mat-label>
+                    <mat-select [formControl]="estadoControl">
+                        @for (e of estados; track e.valor) {
+                        <mat-option [value]="e.valor">{{ e.nombre }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+            </div>
+            <div fxFlex="30" fxFlex.lt-md="100%">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Buscar (venta, referencia, número o error)</mat-label>
+                    <input matInput [formControl]="textoControl" placeholder="Ej. 577, 1-23, SETP990034450">
+                    <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+            </div>
+            <div fxFlex="40" fxFlex.lt-md="100%">
+                <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
+                    <mat-label>Fechas de creación</mat-label>
+                    <mat-date-range-input [rangePicker]="selectorFechas">
+                        <input matStartDate [formControl]="desdeControl" placeholder="Desde" (dateChange)="consultar()">
+                        <input matEndDate [formControl]="hastaControl" placeholder="Hasta" (dateChange)="consultar()">
+                    </mat-date-range-input>
+                    <mat-datepicker-toggle matSuffix [for]="selectorFechas"></mat-datepicker-toggle>
+                    <mat-date-range-picker #selectorFechas></mat-date-range-picker>
+                </mat-form-field>
+            </div>
+        </div>
+
+        <!-- Lista -->
+        <div class="tabla-contenedor">
+            <table mat-table [dataSource]="pagina?.detalles ?? []">
+                <ng-container matColumnDef="venta">
+                    <th mat-header-cell *matHeaderCellDef>Venta</th>
+                    <td mat-cell *matCellDef="let f">{{ f.idTrans }}</td>
+                </ng-container>
+                <ng-container matColumnDef="numero">
+                    <th mat-header-cell *matHeaderCellDef>Número fiscal</th>
+                    <td mat-cell *matCellDef="let f">{{ f.numero || '—' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="referencia">
+                    <th mat-header-cell *matHeaderCellDef>Referencia</th>
+                    <td mat-cell *matCellDef="let f">{{ f.referencia }}</td>
+                </ng-container>
+                <ng-container matColumnDef="estado">
+                    <th mat-header-cell *matHeaderCellDef>Estado</th>
+                    <td mat-cell *matCellDef="let f">
+                        <chip-estado-dian [estado]="f.estado" [codigo]="f.codigoError" [mensaje]="f.mensaje"></chip-estado-dian>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="intentos">
+                    <th mat-header-cell *matHeaderCellDef>Intentos</th>
+                    <td mat-cell *matCellDef="let f">{{ f.intentos }}</td>
+                </ng-container>
+                <ng-container matColumnDef="proximo">
+                    <th mat-header-cell *matHeaderCellDef>Próximo intento</th>
+                    <td mat-cell *matCellDef="let f">{{ proximo(f) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="edad">
+                    <th mat-header-cell *matHeaderCellDef>Edad</th>
+                    <td mat-cell *matCellDef="let f" [class.vieja]="f.estado !== 'VALIDADA' && f.edadMin > 1440">{{ edad(f.edadMin) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="total">
+                    <th mat-header-cell *matHeaderCellDef>Total</th>
+                    <td mat-cell *matCellDef="let f">{{ f.total | currency:'COP':'symbol-narrow':'1.0-2' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="mensaje">
+                    <th mat-header-cell *matHeaderCellDef>Último error</th>
+                    <td mat-cell *matCellDef="let f" class="celda-mensaje" [matTooltip]="f.mensaje || ''">{{ f.mensaje || '—' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="acciones">
+                    <th mat-header-cell *matHeaderCellDef></th>
+                    <td mat-cell *matCellDef="let f" class="celda-acciones">
+                        <button mat-icon-button type="button" (click)="abrirDetalle(f)" matTooltip="Ver detalle y línea de tiempo">
+                            <mat-icon>manage_search</mat-icon>
+                        </button>
+                        @if (puedeReenviar(f)) {
+                        <button mat-icon-button type="button" (click)="reenviar(f)" matTooltip="Reenviar a la DIAN">
+                            <mat-icon>replay</mat-icon>
+                        </button>
+                        <button mat-icon-button type="button" (click)="eliminarEnProveedor(f)"
+                            matTooltip="Eliminar en el proveedor y reenviar (caso 409)">
+                            <mat-icon>delete_sweep</mat-icon>
+                        </button>
+                        }
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnas;"></tr>
+            </table>
+            @if (!cargando && pagina && pagina.detalles.length === 0) {
+            <p class="vacio">No hay facturas electrónicas con estos filtros.</p>
+            }
+            <mat-paginator [length]="pagina?.totalElements ?? 0" [pageSize]="pageSize" [pageIndex]="paginaActual"
+                [pageSizeOptions]="pageSizeOptions" (page)="cambioPagina($event)" showFirstLastButtons></mat-paginator>
+        </div>
+    </mat-card-content>
+</mat-card>

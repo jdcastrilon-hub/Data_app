@@ -1,0 +1,15 @@
+// Fondos translucidos para que se lean igual en tema claro y oscuro
+.chip-dian {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chip-ok { background: rgba(46, 125, 50, 0.16); color: #2e7d32; }
+.chip-curso { background: rgba(25, 118, 210, 0.16); color: #1976d2; }
+.chip-aviso { background: rgba(245, 124, 0, 0.18); color: #ef6c00; }
+.chip-error { background: rgba(211, 47, 47, 0.16); color: #d32f2f; }
+.chip-nada { background: rgba(128, 128, 128, 0.16); color: #757575; }
