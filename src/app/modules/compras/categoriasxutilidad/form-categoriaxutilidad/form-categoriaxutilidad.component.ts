@@ -65,7 +65,7 @@ export class FormCategoriaxutilidadComponent {
       idEmp: [this.objeto.idEmp],
       idCategoria: [this.objeto.idCategoria, Validators.required],
       idSubcategoria: [this.objeto.idSubcategoria],
-      porcUtilidad: [0, [Validators.required, Validators.min(0)]],
+      porcUtilidad: [0, [Validators.required, Validators.min(0), Validators.max(99.99)]],
       activo: [true],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([]),

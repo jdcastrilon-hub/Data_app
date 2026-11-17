@@ -14,7 +14,7 @@
 
 .lote-tag {
     font-size: 11px;
-    color: #666;
+    color: var(--nk-text-secondary);
 }
 
 table {
@@ -41,19 +41,19 @@ table {
     height: 30px;
     padding: 0 6px;
     text-align: center;
-    border: 1px solid #c0c0c0;
+    border: 1px solid var(--nk-border);
     border-radius: 4px;
     outline: none;
     box-sizing: border-box;
     font-size: 13px;
 
     &:focus {
-        border-color: #1976d2;
+        border-color: var(--nk-focus);
     }
 
     &:read-only {
-        background-color: #f0f0f0;
-        color: #999;
+        background-color: var(--nk-bg-subtle);
+        color: var(--nk-text-muted);
     }
 }
 

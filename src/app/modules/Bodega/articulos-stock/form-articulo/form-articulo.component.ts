@@ -15,7 +15,10 @@ import { Unidad } from 'src/app/core/models/Bodega/Unidad';
 import { TasaImpuesto } from 'src/app/core/models/Impuestos/TasaImpuesto';
 import { Auditoria } from 'src/app/core/models/core/Auditoria';
 import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
+import { ConfstockService } from 'src/app/core/services/Bodega/confstock.service';
 import { UnidadService } from 'src/app/core/services/Bodega/unidad.service';
+import { GrupoContableService } from 'src/app/core/services/Contabilidad/gruposcontables.service';
+import { GrupoContableCombo } from 'src/app/core/interfaces/Contabilidad/GrupoContableCombo';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { NegocioServiceService } from 'src/app/core/services/General/negocio-service.service';
@@ -94,10 +97,19 @@ export class FormArticuloComponent {
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private permisosState: PermisosStateService
+    private permisosState: PermisosStateService,
+    private confstockService: ConfstockService,
+    private grupoContableService: GrupoContableService
   ) {
     this.objeto = new Articulo();
   }
+
+  // Grupos contables de la empresa (perfil contable del articulo: cuentas de inventario, ingreso y costo). Opcional.
+  list_gruposContables: GrupoContableCombo[] = [];
+
+  // Interruptor "la empresa maneja lotes" (Configuracion de Stock). Apagado: el check
+  // "Maneja Lote" no se muestra. No se puede apagar si ya hay articulos con lote.
+  empresaManejaLotes = false;
 
   // Vuelve al listado. El filtro/pagina en el que se quedo la lista se restaura
   // desde ArticuloListStateService (no desde el historial del navegador: se puede
@@ -118,6 +130,11 @@ export class FormArticuloComponent {
     console.log("form Articulo")
     console.log(this.objeto)
     this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+    this.grupoContableService.listCombo().subscribe(d => this.list_gruposContables = d);
+    this.confstockService.getConfStock().subscribe({
+      next: (conf) => this.empresaManejaLotes = conf.manejaLotes,
+      error: (err) => console.error('Error cargando la configuración de stock', err)
+    });
     //Se instancias las variables para el formulario
     this.formulario = this.fb.group({
       id_articulo: [this.objeto.id_articulo],
@@ -134,9 +151,7 @@ export class FormArticuloComponent {
       stockMax: [this.objeto.stockMax],
       idRef: [this.objeto.idRef, Validators.required],
       idunidad: [this.objeto.idunidad, Validators.required],
-      // Sin campo en el formulario (todavia no hay modulo contable) - valor fijo por defecto.
-      grupoContable: ['SRV'],
-      cuentaInventario: ['0'],
+      idGrupoContable: [this.objeto.idGrupoContable ?? null],
       idImpuesto: [this.objeto.idImpuesto, Validators.required],
       fechaMod: [this.objeto.fechaMod],
       codigosBarra: this.fb.array([]),
@@ -157,6 +172,7 @@ export class FormArticuloComponent {
       this.SelecProductoControl.disable();
       this.SelectUnidadControl.disable();
       this.SelectTasaImpuestoControl.disable();
+      this.formulario.get('idGrupoContable')?.disable();
     }
 
     //Validacion si es modo edicion o nuevo
@@ -247,8 +263,7 @@ export class FormArticuloComponent {
         this.formulario.get('manejaLote')?.patchValue(data.manejaLote);
         this.formulario.get('stockMin')?.patchValue(data.stockMin);
         this.formulario.get('stockMax')?.patchValue(data.stockMax);
-        // grupoContable/cuentaInventario ya no se cargan desde el registro existente:
-        // quedan siempre en su valor por defecto ('SRV'/'0') hasta que exista modulo contable.
+        this.formulario.get('idGrupoContable')?.patchValue(data.idGrupoContable ?? null);
         this.cargarLogsExistentes(data.logs);
 
         //Cargas

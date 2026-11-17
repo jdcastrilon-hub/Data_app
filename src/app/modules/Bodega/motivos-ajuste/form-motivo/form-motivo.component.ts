@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -16,7 +17,7 @@ import { LoginService } from 'src/app/core/services/core/login.service';
 
 @Component({
   selector: 'form-motivo',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatRadioModule, MatCheckboxModule],
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatRadioModule, MatCheckboxModule],
   templateUrl: './form-motivo.component.html',
   styleUrl: './form-motivo.component.scss'
 })
@@ -64,8 +65,7 @@ export class FormMotivoComponent {
       nomMotivo: [this.objeto.nomMotivo, Validators.required],
       signo: [this.objeto.signo, Validators.required],
       activo: [this.objeto.activo],
-      // Sin campo en el formulario (todavia no hay modulo contable) - valor fijo por defecto.
-      ctaInventario: ['0'],
+      idCuenta: [null],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([]),
     });
@@ -76,6 +76,7 @@ export class FormMotivoComponent {
     // que esos controles sí se deshabilitan individualmente.
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
+      this.formulario.get('idCuenta')?.disable();
       this.formulario.get('activo')?.disable();
       this.formulario.get('signo')?.disable();
     }
@@ -114,8 +115,7 @@ export class FormMotivoComponent {
         this.formulario.get('nomMotivo')?.patchValue(data.nomMotivo);
         this.formulario.get('signo')?.patchValue(data.signo);
         this.formulario.get('activo')?.patchValue(data.activo);
-        // ctaInventario ya no se carga desde el registro existente: queda siempre
-        // en su valor por defecto ('0') hasta que exista modulo contable.
+        this.formulario.get('idCuenta')?.patchValue(data.idCuenta ?? null);
         this.cargarLogsExistentes(data.logs);
       },
       error => {

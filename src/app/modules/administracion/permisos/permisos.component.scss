@@ -3,7 +3,7 @@
 }
 
 .sin-seleccion {
-    color: rgba(0, 0, 0, 0.5);
+    color: var(--nk-text-hint);
     font-style: italic;
     padding: 24px 0;
     text-align: center;
@@ -21,7 +21,7 @@
     border-collapse: collapse;
 
     th, td {
-        border-bottom: 1px solid #e0e0e0;
+        border-bottom: 1px solid var(--nk-divider);
         padding: 8px 12px;
         text-align: center;
     }
@@ -29,7 +29,7 @@
     th {
         position: sticky;
         top: 0;
-        background-color: #f5f5f5;
+        background-color: var(--nk-bg-subtle);
         font-weight: 500;
         z-index: 10;
     }
@@ -44,6 +44,6 @@
     }
 
     .sin-accion {
-        color: rgba(0, 0, 0, 0.3);
+        color: var(--nk-text-faint);
     }
 }

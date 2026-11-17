@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -16,7 +17,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 
 @Component({
   selector: 'form-impuesto',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
   templateUrl: './form-impuesto.component.html',
   styleUrl: './form-impuesto.component.scss'
 })
@@ -72,11 +73,13 @@ export class FormImpuestoComponent {
       // Excluido = no causa IVA por ley (Factus is_excluded). Fuerza porcentaje 0 y no exento.
       excluido: [false],
       porcentaje: [this.objeto.porcentaje, [Validators.required, Validators.min(0), Validators.max(100)]],
-      // Sin campos en el formulario (todavia no hay modulo contable) - valores
-      // fijos por defecto, mismo criterio que ctaInventario en Motivos de Ajuste.
+      // Sin campo en el formulario: valor fijo por defecto.
       impMinimo: [0],
-      cuentaVenta: ['0'],
-      cuentaCompra: ['0'],
+      idCuentaVenta: [null],
+      idCuentaCompra: [null],
+      idCuentaDevVenta: [null],
+      idCuentaDevCompra: [null],
+      conceptoRetencion: [''],
       fechaMod: [this.objeto.fechaMod],
       logs: this.fb.array([]),
     });
@@ -86,6 +89,9 @@ export class FormImpuestoComponent {
     // que ese control si se deshabilita.
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
+      for (const campo of ['idCuentaVenta', 'idCuentaCompra', 'idCuentaDevVenta', 'idCuentaDevCompra']) {
+        this.formulario.get(campo)?.disable();
+      }
       this.formulario.get('idTipo')?.disable();
       this.formulario.get('excluido')?.disable();
     }
@@ -164,10 +170,15 @@ export class FormImpuestoComponent {
           nombreTasa: data.nombreTasa,
           porcentaje: data.porcentaje,
           // exenta y excluido se conservan del registro (la DIAN distingue exento de
-          // excluido, no se pueden pisar al editar). impMinimo/cuentaVenta/cuentaCompra
-          // no se cargan: quedan siempre en su valor fijo por defecto (ver ngOnInit).
+          // excluido, no se pueden pisar al editar). impMinimo no se carga: queda siempre
+          // en su valor fijo por defecto (ver ngOnInit).
           exenta: data.exenta,
           excluido: data.excluido ?? false,
+          idCuentaVenta: data.idCuentaVenta ?? null,
+          idCuentaCompra: data.idCuentaCompra ?? null,
+          idCuentaDevVenta: data.idCuentaDevVenta ?? null,
+          idCuentaDevCompra: data.idCuentaDevCompra ?? null,
+          conceptoRetencion: data.conceptoRetencion ?? '',
         });
         // Refuerzo explicito: patchValue ya dispara la suscripcion de idTipo/porcentaje,
         // pero si el combo de tipos (cargarTiposImpuesto) todavia no habia llegado en
@@ -262,7 +273,7 @@ export class FormImpuestoComponent {
   // Limpia el formulario y el FormGroup para dejarlo listo para un nuevo registro
   resetCampos(): void {
     this.objeto = new Impuesto();
-    this.formDirective.resetForm(); // limpia valores + estado submitted/touched (incluye exenta/impMinimo/cuentaVenta/cuentaCompra, que vuelven a su default fijo)
+    this.formDirective.resetForm(); // limpia valores + estado submitted/touched (incluye exenta/impMinimo, que vuelven a su default fijo)
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

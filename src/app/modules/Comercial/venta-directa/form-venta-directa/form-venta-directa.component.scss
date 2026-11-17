@@ -1,7 +1,7 @@
 :host {
   // 1. Fondo gris fuera de la tarjeta
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
 
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
@@ -10,10 +10,10 @@
 
 
 .bloque {
-  border: 1px solid #c5c5c5; // gris claro
+  border: 1px solid var(--nk-border); // gris claro
   //border-radius: 8px; // opcional: bordes redondeados
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .btn-add-compacto {
@@ -51,15 +51,15 @@
   padding: 0 12px;
 
   /* Estilo visual */
-  background-color: #fff;
-  border: 1px solid #ccc;
+  background-color: var(--nk-input-bg);
+  border: 1px solid var(--nk-border);
   /* Gris suave igual al borde de tus inputs */
   border-radius: 5px;
 
   /* Tipografía */
   font-family: inherit;
   font-size: 14px;
-  color: #333;
+  color: var(--nk-text);
 
   /* Quitar estilos por defecto del navegador */
   appearance: none;
@@ -77,7 +77,7 @@
 }
 
 .input-tabla-select:focus {
-  border: 2px solid #3f51b5;
+  border: 2px solid var(--nk-primary-accent);
   /* Azul de Material al hacer clic */
   padding: 0 11px;
   /* Ajuste por el grosor del borde */
@@ -133,7 +133,7 @@
   /* Concepto a la izquierda, Valor a la derecha */
   padding: 5px 0;
   font-size: 16px;
-  color: #555;
+  color: var(--nk-text-secondary);
 }
 
 .total-label {
@@ -149,14 +149,14 @@
 .grand-total {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid #ccc;
+  border-top: 1px solid var(--nk-border);
 
   display: flex;
   justify-content: space-between;
   /* Concepto a la izquierda, Valor a la derecha */
   padding: 5px 0;
   font-size: 20px;
-  color: #000000;
+  color: var(--nk-text-strong);
 }
 
 .grand-vuelto {
@@ -165,22 +165,22 @@
   /* Concepto a la izquierda, Valor a la derecha */
   padding: 5px 0;
   font-size: 20px;
-  color: #000000;
+  color: var(--nk-text-strong);
 }
 
 .small-input {
   width: 80px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   text-align: right;
 }
 
 .section {
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   /* Para imitar el estilo de tu dibujo */
 }
 
 .footer-resaltado {
-  background-color: #f5f5f5;
+  background-color: var(--nk-bg-subtle);
   /* Un gris claro para diferenciarlo */
   font-weight: bold;
 }
@@ -202,6 +202,23 @@
 }
 
 /* El contenedor interno de la celda */
+/* Boton para quitar la linea: "x" chica y pegada al input, igual que en compras y POS. */
+.btn-quitar-linea {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  line-height: 28px;
+  margin-left: -6px;
+  flex-shrink: 0;
+
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+  }
+}
+
 .celda-articulo-container {
   display: flex !important;
   flex-direction: row;
@@ -257,27 +274,27 @@ articulo-autocomplet {
   max-height: 550px;
   /* Ajusta según el espacio de tu pantalla */
   overflow: auto;
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
 
   input {
     width: 100%;
     height: 35px; // Puedes ajustar aquí la altura
     padding: 4px 8px;
     font-size: 13px;
-    border: 1px solid #c0c0c0; // Borde gris claro (cuando no está enfocado)
+    border: 1px solid var(--nk-border); // Borde gris claro (cuando no está enfocado)
     border-radius: 6px; // Bordes redondeados
     outline: none;
     box-sizing: border-box;
-    background-color: white;
+    background-color: var(--nk-input-bg);
     transition: border-color 0.2s ease;
 
     &:focus {
-      border-color: #1976d2; // Azul (color de Angular Material primario)
+      border-color: var(--nk-focus); // Azul (color de Angular Material primario)
     }
 
     &::placeholder {
       font-size: 12px;
-      color: #999;
+      color: var(--nk-text-muted);
     }
   }
 
@@ -291,18 +308,26 @@ articulo-autocomplet {
 
 /* Estilo para que el header resalte cuando queda fijo */
 .mat-mdc-header-row {
-  background-color: #f5f5f5 !important;
+  background-color: var(--nk-bg-subtle) !important;
 }
 
 /* Opcional: Estilo para la fila de totales */
 .mat-mdc-footer-row {
   font-weight: bold;
-  background-color: #fafafa !important;
+  background-color: var(--nk-bg-subtle) !important;
 }
 
 .mat-column-position {
   width: 50px;
   text-align: center;
+}
+
+/* Lote: ancho fijo (igual que en Compra Directa). Sin esto la columna queda en "auto" y compite
+   con la del articulo por todo el espacio sobrante de la tabla. */
+.mat-column-Lote {
+  width: 170px;
+  min-width: 170px;
+  padding: 0 8px !important;
 }
 
 .text-right {
@@ -312,7 +337,7 @@ articulo-autocomplet {
 
 .suffix {
   font-size: 12px;
-  color: #666;
+  color: var(--nk-text-secondary);
 }
 
 .input-container {

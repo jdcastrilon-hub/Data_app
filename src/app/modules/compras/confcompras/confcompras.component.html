@@ -8,7 +8,7 @@
                 </button>
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-card-content class="mat-content">
 
@@ -41,9 +41,10 @@
                             <mat-label>% Utilidad general</mat-label>
                             <input matInput type="number" formControlName="porcUtilidadGeneral">
                             <span matTextSuffix>%</span>
+                            <mat-error *ngIf="formulario.get('porcUtilidadGeneral')?.invalid">Debe estar entre 0 y 99,99</mat-error>
                         </mat-form-field>
                         <p class="ayuda-toggle">
-                            Markup sugerido al digitar el costo en la compra, cuando el artículo no tiene un %
+                            Margen de utilidad sobre el precio de venta, sugerido al digitar el costo en la compra, cuando el artículo no tiene un %
                             propio en Utilidad x Categoría. Déjalo vacío para no sugerir nada por defecto.
                         </p>
                     </div>

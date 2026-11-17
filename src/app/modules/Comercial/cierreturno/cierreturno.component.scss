@@ -1,6 +1,6 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
@@ -18,14 +18,14 @@
   font-weight: 500;
 
   &.abierto {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border: 1px solid #c8e6c9;
+    background-color: var(--nk-success-bg);
+    color: var(--nk-success-text);
+    border: 1px solid var(--nk-success-border);
   }
 
   &.cerrado {
-    background-color: #ffebee;
-    color: #c62828;
-    border: 1px solid #ffcdd2;
+    background-color: var(--nk-danger-bg);
+    color: var(--nk-danger-text);
+    border: 1px solid var(--nk-danger-border);
   }
 }

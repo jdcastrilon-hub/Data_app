@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nekoor">
+  <title>Nekoor</title>
+  <rect width="64" height="64" rx="14" fill="#3F51B5"/>
+  <polygon fill="#FFFFFF" points="14,52 14,12 23,21 41,39 41,21 50,12 50,52 41,52 23,34 23,52"/>
+</svg>

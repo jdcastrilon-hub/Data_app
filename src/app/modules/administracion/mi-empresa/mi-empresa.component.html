@@ -19,7 +19,7 @@
                 </div>
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <div class="bloque">
             @if (cargando) {
@@ -92,6 +92,34 @@
                         </mat-form-field>
                     </div>
                 </div>
+            </div>
+            <br />
+
+            <div class="bloque_interno">
+                <h4>Datos fiscales</h4>
+                <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                    <div fxFlex="35" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Régimen / responsabilidad fiscal</mat-label>
+                            <mat-select formControlName="regimenFiscal">
+                                <mat-option value="">Sin definir</mat-option>
+                                @for (r of list_regimenes; track r) {
+                                <mat-option [value]="r">{{r}}</mat-option>
+                                }
+                            </mat-select>
+                            <mat-hint>Se imprime en la tirilla si lo activas en Facturación electrónica › Impresión</mat-hint>
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="25" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Actividad económica (CIIU)</mat-label>
+                            <input matInput formControlName="codigoCiiu" maxlength="4" placeholder="Ej. 4711">
+                            <mat-hint>Código de 4 dígitos</mat-hint>
+                            <mat-error>Debe tener 4 dígitos</mat-error>
+                        </mat-form-field>
+                    </div>
+                </div>
+                <app-logo-empresa [puedeEditar]="puedeEditar"></app-logo-empresa>
             </div>
             <br />
 

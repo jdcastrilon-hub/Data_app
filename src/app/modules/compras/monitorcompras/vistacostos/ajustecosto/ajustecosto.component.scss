@@ -1,6 +1,6 @@
 /* Título con fondo de color */
 .dialog-header {
-  background-color: #3f51b5; /* Color primario de tu tema */
+  background-color: var(--nk-primary-fill); /* Color primario de tu tema */
   color: white;
   padding: 16px 24px !important;
   margin-bottom: 20px !important;
@@ -17,14 +17,14 @@
 /* Resaltar el campo de entrada editable */
 .highlight-field .mat-mdc-form-field-outline {
   border-width: 2px !important;
-  color: #3f51b5 !important;
+  color: var(--nk-primary-accent) !important;
 }
 
 .error-costo-igual {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #c62828;
+  color: var(--nk-danger-text);
   font-size: 13px;
   margin: -8px 0 8px 0;
 
@@ -38,5 +38,5 @@
 /* Espacio entre botones de acción */
 mat-dialog-actions {
   padding: 16px 24px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--nk-divider);
 }

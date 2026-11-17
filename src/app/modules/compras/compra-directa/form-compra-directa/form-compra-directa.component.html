@@ -27,7 +27,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         @if (!panelEncabezadoVisible) {
         <div class="resumen-encabezado" (click)="togglePanelEncabezado()" title="Mostrar datos generales">
@@ -212,7 +212,7 @@
                     <th mat-header-cell *matHeaderCellDef class="text-right">Cantidad</th>
                     <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
 
-                        <input matInput formControlName="cantidad" placeholder="Ingrese Cantidad" class="text-right"
+                        <input #inputCantidad matInput formControlName="cantidad" placeholder="Ingrese Cantidad" class="text-right"
                             (focus)="seleccionarTexto($event)" />
 
 
@@ -314,12 +314,12 @@
                     </td>
                 </ng-container>
 
-                <ng-container matColumnDef="markup">
+                <ng-container matColumnDef="utilidad">
                     <th mat-header-cell *matHeaderCellDef class="text-right">Util. (%)</th>
                     <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i" class="text-right">
-                        <input #inputMarkup matInput formControlName="porcMarkup" placeholder="0"
-                            class="text-right" (focus)="onFocusMarkup($event, row)"
-                            (blur)="onBlurMarkup($event, row)" />
+                        <input #inputUtilidad matInput formControlName="porcUtilidad" placeholder="0"
+                            class="text-right" (focus)="onFocusUtilidad($event, row)"
+                            (blur)="onBlurUtilidad($event, row)" />
                     </td>
                     <td mat-footer-cell *matFooterCellDef></td>
                 </ng-container>

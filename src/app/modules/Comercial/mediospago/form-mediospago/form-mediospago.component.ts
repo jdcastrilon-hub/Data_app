@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from 'src/app/modules/dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -17,7 +18,7 @@ import { ComboDianCatalogoComponent } from 'src/app/modules/resources/combo-dian
 
 @Component({
   selector: 'app-form-mediospago',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, ComboDianCatalogoComponent],
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, ComboDianCatalogoComponent],
   templateUrl: './form-mediospago.component.html',
   styleUrl: './form-mediospago.component.scss'
 })
@@ -60,6 +61,7 @@ export class FormMediospagoComponent {
     // idEmp no se pide en el formulario: se toma de la sesion (LoginService) al
     // crear/editar, ver enviarFormulario() - mismo patron que estados/categorias.
     this.formulario = this.fb.group({
+      idCuenta: [null],
       id: [this.objeto.id],
       idEmp: [this.objeto.idEmp],
       tipo: [this.objeto.tipo, Validators.required],
@@ -74,6 +76,7 @@ export class FormMediospagoComponent {
     // No se usa formulario.disable(): los inputs usan [readonly] en la plantilla.
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
+      this.formulario.get('idCuenta')?.disable();
       this.SelectBancoControl.disable();
     }
 
@@ -104,6 +107,7 @@ export class FormMediospagoComponent {
       next: (data: MediosPago) => {
         this.objeto = data;
 
+        this.formulario.get('idCuenta')?.patchValue(data.idCuenta ?? null);
         this.cargarLogsExistentes(data.logs);
 
         this.formulario.patchValue({

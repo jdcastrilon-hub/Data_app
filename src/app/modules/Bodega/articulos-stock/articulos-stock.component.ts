@@ -127,7 +127,8 @@ export class ArticulosStockComponent {
       data: {
         idArticulo: articulo.id_articulo,
         codArticulo: articulo.codArticulo,
-        nomArticulo: articulo.nomArticulo
+        nomArticulo: articulo.nomArticulo,
+        puedeEditar: this.puedeEditar
       }
     });
   }

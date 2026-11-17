@@ -1,7 +1,7 @@
 :host {
   // 1. Fondo gris fuera de la tarjeta
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
 
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
@@ -15,15 +15,15 @@
   font-weight: 500;
 
   &.active {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border: 1px solid #c8e6c9;
+    background-color: var(--nk-success-bg);
+    color: var(--nk-success-text);
+    border: 1px solid var(--nk-success-border);
   }
 
   &.inactive {
-    background-color: #ffebee;
-    color: #c62828;
-    border: 1px solid #ffcdd2;
+    background-color: var(--nk-danger-bg);
+    color: var(--nk-danger-text);
+    border: 1px solid var(--nk-danger-border);
   }
 }
 
@@ -47,5 +47,5 @@
     position: sticky; 
     top: 0;           
     z-index: 10;
-    background-color: #f5f5f5; /* Color para que cubra las filas al hacer scroll */
+    background-color: var(--nk-bg-subtle); /* Color para que cubra las filas al hacer scroll */
 }

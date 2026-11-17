@@ -19,6 +19,15 @@ export class NotificacionesService {
     });
   }
 
+  showWarning(message: string): void {
+    this.snackBar.open(message, 'Entendido', {
+      duration: 6000,
+      horizontalPosition: 'right',
+      verticalPosition: 'top',
+      panelClass: ['warning-snackbar']
+    });
+  }
+
   showError(message: string): void {
     this.snackBar.open(message, 'Entendido', {
       duration: 6000,

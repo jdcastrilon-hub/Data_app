@@ -4,6 +4,7 @@
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE VENTAS</mat-card-title>
       <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [style.display]="reporteSeleccionado==='turnos' ? 'none' : null"
         [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
         <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
       </button>
@@ -13,13 +14,17 @@
         <mat-select [(value)]="reporteSeleccionado" (selectionChange)="reporteSeleccionado = $event.value">
           <mat-option value="ventas">🧾 Ventas Realizadas</mat-option>
           <mat-option value="precios">🏷️ Precios</mat-option>
+          <mat-option value="turnos">🕒 Reporte de turnos</mat-option>
         </mat-select>
       </mat-form-field>
     </mat-card-header>
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+      <!-- El reporte de turnos trae sus propios filtros e indicadores: el panel se oculta (sin destruirlo,
+           para que el boton de plegar de arriba siga teniendo su referencia). -->
+      <panel-plegable #panel [style.display]="reporteSeleccionado==='turnos' ? 'none' : null"
+        [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
         <div class="kpi-grid">
           <kpiventas *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
             [color]="kpi.color">
@@ -34,9 +39,13 @@
         }
       </panel-plegable>
 
+      @if (reporteSeleccionado==='turnos') {
+      <vistaturnos [sucursales]="sucursalesFiltro"></vistaturnos>
+      }
+
       @if (reporteSeleccionado==='ventas') {
       <vistaventasrealizadas [datos]="lista_ventasrealizadas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
-        [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReporteVentas($event)"></vistaventasrealizadas>
+        [filtrosActuales]="filtrosActuales" (paginacion)="PaginacionReporteVentas($event)" (reenviado)="RefrescarVentas()"></vistaventasrealizadas>
       }
       @if (reporteSeleccionado==='precios') {
       <reporteprecios [datos]="lista_precios" [totalRegistros]="totalRegistros" [pageSize]="pageSize"

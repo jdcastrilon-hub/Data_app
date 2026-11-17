@@ -6,6 +6,7 @@ import { DetalleUserEmpresa } from '../../interfaces/Core/DetalleUserEmpresa';
 import { DetalleUser } from '../../interfaces/Core/DetalleUserLogin';
 import { CambiarEmpresaResponse } from '../../interfaces/Core/CambiarEmpresaResponse';
 import { Observable, tap } from 'rxjs';
+import { CambiosSinGuardarService } from './cambios-sin-guardar.service';
 
 @Injectable({
   providedIn: 'root'
@@ -15,7 +16,7 @@ export class LoginService {
   private url: string = `${environment.baseUrl}/auth/login/`;
   private urlAuth: string = `${environment.baseUrl}/auth`;
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient, private cambiosSinGuardar: CambiosSinGuardarService) { }
 
   /**
    * Realiza la petición de Login al Backend
@@ -25,7 +26,6 @@ export class LoginService {
 
     return this.http.post<UsuarioLogin>(this.url, body).pipe(
       tap(response => {
-        console.log(response)
         // Si el login es exitoso, guardamos el token en el almacenamiento del navegador
 
         if (response && response.token) {
@@ -137,6 +137,9 @@ export class LoginService {
    * Cierra la sesión limpiando el almacenamiento
    */
   logout(): void {
+    // Cerrar sesion (manual o por 401) saca al usuario de la pantalla a la fuerza:
+    // no se le pregunta por cambios sin guardar.
+    this.cambiosSinGuardar.suspender();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('empresa');

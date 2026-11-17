@@ -12,7 +12,11 @@
 // Material, no es local a este componente.
 ::ng-deep .mat-sidenav .mat-drawer-inner-container{
     scrollbar-width: thin;
-    scrollbar-color: #dcdce2 transparent;
+    scrollbar-color: var(--nk-scroll-thumb) transparent;
+}
+
+::ng-deep .mat-sidenav{
+    background-color: var(--nk-menu-bg);
 }
 
 ::ng-deep .mat-sidenav .mat-drawer-inner-container::-webkit-scrollbar{
@@ -24,12 +28,12 @@
 }
 
 ::ng-deep .mat-sidenav .mat-drawer-inner-container::-webkit-scrollbar-thumb{
-    background-color: #dcdce2;
+    background-color: var(--nk-scroll-thumb);
     border-radius: 10px;
 }
 
 ::ng-deep .mat-sidenav .mat-drawer-inner-container::-webkit-scrollbar-thumb:hover{
-    background-color: #b8b8c2;
+    background-color: var(--nk-scroll-thumb-hover);
 }
 
 .contenido{

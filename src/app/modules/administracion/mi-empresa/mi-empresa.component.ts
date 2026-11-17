@@ -13,13 +13,14 @@ import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+import { LogoEmpresaComponent } from './logo-empresa/logo-empresa.component';
 
 // Codigo del formulario en md_menu (matriz de permisos)
 const MENU_CODIGO = 'ADM_EMP';
 
 @Component({
   selector: 'app-mi-empresa',
-  imports: [modules_depencias, ReactiveFormsModule, FormsModule, FlexLayoutModule, MatCheckboxModule],
+  imports: [modules_depencias, ReactiveFormsModule, FormsModule, FlexLayoutModule, MatCheckboxModule, LogoEmpresaComponent],
   templateUrl: './mi-empresa.component.html',
   styleUrl: './mi-empresa.component.scss'
 })
@@ -33,6 +34,14 @@ export class MiEmpresaComponent {
   isReadOnly = true;
   puedeEditar = false;
   cargando = true;
+
+  // Regimen fiscal (lista cerrada; si la empresa tiene otro valor guardado se agrega para no perderlo)
+  list_regimenes: string[] = [
+    'Responsable de IVA',
+    'No responsable de IVA',
+    'Régimen Simple de Tributación',
+    'Gran contribuyente'
+  ];
 
   //Ciudad
   list_ciudades: CiudadCombo[] = [];
@@ -60,6 +69,9 @@ export class MiEmpresaComponent {
       codCiudad: [{ value: null, disabled: true }, Validators.required],
       telefono: [{ value: '', disabled: true }, Validators.required],
       correo: [{ value: '', disabled: true }, Validators.required],
+      // Datos fiscales opcionales: se imprimen en la tirilla solo si la empresa lo decide (Facturacion electronica > Impresion)
+      regimenFiscal: [{ value: '', disabled: true }],
+      codigoCiiu: [{ value: '', disabled: true }, Validators.pattern(/^\d{4}$/)],
       fechaMod: [null],
       logs: this.fb.array([])
     });
@@ -91,7 +103,12 @@ export class MiEmpresaComponent {
           codCiudad: data.codCiudad,
           telefono: data.telefono,
           correo: data.correo,
+          regimenFiscal: data.regimenFiscal ?? '',
+          codigoCiiu: data.codigoCiiu ?? '',
         });
+        if (data.regimenFiscal && !this.list_regimenes.includes(data.regimenFiscal)) {
+          this.list_regimenes = [...this.list_regimenes, data.regimenFiscal];
+        }
         this.sincronizarCiudad(data.codCiudad);
         this.cargarLogsExistentes(data.logs ?? []);
         this.cargando = false;

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { permisoGuard } from '../../core/guards/permiso.guard';
+import { cambiosSinGuardarGuard } from '../../core/guards/cambios-sin-guardar.guard';
 
 export const COMERCIAL_ROUTES: Routes = [
     { path: 'clientes', loadComponent: () => import('./clientes/clientes.component').then(m => m.ClientesComponent), title: 'Clientes' },
@@ -13,13 +14,13 @@ export const COMERCIAL_ROUTES: Routes = [
         canActivate: [permisoGuard], data: { menuCodigo: 'VEN_CLI', accion: 'EDITAR' }
     },
     { path: 'ventas', loadComponent: () => import('./venta-directa/venta-directa.component').then(m => m.VentaDirectaComponent), title: 'Venta Directa' },
-    { path: 'ventas/new', loadComponent: () => import('./venta-directa/form-venta-directa/form-venta-directa.component').then(m => m.FormVentaDirectaComponent), title: 'Nueva venta' },
+    { path: 'ventas/new', loadComponent: () => import('./venta-directa/form-venta-directa/form-venta-directa.component').then(m => m.FormVentaDirectaComponent), title: 'Nueva venta', canDeactivate: [cambiosSinGuardarGuard] },
     { path: 'ventas/view/:id', loadComponent: () => import('./venta-directa/form-venta-directa/form-venta-directa.component').then(m => m.FormVentaDirectaComponent), title: 'Venta' },
-    { path: 'ventas/edit/:id', loadComponent: () => import('./venta-directa/form-venta-directa/form-venta-directa.component').then(m => m.FormVentaDirectaComponent), title: 'Editar venta' },
+    { path: 'ventas/edit/:id', loadComponent: () => import('./venta-directa/form-venta-directa/form-venta-directa.component').then(m => m.FormVentaDirectaComponent), title: 'Editar venta', canDeactivate: [cambiosSinGuardarGuard] },
     { path: 'ventapos', loadComponent: () => import('./venta-pos/venta-pos/venta-pos.component').then(m => m.VentaPosComponent), title: 'Venta POS' },
-    { path: 'ventapos/new', loadComponent: () => import('./venta-pos/venta-pos/form-ventapos/form-ventapos.component').then(m => m.FormVentaposComponent), title: 'Nueva venta POS' },
+    { path: 'ventapos/new', loadComponent: () => import('./venta-pos/venta-pos/form-ventapos/form-ventapos.component').then(m => m.FormVentaposComponent), title: 'Nueva venta POS', canDeactivate: [cambiosSinGuardarGuard] },
     { path: 'ventapos/view/:id', loadComponent: () => import('./venta-pos/venta-pos/form-ventapos/form-ventapos.component').then(m => m.FormVentaposComponent), title: 'Venta POS' },
-    { path: 'ventapos/edit/:id', loadComponent: () => import('./venta-pos/venta-pos/form-ventapos/form-ventapos.component').then(m => m.FormVentaposComponent), title: 'Editar venta POS' },
+    { path: 'ventapos/edit/:id', loadComponent: () => import('./venta-pos/venta-pos/form-ventapos/form-ventapos.component').then(m => m.FormVentaposComponent), title: 'Editar venta POS', canDeactivate: [cambiosSinGuardarGuard] },
     { path: 'turno', loadComponent: () => import('./turnos/turnos.component').then(m => m.TurnosComponent), title: 'Turnos' },
     { path: 'turno/new', loadComponent: () => import('./turnos/form-turnos/form-turnos.component').then(m => m.FormTurnosComponent), title: 'Abrir turno' },
     { path: 'turno/view/:id', loadComponent: () => import('./turnos/form-turnos/form-turnos.component').then(m => m.FormTurnosComponent), title: 'Turno' },
@@ -53,6 +54,7 @@ export const COMERCIAL_ROUTES: Routes = [
         canActivate: [permisoGuard], data: { menuCodigo: 'VEN_RESOL', accion: 'EDITAR' }
     },
     { path: 'facturacionelectronica', loadComponent: () => import('./facturacion-electronica/facturacion-electronica.component').then(m => m.FacturacionElectronicaComponent), title: 'Facturación electrónica' },
+    { path: 'monitorfacturacionelectronica', loadComponent: () => import('./monitor-facturacion-electronica/monitor-facturacion-electronica.component').then(m => m.MonitorFacturacionElectronicaComponent), title: 'Monitor de facturación electrónica' },
     { path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Reportes de Ventas' },
     { path: 'listaprecios', loadComponent: () => import('./lista-precios/lista-precios.component').then(m => m.ListaPreciosComponent), title: 'Lista de Precios' },
     { path: 'listaprecios/new', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Nueva lista de precios' },

@@ -22,7 +22,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
 
             <mat-tab label="Datos Generales">
@@ -102,16 +102,18 @@
                                 <input matInput formControlName="nomArticulo" [readonly]="isReadOnly">
                             </mat-form-field>
                         </div>
+                        @if (empresaManejaLotes) {
                         <div fxFlex="25">
                             <mat-checkbox formControlName="manejaLote" color="primary">
                                 Maneja Lote
                             </mat-checkbox>
                         </div>
+                        }
                     </div>
                 </div>
                 <div class="bloque">
                     <p>Codigos de Barra</p>
-                    <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+                    <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
                     <table mat-table [dataSource]="dataSourceCodigoBarras" class="mat-elevation-z8 tabla-compacta"
                         formArrayName="codigosBarra">
@@ -221,6 +223,17 @@
                                 @if (SelectTasaImpuestoControl.hasError('required')) {
                                 <mat-error>Debe seleccionar Tasa de impuesto</mat-error>
                                 }
+                            </mat-form-field>
+                        </div>
+                        <div fxFlex="25">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Grupo contable</mat-label>
+                                <mat-select formControlName="idGrupoContable">
+                                    <mat-option [value]="null">Sin grupo</mat-option>
+                                    @for (g of list_gruposContables; track g.id) {
+                                    <mat-option [value]="g.id">{{g.codigo}} - {{g.nombre}}</mat-option>
+                                    }
+                                </mat-select>
                             </mat-form-field>
                         </div>
                     </div>

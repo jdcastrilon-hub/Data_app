@@ -15,7 +15,7 @@ export class MenuService {
   constructor(private http: HttpClient, private loginService: LoginService) { }
 
   obtenerMenu(): Observable<Menu[]> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.get<Menu[]>(this.url + "menuxuser", { params });
   }
 }

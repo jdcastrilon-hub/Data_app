@@ -12,6 +12,8 @@ export class DetallePago {
 
 export class Ventas {
     idTrans?: number;
+    // Solo lectura (GET /search): estado de la factura electronica; editable=false si ya no se puede corregir editando.
+    facturaElectronica?: { estado: string; editable: boolean; motivoNoEditable?: string | null } | null;
     idEmp!: number;
     idSucursalEmp !: number;
     idCliente!: number;

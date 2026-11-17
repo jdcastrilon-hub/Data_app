@@ -1,6 +1,6 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
@@ -47,7 +47,7 @@
 
 .divider {
   height: 1px;
-  background-color: #e0e0e0;
+  background-color: var(--nk-divider);
   margin: 0 16px;
 }
 

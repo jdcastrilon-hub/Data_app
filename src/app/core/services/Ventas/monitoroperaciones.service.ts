@@ -6,6 +6,7 @@ import { MonitorOperacionesFiltros } from '../../interfaces/Comercial/MonitorOpe
 import { MonitorVentasvista1 } from '../../interfaces/Comercial/MonitorVentasvista1';
 import { MonitorVentaReportePrecios } from '../../interfaces/Comercial/MonitorVentaReportePrecios';
 import { PrecioHistorialLinea } from '../../interfaces/Comercial/PrecioHistorialLinea';
+import { MonitorTurnos } from '../../interfaces/Comercial/MonitorTurnos';
 import { LoginService } from '../core/login.service';
 
 @Injectable({
@@ -19,13 +20,11 @@ export class MonitoroperacionesService {
 
   filtrosgenerales(): Observable<MonitorOperacionesFiltros> {
     const params = new HttpParams()
-      .set('id_empresa', String(this.loginService.getIdEmpresaActual()))
     return this.http.get<MonitorOperacionesFiltros>(this.url + "filtros", { params });
   }
 
   private construirParamsVentasRealizadas(filtros: any): HttpParams {
-    let params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    let params = new HttpParams();
 
     if (filtros.fechaInicio) {
       params = params.set('fechainicial', this.formatDate(filtros.fechaInicio));
@@ -41,6 +40,9 @@ export class MonitoroperacionesService {
     }
     if (filtros.soloConDescuento) {
       params = params.set('solo_con_descuento', 'true');
+    }
+    if (filtros.estadoDian) {
+      params = params.set('estado_dian', filtros.estadoDian);
     }
     if (filtros.tiposDocumento && filtros.tiposDocumento.length) {
       filtros.tiposDocumento.forEach((tipo: string) => {
@@ -69,9 +71,30 @@ export class MonitoroperacionesService {
     return this.http.get<MonitorVentasvista1>(this.url + "ventasrealizadas", { params });
   }
 
+  // Reporte de turnos: tablero del dia. El "hoy" lo decide el servidor; solo se filtra por sucursal y turnos.
+  turnos(idSucursal: number | null, idsTurno: number[]): Observable<MonitorTurnos> {
+    let params = new HttpParams();
+    if (idSucursal) {
+      params = params.set('id_sucursal', idSucursal.toString());
+    }
+    idsTurno.forEach(id => { params = params.append('turnos', id.toString()); });
+    return this.http.get<MonitorTurnos>(this.url + "turnos", { params });
+  }
+
+  // Facturas de un turno, mismo formato del informe de Ventas Realizadas (lo usa el detalle de la tarjeta)
+  facturasTurno(idTurno: number, page: number, size: number): Observable<MonitorVentasvista1> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<MonitorVentasvista1>(this.url + `turnos/${idTurno}/facturas`, { params });
+  }
+
+  // Excel con todas las ventas del informe (sin paginar), con los mismos filtros en pantalla
+  exportarVentasRealizadas(filtros: any): Observable<Blob> {
+    const params = this.construirParamsVentasRealizadas(filtros);
+    return this.http.get(this.url + "ventasrealizadas/export", { params, responseType: 'blob' });
+  }
+
   private construirParamsPrecios(filtros: any): HttpParams {
-    let params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    let params = new HttpParams();
 
     const valorLista = filtros.lista === 'TODOS' || !filtros.lista ? 0 : filtros.lista;
     params = params.set('lista', valorLista.toString());

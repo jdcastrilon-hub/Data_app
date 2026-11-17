@@ -1,0 +1,17 @@
+<h2 mat-dialog-title class="encabezado">
+  <mat-icon>receipt_long</mat-icon>
+  <span>{{ data.titulo }} · {{ data.turno.cajero }}</span>
+  <span class="resumen">
+    {{ data.turno.facturas }} {{ data.turno.facturas === 1 ? 'factura' : 'facturas' }} ·
+    {{ data.turno.vendido | currency:'COP':'symbol-narrow':'1.0-0' }}
+  </span>
+</h2>
+
+<mat-dialog-content class="contenido">
+  <vistaventasrealizadas [datos]="facturas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
+    (paginacion)="cambioPagina($event)" (reenviado)="cargar()"></vistaventasrealizadas>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cerrar</button>
+</mat-dialog-actions>

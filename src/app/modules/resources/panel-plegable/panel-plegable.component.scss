@@ -29,10 +29,10 @@
   padding: 6px 12px;
   margin-bottom: 8px;
   font-size: 13px;
-  color: #555;
-  background-color: #fcfcfc;
-  border: 1px solid #c5c5c5;
-  border-left: 3px solid #3f51b5;
+  color: var(--nk-text-secondary);
+  background-color: var(--nk-panel-bg);
+  border: 1px solid var(--nk-border);
+  border-left: 3px solid var(--nk-primary-accent);
   cursor: pointer;
 
   span {
@@ -46,10 +46,10 @@
     font-size: 18px;
     width: 18px;
     height: 18px;
-    color: #3f51b5;
+    color: var(--nk-primary-accent);
   }
 
   &:hover {
-    background-color: #f0f1fa;
+    background-color: var(--nk-primary-tint);
   }
 }

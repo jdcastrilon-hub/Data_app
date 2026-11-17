@@ -15,7 +15,7 @@
         font-size: 48px;
         width: 48px;
         height: 48px;
-        color: #c62828;
+        color: var(--nk-danger-text);
         margin-bottom: 8px;
     }
 
@@ -24,7 +24,7 @@
     }
 
     p {
-        color: rgba(0, 0, 0, 0.6);
+        color: var(--nk-text-soft);
         margin-bottom: 16px;
     }
 }

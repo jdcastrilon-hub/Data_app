@@ -6,6 +6,7 @@ import { ClienteSearch } from '../../interfaces/Comercial/ClienteSearch';
 import { Ventas } from '../../models/Ventas/Ventas';
 import { PageResponse } from '../../models/core/PageResponse';
 import { VentaListView } from '../../interfaces/Comercial/VentaListView';
+import { VentaImpresion } from '../../interfaces/Comercial/VentaImpresion';
 import { LoginService } from '../core/login.service';
 
 
@@ -29,7 +30,6 @@ export class VentaServiceService {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
 
     if (texto) {
       params = params.set('texto', texto);
@@ -42,10 +42,14 @@ export class VentaServiceService {
   }
 
   //Obtener venta por el ID
+  // La venta ya resuelta para imprimir (tirilla/carta) con el estado de su factura electronica. No llama al proveedor.
+  getImpresion(idTrans: number): Observable<VentaImpresion> {
+    return this.http.get<VentaImpresion>(this.url + "impresion/" + idTrans);
+  }
+
   getVentaById(id: number): Observable<Ventas> {
     const params = new HttpParams()
-      .set('id_trans', id)
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('id_trans', id);
     return this.http.get<Ventas>(this.url + "search", { params });
   }
 

@@ -1,7 +1,7 @@
 :host {
     // 1. Fondo gris fuera de la tarjeta
     display: block;
-    background-color: #e2e2e2;
+    background-color: var(--nk-workspace-bg);
 
     // 2. Padding de 8px en todos los ángulos
     padding: 1px;
@@ -10,9 +10,9 @@
 
 
 .bloque {
-    border: 1px solid #c5c5c5; // gris claro
+    border: 1px solid var(--nk-border); // gris claro
     padding: 16px 16px 0px 16px;
-    background-color: #fcfcfc;
+    background-color: var(--nk-panel-bg);
 }
 
 // Alinea el boton "Consultar" contra la caja visible del mat-form-field vecino

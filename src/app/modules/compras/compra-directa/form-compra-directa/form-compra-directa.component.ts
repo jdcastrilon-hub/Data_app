@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router, RouterModule } from '@angular/router';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -6,6 +6,7 @@ import { FlexLayoutModule } from '@angular/flex-layout';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { AuditoriaService } from '../../../../core/services/core/auditoria.service';
+import { CambiosSinGuardarService } from '../../../../core/services/core/cambios-sin-guardar.service';
 import { MatTableDataSource } from '@angular/material/table';
 import { AjusteStockInfoArticulos } from '../../../../core/interfaces/Bodega/AjusteStockInfoArticulos';
 import { Compra } from '../../../../core/models/Compras/Compra';
@@ -34,6 +35,7 @@ import { ComboLoteComponent } from 'src/app/modules/resources/combo-lote/combo-l
 import { LoteDisponible } from 'src/app/core/interfaces/Bodega/LoteDisponible';
 import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
 import { ConfcomprasService } from 'src/app/core/services/Compras/confcompras.service';
+import { margenDesdePrecio, precioDesdeMargen, redondear2 } from 'src/app/core/utils/utilidad-margen';
 
 // Datos para abrir el formulario como modal de consulta (ej. desde el Monitor de
 // Compras): siempre es solo lectura de la compra indicada.
@@ -50,7 +52,7 @@ export interface FormCompraDirectaDialogData {
   templateUrl: './form-compra-directa.component.html',
   styleUrl: './form-compra-directa.component.scss'
 })
-export class FormCompraDirectaComponent {
+export class FormCompraDirectaComponent implements OnDestroy {
 
   //Variables Generales
   formulario!: FormGroup;
@@ -66,6 +68,10 @@ export class FormCompraDirectaComponent {
   private dialogRef = inject<MatDialogRef<FormCompraDirectaComponent> | null>(MatDialogRef, { optional: true });
   enModal: boolean = !!this.dialogData;
 
+  // Aviso "cambios sin guardar" (cierre de pestana y navegacion dentro de la app).
+  private cambiosSinGuardar = inject(CambiosSinGuardarService);
+  private retirarAvisoCambios?: () => void;
+
   // Pestaña actualmente seleccionada del mat-tab-group (0 = Datos Generales, 1 = Recepcion y Totales)
   selectedTabIndex = 0;
   // Campos de cabecera agrupados por la pestaña donde viven, para poder saltar
@@ -80,7 +86,7 @@ export class FormCompraDirectaComponent {
   dataSource = new MatTableDataSource<FormGroup>();
   // Stock/Costo Anterior ya no son columnas propias: se muestran como etiqueta
   // debajo del nombre del articulo (ver celda "id" en el HTML).
-  todasLasColumnas: string[] = ['position', 'id', 'Lote', 'cantidad', 'costo', 'porc_dcto', 'impuesto1', 'neto', 'imp_dcto', 'imp1', 'total','markup','precioventa'];
+  todasLasColumnas: string[] = ['position', 'id', 'Lote', 'cantidad', 'costo', 'porc_dcto', 'impuesto1', 'neto', 'imp_dcto', 'imp1', 'total','utilidad','precioventa'];
   displayedColumns: string[] = [];
 
   // No existe un flag de "la empresa maneja lotes": se deriva de si al menos
@@ -133,12 +139,16 @@ export class FormCompraDirectaComponent {
   //Se refrencia el autoCompletar de articulos para cambiar de foco una vez se use.
   @ViewChildren('inputCosto') inputsCostos!: QueryList<ElementRef>;
 
+  // Inputs de "Cantidad": al elegir un articulo el foco pasa a la cantidad de esa
+  // fila (ver enfocarCantidad) - mismo patron que venta-directa/ajuste-stock.
+  @ViewChildren('inputCantidad') inputsCantidad!: QueryList<ElementRef<HTMLInputElement>>;
+
   // Mismo mecanismo que "Costo": referencia a los inputs de "Precio Venta"
   // para aplicarles el formato visual ###.###.###,00 sin tocar el FormControl.
   @ViewChildren('inputPrecioVenta') inputsPrecioVenta!: QueryList<ElementRef>;
 
-  // Mismo mecanismo, aplicado a "Markup (%)" (ver onFocusMarkup/onBlurMarkup).
-  @ViewChildren('inputMarkup') inputsMarkup!: QueryList<ElementRef>;
+  // Mismo mecanismo, aplicado a "Utilidad (%)" (ver onFocusUtilidad/onBlurUtilidad).
+  @ViewChildren('inputUtilidad') inputsUtilidad!: QueryList<ElementRef>;
 
   // Capturamos todos los triggers de la tabla
   @ViewChildren(ArticuloAutocompletComponent) articulosComps!: QueryList<ArticuloAutocompletComponent>;
@@ -241,6 +251,14 @@ export class FormCompraDirectaComponent {
     // Como modal siempre es consulta de la compra recibida; por ruta, el modo
     // sale de la URL (new / edit/:id / view/:id).
     this.isReadOnly = this.enModal || this.route.snapshot.url.some(segment => segment.path === 'view');
+
+    // Solo se avisa en nuevo/edicion: en "ver" (o modal) no hay nada que perder.
+    // "dirty" lo marca Angular unicamente cuando el USUARIO cambia un campo (teclear,
+    // elegir proveedor/articulo, fecha, toggle); cargar la compra, valores por
+    // defecto y recalculos de codigo no lo marcan. Se limpia al guardar.
+    if (!this.isReadOnly) {
+      this.retirarAvisoCambios = this.cambiosSinGuardar.registrar(() => this.formulario.dirty);
+    }
 
     // Se dispara aparte de la rama nuevo/edicion (aplica a las dos) - una vez
     // llega la respuesta, se recalculan las columnas visibles por si ya se
@@ -448,21 +466,20 @@ export class FormCompraDirectaComponent {
             ? (det.costoUnit || 0) * (1 + tasaLinea / 100)
             : (det.costoUnit || 0);
 
-          // Markup implicito de esta linea ya guardada (costo con IVA vs
-          // Precio Venta grabado) - solo para MOSTRARLO al abrir la compra, no
-          // viene resuelto por config aca (esta linea no pasa por
+          // Utilidad implicita (margen) de esta linea ya guardada (costo con IVA
+          // vs Precio Venta grabado) - solo para MOSTRARLO al abrir la compra, no
+          // viene resuelta por config aca (esta linea no pasa por
           // onArticuloChange). null si no tiene Precio Venta (nada que mostrar).
           const costoConIvaLinea = (det.costoUnit || 0) * (1 + tasaLinea / 100);
-          const porcMarkupInicial = det.impPrecioVta && costoConIvaLinea > 0
-            ? Math.round(((det.impPrecioVta / costoConIvaLinea) - 1) * 100 * 100) / 100
-            : null;
+          const margenInicial = margenDesdePrecio(costoConIvaLinea, det.impPrecioVta || 0);
+          const porcUtilidadInicial = margenInicial == null ? null : redondear2(margenInicial);
 
           // 4. Seteamos los valores específicos de la edición que no son 0
           nuevoDetalle.patchValue({
             costoUnit: det.costoUnit,
             costoIngresado: costoIngresadoInicial,
             impPrecioVta: det.impPrecioVta || 0,
-            porcMarkup: porcMarkupInicial,
+            porcUtilidad: porcUtilidadInicial,
             cantidad: det.cantidad,
             costoTotal: det.costoTotal,
             importeTotal: det.importeTotal,
@@ -519,7 +536,11 @@ export class FormCompraDirectaComponent {
         this.ValidarColumnas();
         this.formatearCostosVisibles();
         this.formatearPrecioVentaVisibles();
-        this.formatearMarkupVisibles();
+        this.formatearUtilidadVisibles();
+
+        // La compra recien cargada es el punto de partida: lo que el usuario
+        // cambie desde aqui es lo que se considera "sin guardar".
+        this.formulario.markAsPristine();
 
         if (this.isReadOnly) {
           this.formulario.disable();
@@ -727,7 +748,7 @@ export class FormCompraDirectaComponent {
     const impuesto1Ctrl = nuevoDetalle.get('objimpuesto1');
     const dctoCtrl = nuevoDetalle.get('porc_dcto');
     const precioVentaCtrl = nuevoDetalle.get('impPrecioVta');
-    const porcMarkupCtrl = nuevoDetalle.get('porcMarkup');
+    const porcUtilidadCtrl = nuevoDetalle.get('porcUtilidad');
 
     // Deriva costoUnit (siempre neto) desde costoIngresado (lo que el usuario
     // escribe) cada vez que ese valor cambia, o cambia el impuesto de la
@@ -749,26 +770,27 @@ export class FormCompraDirectaComponent {
       });
     }
 
-    // Triangulo Costo(con IVA) <-> Markup(%) <-> Precio Venta: los 3 estan
-    // ligados por una sola formula (precioVenta = costoConIva*(1+markup/100)),
+    // Triangulo Costo(con IVA) <-> Utilidad(%) <-> Precio Venta: los 3 estan
+    // ligados por una sola formula. La utilidad SIEMPRE es MARGEN sobre el
+    // precio (decision del negocio, igual que en los informes):
+    //   precioVenta = costoConIva / (1 - utilidad/100)   (ver utils/utilidad-margen.ts)
     // asi que cualquiera de los 2 primeros que cambie recalcula el tercero,
-    // manteniendolos siempre consistentes entre si. Markup ya no es solo
-    // informativo (antes venia fijo desde onArticuloChange) - el usuario lo
-    // puede editar directamente, y editar Precio Venta a mano recalcula el
-    // markup implicito (en vez de "congelar" Precio Venta como antes). Todo
-    // cruce se escribe con emitEvent:false para no encadenarse en loop.
+    // manteniendolos siempre consistentes entre si. Utilidad no es solo
+    // informativa: el usuario la puede editar directamente, y editar Precio
+    // Venta a mano recalcula la utilidad implicita (en vez de "congelar" Precio
+    // Venta). Todo cruce se escribe con emitEvent:false para no encadenarse.
 
     // Dos origenes del Precio Venta de la linea (ver onArticuloChange):
     // - articulo NUEVO (sin costo previo): el precio sale de la formula
-    //   costo x (1 + markup); precioAnclado = false.
+    //   costo / (1 - utilidad); precioAnclado = false.
     // - articulo con costo previo: se carga el precio de venta VIGENTE tal
     //   cual, sin formula (precioAnclado = true). Aqui el costo nuevo no mueve
-    //   el precio, mueve el markup: el usuario ve cuanto bajo el margen y decide.
+    //   el precio, mueve la utilidad: el usuario ve cuanto bajo el margen y decide.
     const precioAncladoCtrl = nuevoDetalle.get('precioAnclado');
 
-    // Costo (neto) contra el que se mide el markup de la linea: el costo nuevo
+    // Costo (neto) contra el que se mide la utilidad de la linea: el costo nuevo
     // si ya se digito; si todavia no y la linea tiene el precio vigente
-    // anclado, el costo anterior de la bodega - asi el markup se ve (y se
+    // anclado, el costo anterior de la bodega - asi la utilidad se ve (y se
     // puede editar) desde que se elige el articulo, mostrando el margen actual,
     // en vez de quedar vacio y parecer bloqueado hasta digitar el costo.
     const costoReferencia = (): number => {
@@ -780,39 +802,38 @@ export class FormCompraDirectaComponent {
     };
 
     // A1) Costo o IVA de la linea cambian.
-    if (costoCtrl && impuesto1Ctrl && porcMarkupCtrl && precioVentaCtrl) {
+    if (costoCtrl && impuesto1Ctrl && porcUtilidadCtrl && precioVentaCtrl) {
       combineLatest([
         costoCtrl.valueChanges.pipe(startWith(costoCtrl.value)),
         impuesto1Ctrl.valueChanges.pipe(startWith(impuesto1Ctrl.value)),
       ]).subscribe(([costo, objimpuesto1]) => {
-        // El markup se aplica sobre el costo CON IVA (no el neto): es el
-        // costo real que el usuario tiene disponible para vender, decision
-        // explicita del negocio - validarPrecioVenta (el piso "no menor al
-        // costo") sigue comparando contra el neto, eso no cambio.
+        // La utilidad se mide con el costo CON IVA contra el precio CON IVA (con
+        // la misma tasa es el mismo margen que sin IVA) - validarPrecioVenta
+        // (el piso "no menor al costo") sigue comparando contra el neto.
         const tasa = 1 + ((objimpuesto1?.porcentaje || 0) / 100);
         const costoConIva = (costo || 0) * tasa;
 
         if (precioAncladoCtrl?.value) {
-          // Precio vigente anclado: se recalcula el markup contra el costo
+          // Precio vigente anclado: se recalcula la utilidad contra el costo
           // (nuevo, o el anterior mientras no se haya digitado).
           const precio = Number(precioVentaCtrl.value) || 0;
-          const costoRefConIva = costoReferencia() * tasa;
-          const markup = costoRefConIva > 0 && precio > 0
-            ? Math.round(((precio / costoRefConIva) - 1) * 100 * 100) / 100
-            : null;
-          porcMarkupCtrl.setValue(markup, { emitEvent: false });
+          const utilidad = margenDesdePrecio(costoReferencia() * tasa, precio);
+          porcUtilidadCtrl.setValue(utilidad == null ? null : redondear2(utilidad), { emitEvent: false });
           if (this.mostrarPrecioVenta) {
-            this.formatearMarkupVisibles();
+            this.formatearUtilidadVisibles();
           }
           return;
         }
 
-        const porcMarkup = porcMarkupCtrl.value;
-        if (porcMarkup == null || porcMarkup === '') {
+        const porcUtilidad = porcUtilidadCtrl.value;
+        if (porcUtilidad == null || porcUtilidad === '') {
           return;
         }
-        const precioSugerido = costoConIva * (1 + (Number(porcMarkup) / 100));
-        precioVentaCtrl.setValue(Math.round(precioSugerido * 100) / 100, { emitEvent: false });
+        const precioSugerido = precioDesdeMargen(costoConIva, Number(porcUtilidad));
+        if (precioSugerido == null) {
+          return;
+        }
+        precioVentaCtrl.setValue(redondear2(precioSugerido), { emitEvent: false });
         // setValue no formatea la vista (eso lo hace onBlur al escribir a
         // mano) - como esto pasa mientras el usuario sigue escribiendo el
         // costo (ese input no tiene el foco de Precio Venta), hay que
@@ -822,13 +843,13 @@ export class FormCompraDirectaComponent {
         }
       });
 
-      // A2) El usuario edita el Markup -> recalcular Precio Venta (tambien en
+      // A2) El usuario edita la Utilidad -> recalcular Precio Venta (tambien en
       // modo anclado: editar el % es una decision explicita de cambiar el
-      // precio). Las escrituras programaticas del markup usan emitEvent:false,
+      // precio). Las escrituras programaticas del utilidad usan emitEvent:false,
       // asi que esto solo reacciona a una edicion real del usuario (y al patch
       // inicial de onArticuloChange).
-      porcMarkupCtrl.valueChanges.subscribe((porcMarkup) => {
-        if (porcMarkup == null || porcMarkup === '') {
+      porcUtilidadCtrl.valueChanges.subscribe((porcUtilidad) => {
+        if (porcUtilidad == null || porcUtilidad === '') {
           return;
         }
         // El usuario tomo el control del margen: desde aqui un costo nuevo ya
@@ -842,16 +863,20 @@ export class FormCompraDirectaComponent {
           // conserva el precio que tenga la linea (no se pisa con 0).
           return;
         }
-        const precioSugerido = costoConIva * (1 + (Number(porcMarkup) / 100));
-        precioVentaCtrl.setValue(Math.round(precioSugerido * 100) / 100, { emitEvent: false });
+        const precioSugerido = precioDesdeMargen(costoConIva, Number(porcUtilidad));
+        if (precioSugerido == null) {
+          // Margen de 100% o mas: no existe un precio que lo deje.
+          return;
+        }
+        precioVentaCtrl.setValue(redondear2(precioSugerido), { emitEvent: false });
         if (this.mostrarPrecioVenta) {
           this.formatearPrecioVentaVisibles();
         }
       });
     }
 
-    // B) El usuario edita Precio Venta directamente -> recalcular el Markup
-    // implicito (para que quede consistente con lo que acaba de escribir, en
+    // B) El usuario edita Precio Venta directamente -> recalcular la Utilidad
+    // implicita (para que quede consistente con lo que acaba de escribir, en
     // vez de mostrar un % desactualizado). Se escribe con emitEvent:false, asi
     // que no dispara de vuelta el punto A.
     precioVentaCtrl?.valueChanges.subscribe((precioVenta) => {
@@ -861,10 +886,10 @@ export class FormCompraDirectaComponent {
       if (costoConIva <= 0) {
         return;
       }
-      const markupImplicito = ((precioVenta || 0) / costoConIva - 1) * 100;
-      porcMarkupCtrl?.setValue(Math.round(markupImplicito * 100) / 100, { emitEvent: false });
+      const utilidadImplicita = margenDesdePrecio(costoConIva, Number(precioVenta) || 0);
+      porcUtilidadCtrl?.setValue(utilidadImplicita == null ? null : redondear2(utilidadImplicita), { emitEvent: false });
       if (this.mostrarPrecioVenta) {
-        this.formatearMarkupVisibles();
+        this.formatearUtilidadVisibles();
       }
     });
 
@@ -890,8 +915,8 @@ export class FormCompraDirectaComponent {
         nuevoDetalle.get('importeTotal')?.setValue((neto - imp_dcto + valorImpu1), { emitEvent: false });
         // El costo cambio: re-evaluar "Precio Venta" (validarPrecioVenta compara
         // contra costoUnit) sin esto quedaria validado contra un costo viejo.
-        // La sugerencia de Precio Venta a partir del Markup vive aparte (ver
-        // triangulo Costo<->Markup<->Precio Venta, arriba en este metodo).
+        // La sugerencia de Precio Venta a partir del Utilidad vive aparte (ver
+        // triangulo Costo<->Utilidad<->Precio Venta, arriba en este metodo).
         nuevoDetalle.get('impPrecioVta')?.updateValueAndValidity({ emitEvent: false });
       });
     }
@@ -916,7 +941,7 @@ export class FormCompraDirectaComponent {
       refCompras: [data.nomArticulo],
       costanterior: 0,
       // costoUnit SIEMPRE es el costo NETO (sin IVA) - lo que ya usan
-      // p_costos, el promedio ponderado, el markup y validarPrecioVenta. Es un
+      // p_costos, el promedio ponderado, el utilidad y validarPrecioVenta. Es un
       // valor DERIVADO: se recalcula solo, a partir de "costoIngresado" (ver
       // agregarLineaVacia) - por eso ya no lleva validadores propios, esos se
       // movieron a costoIngresado, que es el campo que el usuario si edita.
@@ -936,11 +961,11 @@ export class FormCompraDirectaComponent {
       // validarPrecioVenta) - la columna solo se muestra si mostrarPrecioVenta
       // es true, pero el control existe siempre en el FormGroup.
       impPrecioVta: [0, [Validators.min(0), this.validarPrecioVenta]],
-      // % de utilidad (markup) resuelto para el articulo de esta linea, solo
+      // % de utilidad (utilidad) resuelto para el articulo de esta linea, solo
       // informativo (no se envia al backend) - se llena una sola vez en
       // onArticuloChange y se usa para sugerir "Precio Venta" cada vez que el
       // costo cambia (ver la suscripcion en agregarLineaVacia).
-      porcMarkup: [null],
+      porcUtilidad: [null],
       // true cuando el Precio Venta se cargo desde el precio vigente del
       // articulo (ya tenia costo previo), no desde la formula costo x utilidad -
       // solo controla como reacciona la linea a un costo nuevo (ver la
@@ -1065,8 +1090,8 @@ export class FormCompraDirectaComponent {
       return { precioMenorAlCosto: true };
     }
 
-    // Utilidad minima: la utilidad que deja este precio sobre el costo CON IVA
-    // (misma base que el markup de la grilla) no puede ser menor a la utilidad
+    // Utilidad minima: el MARGEN que deja este precio sobre el costo CON IVA
+    // (misma base que la utilidad de la grilla) no puede ser menor a la utilidad
     // general de la empresa (Compras > Configuracion). Solo aplica con la
     // columna de precio activa y si hay una utilidad general configurada; sin
     // costo digitado todavia no hay base para medirla. Tolerancia de 1 centavo
@@ -1075,9 +1100,9 @@ export class FormCompraDirectaComponent {
     if (this.mostrarPrecioVenta && minimo != null && costo > 0) {
       const tasa = Number(fila?.get('objimpuesto1')?.value?.porcentaje) || 0;
       const costoConIva = costo * (1 + tasa / 100);
-      const precioMinimo = costoConIva * (1 + minimo / 100);
-      if (valor < precioMinimo - 0.01) {
-        const actual = Math.round(((valor / costoConIva) - 1) * 100 * 100) / 100;
+      const precioMinimo = precioDesdeMargen(costoConIva, minimo);
+      if (precioMinimo != null && valor < precioMinimo - 0.01) {
+        const actual = redondear2(margenDesdePrecio(costoConIva, valor) ?? 0);
         return { utilidadMenorAlMinimo: { actual, minimo } };
       }
     }
@@ -1143,9 +1168,9 @@ export class FormCompraDirectaComponent {
             // Regla del Precio Venta de la linea:
             // - articulo con costo previo Y precio vigente en la lista: se carga
             //   ese precio tal cual (ya viene CON IVA desde la funcion SQL) y el
-            //   markup se calcula contra el costo nuevo cuando se digite, para
+            //   utilidad se calcula contra el costo nuevo cuando se digite, para
             //   que el usuario vea si el margen bajo y decida.
-            // - articulo nuevo (o sin precio cargado): formula costo x markup
+            // - articulo nuevo (o sin precio cargado): formula costo x utilidad
             //   de la configuracion, como siempre.
             const precioVigente = Number(stockData.precio_venta_actual) || 0;
             const precioAnclado = !!stockData.tiene_costo_previo && precioVigente > 0;
@@ -1163,12 +1188,12 @@ export class FormCompraDirectaComponent {
               manejaLote: articulo.manejaLote || false,
               search: articulo, //articulo para bloquear la columna de search
               precioAnclado: precioAnclado,
-              // % de utilidad (markup) resuelto para este articulo (jerarquia
+              // % de utilidad (utilidad) resuelto para este articulo (jerarquia
               // subcategoria->categoria->general, ver comprasdisponiblexbodega).
               // Se fija aca, una sola vez por seleccion de articulo - null si
               // no hay nada configurado en ningun nivel (no sugiere nada). Con
-              // precio anclado no aplica: el markup sale del precio vigente.
-              porcMarkup: precioAnclado ? null : (stockData.porc_utilidad ?? null)
+              // precio anclado no aplica: el utilidad sale del precio vigente.
+              porcUtilidad: precioAnclado ? null : (stockData.porc_utilidad ?? null)
             });
             if (precioAnclado) {
               fila.get('impPrecioVta')?.setValue(precioVigente, { emitEvent: false });
@@ -1200,6 +1225,8 @@ export class FormCompraDirectaComponent {
             fila.get('search')?.disable(); //Se bloque la primera columna.
             fila.get('btoCrearCodBarra')?.setValue(true);
             this.agregarLineaVacia();
+            //Pasamos el foco a la cantidad de la linea recien cargada
+            this.enfocarCantidad(index);
           }
 
         },
@@ -1299,7 +1326,7 @@ export class FormCompraDirectaComponent {
       columnas = columnas.filter(columna => columna !== 'Lote');
     }
     if (!this.mostrarPrecioVenta) {
-      columnas = columnas.filter(columna => columna !== 'precioventa' && columna !== 'markup');
+      columnas = columnas.filter(columna => columna !== 'precioventa' && columna !== 'utilidad');
     }
     this.displayedColumns = columnas;
   }
@@ -1352,12 +1379,11 @@ export class FormCompraDirectaComponent {
           codArticulo: this.objeto_resultado.codBarra,
           nomArticulo: this.objeto_resultado.nomBarra
         };
-        //Cargamos la linea a la tabla
+        //Cargamos la linea a la tabla (onArticuloChange tambien pasa el foco a la
+        //cantidad de la fila una vez llega la consulta de stock)
         this.onArticuloChange(ArticuloAutocompletar, index);
         //agregar nuevo objecto al arreglo
         this.agregarCodigoBarraAlArray(this.objeto_resultado, index);
-        //Pasamos el foco
-        this.enfocarCosto(index);
 
         setTimeout(() => {
           this.isModalClosing = true;
@@ -1372,6 +1398,18 @@ export class FormCompraDirectaComponent {
 
     console.log("fin modal");
     console.log(this.objeto_resultado);
+  }
+
+  // Pone el foco en "Cantidad" de la fila y deja el valor seleccionado, para escribir
+  // la cantidad sin borrar el 0 (el setTimeout espera a que la tabla pinte la fila).
+  enfocarCantidad(index: number): void {
+    setTimeout(() => {
+      const input = this.inputsCantidad.toArray()[index];
+      if (input) {
+        input.nativeElement.focus();
+        input.nativeElement.select();
+      }
+    }, 150);
   }
 
   enfocarCosto(index: number): void {
@@ -1468,7 +1506,7 @@ export class FormCompraDirectaComponent {
 
   // Aplica el formato visual a "Precio Venta" - tanto a los valores ya
   // guardados (modo edicion) como a los recien sugeridos por el auto-calculo
-  // de markup (ver agregarLineaVacia), que setea el FormControl pero no toca
+  // de utilidad (ver agregarLineaVacia), que setea el FormControl pero no toca
   // el texto mostrado si el campo no tiene el foco en ese momento.
   private formatearPrecioVentaVisibles(): void {
     setTimeout(() => {
@@ -1481,30 +1519,30 @@ export class FormCompraDirectaComponent {
     }, 150);
   }
 
-  // Mismo mecanismo que "Costo"/"Precio Venta", aplicado a "Markup (%)": ya no
+  // Mismo mecanismo que "Costo"/"Precio Venta", aplicado a "Utilidad (%)": ya no
   // es solo informativo, el usuario lo puede editar (ver el triangulo
-  // Costo<->Markup<->Precio Venta en agregarLineaVacia).
-  onFocusMarkup(event: FocusEvent, row: AbstractControl): void {
+  // Costo<->Utilidad<->Precio Venta en agregarLineaVacia).
+  onFocusUtilidad(event: FocusEvent, row: AbstractControl): void {
     const input = event.target as HTMLInputElement;
-    const valorCrudo = row.get('porcMarkup')?.value;
+    const valorCrudo = row.get('porcUtilidad')?.value;
     input.value = valorCrudo != null ? String(valorCrudo) : '';
     input.select();
   }
 
-  onBlurMarkup(event: FocusEvent, row: AbstractControl): void {
-    const valorCrudo = row.get('porcMarkup')?.value;
+  onBlurUtilidad(event: FocusEvent, row: AbstractControl): void {
+    const valorCrudo = row.get('porcUtilidad')?.value;
     (event.target as HTMLInputElement).value = this.formatearCosto(valorCrudo);
   }
 
-  // Aplica el formato visual a "Markup (%)" cuando se recalcula desde el
+  // Aplica el formato visual a "Utilidad (%)" cuando se recalcula desde el
   // auto-calculo (el usuario edito Precio Venta a mano) y ese input no tiene
   // el foco en ese momento - mismo criterio que formatearPrecioVentaVisibles.
-  private formatearMarkupVisibles(): void {
+  private formatearUtilidadVisibles(): void {
     setTimeout(() => {
-      this.inputsMarkup?.toArray().forEach((inputRef, index) => {
+      this.inputsUtilidad?.toArray().forEach((inputRef, index) => {
         const fila = this.detalles.at(index);
-        if (fila && fila.get('porcMarkup')?.value != null) {
-          inputRef.nativeElement.value = this.formatearCosto(fila.get('porcMarkup')?.value);
+        if (fila && fila.get('porcUtilidad')?.value != null) {
+          inputRef.nativeElement.value = this.formatearCosto(fila.get('porcUtilidad')?.value);
         }
       });
     }, 150);
@@ -1671,6 +1709,10 @@ export class FormCompraDirectaComponent {
     }
   }
 
+  ngOnDestroy(): void {
+    this.retirarAvisoCambios?.();
+  }
+
   enviarFormulario() {
     //Asignacion de campos en cabezal
     console.log("enviarFormulario")
@@ -1724,7 +1766,7 @@ export class FormCompraDirectaComponent {
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
         // Desestructuración para quitar lo que no va al API
-        const { search, objimpuesto1, btoCrearCodBarra, porcMarkup, costoIngresado, precioAnclado, ...resto } = linea;
+        const { search, objimpuesto1, btoCrearCodBarra, porcUtilidad, costoIngresado, precioAnclado, ...resto } = linea;
         // porc_dcto ya no es obligatorio en el formulario (ver crearDetalleForm) -
         // si el usuario lo dejo en blanco, el control queda en null y el backend
         // rechaza el guardado completo porque su schema no acepta null. Se
@@ -1754,6 +1796,9 @@ export class FormCompraDirectaComponent {
         next: (compra) => {
           console.log(compra);
           this.notificacion.showSuccess('compra actualizada con éxito!');
+          // Ya esta guardada: sin esto el aviso de "cambios sin guardar" saltaria
+          // justo al volver a la lista.
+          this.formulario.markAsPristine();
           this.router.navigate(['/compras']);
         },
         error: (err) => {

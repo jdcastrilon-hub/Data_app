@@ -67,7 +67,17 @@
       </div>
     </div>
 
-    <div fxLayout="row" fxLayoutAlign="start center">
+    <div fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="16px">
+      <div fxFlex="20">
+        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+          <mat-label>Estado DIAN</mat-label>
+          <mat-select [formControl]="SelectEstadoDianControl">
+            @for (e of estadosDian; track e.valor) {
+            <mat-option [value]="e.valor">{{e.nombre}}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
       <mat-checkbox [formControl]="SoloConDescuentoControl">Solo facturas con descuento</mat-checkbox>
     </div>
   </div>

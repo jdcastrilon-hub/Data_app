@@ -10,6 +10,8 @@ import { SucursalCombo } from 'src/app/core/interfaces/Core/SucursalCombo';
 import { Resolucion } from 'src/app/core/models/Ventas/Resolucion';
 import { Auditoria } from 'src/app/core/models/core/Auditoria';
 import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
+import { FacturacionElectronicaService } from 'src/app/core/services/Ventas/facturacion-electronica.service';
+import { RangoProveedor } from 'src/app/core/interfaces/Comercial/RangoProveedor';
 import { SucursalServiceService } from 'src/app/core/services/General/sucursal-service.service';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
@@ -49,10 +51,20 @@ export class FormResolucionComponent {
     { valor: 'NotaDebito', nombre: 'Nota débito' },
   ];
 
+  // Rangos de factura de la empresa en su proveedor de facturacion electronica. Si no hay (sin configurar, no responde o
+  // la clase es nota) el campo sigue siendo de digitacion manual.
+  rangos: RangoProveedor[] = [];
+  mensajeRangos: string | null = null;
+  private rangosCargados = false;
+  private resolucionCargada = false;
+  // Los datos legales se tomaron del rango del proveedor para mostrarlos (aun no estan guardados en la resolucion)
+  datosTomadosDelProveedor = false;
+
   @ViewChild('formDirective') formDirective!: NgForm;
 
   constructor(private fb: FormBuilder,
     private resolucionesService: ResolucionesService,
+    private feService: FacturacionElectronicaService,
     private sucursalService: SucursalServiceService,
     private logAuditoria: AuditoriaService,
     private notificacion: NotificacionesService,
@@ -109,6 +121,7 @@ export class FormResolucionComponent {
     }
 
     this.cargarSucursales();
+    this.cargarRangos();
 
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
@@ -123,6 +136,118 @@ export class FormResolucionComponent {
         this.objeto = new Resolucion();
       }
     });
+  }
+
+  cargarRangos(): void {
+    this.feService.listRangos().subscribe({
+      next: (r) => {
+        this.rangos = r.configurado ? r.rangos : [];
+        this.mensajeRangos = r.mensaje ?? null;
+        this.rangosCargados = true;
+        this.completarDatosDelRango();
+      },
+      error: (err) => console.error('Error consultando los rangos del proveedor', err)
+    });
+  }
+
+  // El combo de rangos solo aplica a facturas y cuando el proveedor devolvio rangos.
+  get mostrarComboRangos(): boolean {
+    return this.esFactura && this.rangos.length > 0;
+  }
+
+  // Los rangos del proveedor; si la resolucion ya esta enlazada a uno que no aparece (otro proveedor, rango borrado)
+  // se agrega para no perder el valor guardado.
+  get opcionesRango(): RangoProveedor[] {
+    const actual = this.formulario.get('idExterno')?.value;
+    if (actual && !this.rangos.some(r => r.idExterno === actual)) {
+      return [...this.rangos, { idExterno: actual, documento: '', vencido: false }];
+    }
+    return this.rangos;
+  }
+
+  etiquetaRango(r: RangoProveedor): string {
+    if (!r.prefijo && r.desde == null) {
+      return `Rango ${r.idExterno} (no aparece en el proveedor)`;
+    }
+    const partes = [r.prefijo ?? '', r.desde != null && r.hasta != null ? `${r.desde} al ${r.hasta}` : '',
+      r.resolucion ? `Res. ${r.resolucion}` : '', r.vigenteHasta ? `vence ${this.aTextoCorto(r.vigenteHasta)}` : ''];
+    return partes.filter(Boolean).join(' · ') + (r.vencido ? ' (vencido)' : '');
+  }
+
+  private aTextoCorto(iso: string): string {
+    const [anio, mes, dia] = iso.split('-');
+    return `${dia}/${mes}/${anio}`;
+  }
+
+  private legalesVacios(): boolean {
+    return CAMPOS_LEGALES.every(c => {
+      const v = this.formulario.get(c)?.value;
+      return v === null || v === undefined || v === '';
+    });
+  }
+
+  // La base exige que el consecutivo de Nekoor (ultimo numero) quede dentro del rango de la resolucion. Los datos del
+  // rango del proveedor solo se pueden GUARDAR en la resolucion al crearla (el consecutivo arranca en el del proveedor) o
+  // si la resolucion aun no se uso y su consecutivo cabe en ese rango. Si no, se muestran solo como informacion.
+  private puedeGuardarDatosDelRango(rango: RangoProveedor): boolean {
+    if (!this.isEditMode) {
+      return true;
+    }
+    const ultimo = this.objeto.ultimoNumero ?? 0;
+    return !this.bloqueada && rango.desde != null && rango.hasta != null && ultimo >= rango.desde - 1 && ultimo <= rango.hasta;
+  }
+
+  // Resolucion ya enlazada a un rango del proveedor pero con sus datos legales vacios: se muestran los del proveedor
+  // (informativos), sin tocar el prefijo ni el consecutivo. No se guardan (ver puedeGuardarDatosDelRango).
+  private completarDatosDelRango(): void {
+    if (!this.rangosCargados || !this.resolucionCargada || !this.esFactura) {
+      return;
+    }
+    const rango = this.rangos.find(r => r.idExterno === this.formulario.get('idExterno')?.value);
+    if (!rango || !this.legalesVacios()) {
+      return;
+    }
+    this.aplicarDatosLegales(rango);
+    this.datosTomadosDelProveedor = !this.puedeGuardarDatosDelRango(rango);
+  }
+
+  private aplicarDatosLegales(rango: RangoProveedor): void {
+    this.formulario.patchValue({
+      nroResolucion: rango.resolucion ?? null,
+      fechaResolucion: this.aFecha(rango.vigenteDesde ?? null),
+      vigenciaDesde: this.aFecha(rango.vigenteDesde ?? null),
+      vigenciaHasta: this.aFecha(rango.vigenteHasta ?? null),
+      rangoDesde: rango.desde ?? null,
+      rangoHasta: rango.hasta ?? null
+    });
+  }
+
+  // Al elegir un rango del proveedor se llenan solos el prefijo y los datos de la resolucion (y, al crear, el consecutivo
+  // inicial). Si no se pueden guardar en esta resolucion (ya se uso, o su consecutivo queda fuera de ese rango) solo se
+  // cambia el enlace y los datos del proveedor se muestran como informacion.
+  alElegirRango(idExterno: string): void {
+    this.formulario.patchValue({ idExterno: idExterno || null });
+    this.datosTomadosDelProveedor = false;
+    const rango = this.rangos.find(r => r.idExterno === idExterno);
+    if (!rango) {
+      return;
+    }
+    if (!this.puedeGuardarDatosDelRango(rango)) {
+      if (this.legalesVacios()) {
+        this.aplicarDatosLegales(rango);
+        this.datosTomadosDelProveedor = true;
+      }
+      return;
+    }
+    const siguiente = rango.actual != null && rango.desde != null && rango.hasta != null
+      && rango.actual >= rango.desde && rango.actual <= rango.hasta ? rango.actual : rango.desde;
+    this.aplicarDatosLegales(rango);
+    this.formulario.patchValue({
+      prefijo: rango.prefijo ?? this.formulario.get('prefijo')?.value,
+      // Solo al crear: con el proveedor el numero lo asigna el, esto es lo que Nekoor numeraria por su cuenta
+      ...(this.isEditMode ? {} : { siguienteNumero: siguiente ?? null })
+    });
+    this.formulario.markAsDirty();
   }
 
   cargarSucursales(): void {
@@ -159,6 +284,8 @@ export class FormResolucionComponent {
         if (data.usada && !this.isReadOnly) {
           CAMPOS_AUTORIZACION.forEach(c => this.formulario.get(c)?.disable());
         }
+        this.resolucionCargada = true;
+        this.completarDatosDelRango();
       },
       error: (err) => {
         console.error('Error al cargar la resolución:', err);
@@ -246,12 +373,13 @@ export class FormResolucionComponent {
       idSucursal: datos.idSucursal,
       clase: datos.clase,
       prefijo: datos.prefijo,
-      nroResolucion: datos.nroResolucion?.trim() || null,
-      fechaResolucion: this.aTexto(datos.fechaResolucion),
-      vigenciaDesde: this.aTexto(datos.vigenciaDesde),
-      vigenciaHasta: this.aTexto(datos.vigenciaHasta),
-      rangoDesde: this.aNumero(datos.rangoDesde),
-      rangoHasta: this.aNumero(datos.rangoHasta),
+      // Los datos que solo se mostraron como informacion del proveedor no se envian (la resolucion los conserva vacios)
+      nroResolucion: this.datosTomadosDelProveedor ? null : (datos.nroResolucion?.trim() || null),
+      fechaResolucion: this.datosTomadosDelProveedor ? null : this.aTexto(datos.fechaResolucion),
+      vigenciaDesde: this.datosTomadosDelProveedor ? null : this.aTexto(datos.vigenciaDesde),
+      vigenciaHasta: this.datosTomadosDelProveedor ? null : this.aTexto(datos.vigenciaHasta),
+      rangoDesde: this.datosTomadosDelProveedor ? null : this.aNumero(datos.rangoDesde),
+      rangoHasta: this.datosTomadosDelProveedor ? null : this.aNumero(datos.rangoHasta),
       siguienteNumero: this.isEditMode ? null : this.aNumero(datos.siguienteNumero),
       idExterno: datos.idExterno?.toString().trim() || null,
       activo: datos.activo,

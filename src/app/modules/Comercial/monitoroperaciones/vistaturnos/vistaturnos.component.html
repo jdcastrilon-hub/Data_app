@@ -1,0 +1,128 @@
+<div class="barra-filtros">
+  <div class="chip-fijo"><mat-icon>calendar_today</mat-icon>Hoy · {{ data?.hoy | date:'dd/MM/yyyy' }}</div>
+
+  @if (mostrarSucursal) {
+  <mat-form-field appearance="outline" class="form-field-compacto filtro">
+    <mat-label>Sucursal</mat-label>
+    <mat-select [(ngModel)]="idSucursal" (selectionChange)="cambioSucursal()">
+      <mat-option [value]="null">TODAS</mat-option>
+      @for (s of sucursales; track s.id) {
+      <mat-option [value]="s.id">{{ s.nomSucursal }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  }
+
+  <mat-form-field appearance="outline" class="form-field-compacto filtro filtro-turno">
+    <mat-label>Turno</mat-label>
+    <mat-select [(ngModel)]="turnosSeleccionados" multiple (selectionChange)="consultar()">
+      @for (o of opcionesTurno; track o.idTurno) {
+      <mat-option [value]="o.idTurno">{{ etiquetaOpcion(o) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <span class="espacio"></span>
+
+  @if (data?.kpis?.ultimaVenta) {
+  <span class="dato-barra">Última venta {{ data?.kpis?.ultimaVenta | date:'HH:mm' }}</span>
+  }
+  <span class="dato-barra">Actualizado {{ data?.generadoEn | date:'HH:mm' }} · cada 60 s</span>
+  <button mat-icon-button type="button" (click)="consultar()" [disabled]="cargando" matTooltip="Actualizar ahora"
+    aria-label="Actualizar">
+    <mat-icon>refresh</mat-icon>
+  </button>
+</div>
+
+@if (errorCarga) {
+<div class="aviso-error">No se pudo actualizar el tablero. Se muestra lo último que se consultó.</div>
+}
+
+<div class="kpi-fila">
+  @for (kpi of kpis; track kpi.titulo) {
+  <kpiventas [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono" [color]="kpi.color"></kpiventas>
+  }
+</div>
+
+@if (anteriores.length) {
+<div class="encabezado-grupo advertencia">
+  <b>Turnos abiertos de días anteriores</b>
+  <span>No suman en los indicadores ni en los totales de hoy</span>
+</div>
+<div class="rejilla">
+  <ng-container *ngTemplateOutlet="tarjetas; context: { lista: anteriores }"></ng-container>
+</div>
+}
+
+@for (g of grupos; track g.idSucursal) {
+@if (mostrarSucursal) {
+<div class="encabezado-grupo">
+  <b>{{ g.nomSucursal }}</b>
+  <span>{{ g.facturas }} facturas · {{ g.vendido | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+</div>
+}
+<div class="rejilla">
+  <ng-container *ngTemplateOutlet="tarjetas; context: { lista: g.turnos }"></ng-container>
+</div>
+}
+
+@if (data && !grupos.length && !anteriores.length) {
+<p class="vacio">No hay turnos para mostrar hoy.</p>
+}
+
+<ng-template #tarjetas let-lista="lista">
+  @for (t of lista; track trackTurno($index, t)) {
+  <div class="tarjeta" [class.tarjeta-advertencia]="t.diaAnterior" role="button" tabindex="0"
+    (click)="abrirDetalle(t)" (keydown.enter)="abrirDetalle(t)" matTooltip="Ver las facturas de este turno">
+    <div class="tarjeta-cabecera">
+      <div>
+        <b>{{ tituloTurno(t) }}</b>
+        <small>
+          {{ t.cajero }} ·
+          @if (t.abierto) {
+          abrió {{ t.fechaApertura | date: (t.diaAnterior ? 'dd/MM HH:mm' : 'HH:mm') }}
+          } @else {
+          {{ t.fechaApertura | date:'HH:mm' }} a {{ t.fechaCierre | date:'HH:mm' }}
+          }
+        </small>
+      </div>
+      @if (t.diaAnterior) {
+      <span class="estado sin-cerrar">Sin cerrar</span>
+      } @else if (t.abierto) {
+      <span class="estado abierto">Abierto</span>
+      } @else {
+      <span class="estado cerrado">Cerrado</span>
+      }
+    </div>
+
+    <div class="tarjeta-total">
+      <span class="monto">{{ t.vendido | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+      <span class="cuenta">{{ t.facturas }} {{ t.facturas === 1 ? 'factura' : 'facturas' }}</span>
+    </div>
+
+    @for (m of t.medios; track m.medio) {
+    <div class="medio">
+      <span class="medio-nombre">{{ m.medio }}</span>
+      <div class="medio-barra"><i [style.width.%]="porcentajeMedio(t, m.importe)"></i></div>
+      <span>{{ m.importe | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+    </div>
+    }
+
+    <div class="efectivo">
+      <div><span>Base de apertura</span><span>{{ t.baseApertura | currency:'COP':'symbol-narrow':'1.0-0' }}</span></div>
+      <div><span>Efectivo (ventas)</span><span>{{ t.efectivoVentas | currency:'COP':'symbol-narrow':'1.0-0' }}</span></div>
+      <div><span>Movimientos de caja</span>
+        <span>{{ signo(t.movimientosCaja) }}{{ t.movimientosCaja | currency:'COP':'symbol-narrow':'1.0-0' }}</span></div>
+      <div class="total-final"><span>Total final</span><span>{{ t.totalFinal | currency:'COP':'symbol-narrow':'1.0-0' }}</span></div>
+      @if (t.descuadre !== null) {
+      <div><span>Descuadre al cierre</span><span class="descuadre">{{ t.descuadre | currency:'COP':'symbol-narrow':'1.0-0' }}</span></div>
+      }
+    </div>
+
+    <div class="informativo">
+      <span>Devoluciones (informativo)</span>
+      <span>{{ t.devolucionesValor | currency:'COP':'symbol-narrow':'1.0-0' }}@if (t.devolucionesCantidad > 0) { ({{ t.devolucionesCantidad }}) }</span>
+    </div>
+  </div>
+  }
+</ng-template>

@@ -1,7 +1,7 @@
 :host {
   // 1. Fondo gris fuera de la tarjeta
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
 
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
@@ -11,10 +11,10 @@
 
 
 .bloque {
-  border: 1px solid #c5c5c5; // gris claro
+  border: 1px solid var(--nk-border); // gris claro
   //border-radius: 8px; // opcional: bordes redondeados
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 
@@ -25,20 +25,20 @@
     height: 35px; // Puedes ajustar aquí la altura
     padding: 4px 8px;
     font-size: 13px;
-    border: 1px solid #c0c0c0; // Borde gris claro (cuando no está enfocado)
+    border: 1px solid var(--nk-border); // Borde gris claro (cuando no está enfocado)
     border-radius: 6px; // Bordes redondeados
     outline: none;
     box-sizing: border-box;
-    background-color: white;
+    background-color: var(--nk-input-bg);
     transition: border-color 0.2s ease;
 
     &:focus {
-      border-color: #1976d2; // Azul (color de Angular Material primario)
+      border-color: var(--nk-focus); // Azul (color de Angular Material primario)
     }
 
     &::placeholder {
       font-size: 12px;
-      color: #999;
+      color: var(--nk-text-muted);
     }
   }
 
@@ -57,7 +57,7 @@
 .codigo-pendiente {
   font-size: 12px;
   font-style: italic;
-  color: #999;
+  color: var(--nk-text-muted);
 }
 
 .titulo-con-boton {

@@ -20,6 +20,7 @@ export class Cajas {
     idBodega!: number;
     idEstado!: number;
     documento!: string;
+    idCuenta?: number | null;
     fechaMod!: Date;
     logs!: Auditoria[];
     usuarios!: CajaUsuario[];

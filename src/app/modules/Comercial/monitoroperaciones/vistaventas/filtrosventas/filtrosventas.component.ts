@@ -52,6 +52,18 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
   SelectDocumentoControl = new FormControl<string>('TODOS');
   SoloConDescuentoControl = new FormControl<boolean>(false);
 
+  // Estado de la factura electronica ante la DIAN ('' = todos)
+  SelectEstadoDianControl = new FormControl<string>('');
+  estadosDian = [
+    { valor: '', nombre: 'TODOS' },
+    { valor: 'POR_ATENDER', nombre: 'Por atender' },
+    { valor: 'VALIDADA', nombre: 'Validadas' },
+    { valor: 'PENDIENTE', nombre: 'Pendientes' },
+    { valor: 'ERROR_DATOS', nombre: 'Con datos incompletos' },
+    { valor: 'RECHAZADA', nombre: 'Rechazadas' },
+    { valor: 'SIN_FE', nombre: 'Sin factura electrónica' },
+  ];
+
   // Articulos y clientes seleccionados (chips dentro de cada buscador)
   articulosSeleccionados: ArticuloSearch[] = [];
   clientesSeleccionados: ClienteSearch[] = [];
@@ -63,6 +75,7 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
     fechaFin: new Date() as any,
     tiposDocumento: [] as string[],
     soloConDescuento: false,
+    estadoDian: '',
     articulos: [] as number[],
     clientes: [] as number[]
   });
@@ -86,6 +99,10 @@ export class FiltrosventasComponent implements OnInit, OnChanges {
     this.SelectDocumentoControl.valueChanges.subscribe(tipo => {
       const tiposParaBackend = (tipo && tipo !== 'TODOS') ? [tipo] : [];
       this.filtro.update(f => ({ ...f, tiposDocumento: tiposParaBackend }));
+    });
+
+    this.SelectEstadoDianControl.valueChanges.subscribe(estado => {
+      this.filtro.update(f => ({ ...f, estadoDian: estado ?? '' }));
     });
 
     this.SoloConDescuentoControl.valueChanges.subscribe(activo => {

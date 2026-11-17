@@ -1,6 +1,6 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
@@ -19,7 +19,7 @@
 // ESTE ES EL BLOQUE NUEVO
 .selector-informe-container {
   padding: 0 16px; // Alineado con el padding del header
-  border-bottom: 1px solid #c9c7c7; // El borde que querías
+  border-bottom: 1px solid var(--nk-border); // El borde que querías
   display: flex;
   align-items: center;
   
@@ -94,6 +94,6 @@
 
 .divider {
   height: 1px;
-  background-color: #e0e0e0;
+  background-color: var(--nk-divider);
   margin: 0 16px;
 }

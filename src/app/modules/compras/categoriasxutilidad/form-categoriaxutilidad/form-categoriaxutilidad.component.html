@@ -16,7 +16,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
 
             <mat-tab label="Datos Generales">
@@ -52,7 +52,7 @@
                         </div>
                         <div fxFlex="15" fxFlex.lt-md="100%">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                                <mat-label>% Utilidad</mat-label>
+                                <mat-label>% Utilidad (margen)</mat-label>
                                 <input matInput type="number" formControlName="porcUtilidad" [readonly]="isReadOnly">
                                 <span matTextSuffix>%</span>
                                 <mat-error *ngIf="formulario.get('porcUtilidad')?.hasError('required')">
@@ -60,6 +60,9 @@
                                 </mat-error>
                                 <mat-error *ngIf="formulario.get('porcUtilidad')?.hasError('min')">
                                     No puede ser negativo
+                                </mat-error>
+                                <mat-error *ngIf="formulario.get('porcUtilidad')?.hasError('max')">
+                                    Es un margen sobre el precio: debe ser menor a 100
                                 </mat-error>
                             </mat-form-field>
                         </div>

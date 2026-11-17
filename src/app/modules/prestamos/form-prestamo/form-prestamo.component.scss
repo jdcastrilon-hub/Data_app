@@ -1,6 +1,6 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
@@ -29,7 +29,7 @@
 }
 
 .bloque {
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
@@ -37,7 +37,7 @@
   h3 {
     margin: 0 0 12px 0;
     font-size: 15px;
-    color: #333;
+    color: var(--nk-text);
   }
 }
 
@@ -45,7 +45,7 @@
 // barra de tabs (fuera de un tab, el primer .bloque ya tenia ese aire por
 // venir despues del titulo de la tarjeta).
 .bloque-tab {
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   border-radius: 8px;
   padding: 16px;
   margin: 16px;
@@ -53,13 +53,13 @@
   h3 {
     margin: 0 0 12px 0;
     font-size: 15px;
-    color: #333;
+    color: var(--nk-text);
   }
 }
 
 .ayuda {
   font-size: 12px;
-  color: #777;
+  color: var(--nk-text-secondary);
   margin: 0;
 }
 
@@ -74,7 +74,7 @@
 .etiqueta-tipo {
   display: block;
   font-size: 12px;
-  color: #666;
+  color: var(--nk-text-secondary);
   margin-bottom: 4px;
 }
 
@@ -83,17 +83,17 @@
   align-items: center;
   gap: 6px;
   align-self: center;
-  color: #444;
+  color: var(--nk-text-heading);
   font-size: 14px;
 
   mat-icon {
-    color: #777;
+    color: var(--nk-text-secondary);
   }
 }
 
 .alerta {
   font-size: 12px;
-  color: #b26a00;
+  color: var(--nk-warning-text);
 }
 
 .table-scroll-container {
@@ -114,15 +114,15 @@
   font-weight: 500;
 
   &.active {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border: 1px solid #c8e6c9;
+    background-color: var(--nk-success-bg);
+    color: var(--nk-success-text);
+    border: 1px solid var(--nk-success-border);
   }
 
   &.inactive {
-    background-color: #eeeeee;
-    color: #616161;
-    border: 1px solid #e0e0e0;
+    background-color: var(--nk-bg-subtle);
+    color: var(--nk-text-secondary);
+    border: 1px solid var(--nk-divider);
   }
 }
 

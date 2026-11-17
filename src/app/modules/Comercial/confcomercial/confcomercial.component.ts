@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableDataSource } from '@angular/material/table';
@@ -59,6 +59,16 @@ export class ConfcomercialComponent {
       precioIncluyeIva: [false],
       reimpresionFacturaPermitida: [false],
       idBodegaDevoluciones: [null],
+      // Pestana "Lotes" (tabla m_conflotes): modo de seleccion y semaforo de vencimiento.
+      lotes: this.fb.group({
+        loteModo: ['manual'],
+        diasAmarillo: [30, [Validators.required, Validators.min(1)]],
+        diasRojo: [3, [Validators.required, Validators.min(0)]],
+        colorVerde: ['#2E7D32'],
+        colorAmarillo: ['#F9A825'],
+        colorRojo: ['#C62828'],
+        colorVencido: ['#6A1B9A']
+      }, { validators: this.validarDiasSemaforo }),
       rolesDescuento: this.fb.array([])
     });
 
@@ -72,6 +82,17 @@ export class ConfcomercialComponent {
     });
 
     this.cargarConfiguracion();
+  }
+
+  get lotesForm(): FormGroup {
+    return this.formulario.get('lotes') as FormGroup;
+  }
+
+  // Rojo debe ser menos dias que amarillo (si no, el amarillo nunca se veria).
+  private validarDiasSemaforo(grupo: AbstractControl): ValidationErrors | null {
+    const amarillo = Number(grupo.get('diasAmarillo')?.value);
+    const rojo = Number(grupo.get('diasRojo')?.value);
+    return amarillo > rojo ? null : { diasIncoherentes: true };
   }
 
   get rolesDescuentoArray(): FormArray {
@@ -94,7 +115,8 @@ export class ConfcomercialComponent {
           precioCeroEditable: data.precioCeroEditable,
           precioIncluyeIva: data.precioIncluyeIva,
           reimpresionFacturaPermitida: data.reimpresionFacturaPermitida,
-          idBodegaDevoluciones: data.idBodegaDevoluciones
+          idBodegaDevoluciones: data.idBodegaDevoluciones,
+          lotes: data.lotes
         });
         // Con precios ya cargados la marca no se puede cambiar (el backend
         // tambien lo rechaza) - se deshabilita para que se vea por que.
@@ -178,6 +200,7 @@ export class ConfcomercialComponent {
       precioIncluyeIva: this.formulario.get('precioIncluyeIva')?.value ?? false,
       reimpresionFacturaPermitida: valor.reimpresionFacturaPermitida,
       idBodegaDevoluciones: valor.idBodegaDevoluciones,
+      lotes: valor.lotes,
       fechaMod: new Date(),
       logs: nuevosLogs,
       rolesDescuento: (valor.rolesDescuento as any[]).map(r => ({

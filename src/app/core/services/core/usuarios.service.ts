@@ -28,16 +28,14 @@ export class UsuariosService {
   // combo-usuario en roles/sucursales/cajas/conceptos para asignar usuarios.
   usuarioSearch(query: string): Observable<UsuarioSearch[]> {
     const params = new HttpParams()
-      .set('query', String(query))
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('query', String(query));
     return this.http.get<UsuarioSearch[]>(this.url + "search", { params });
   }
 
-  listPaginacion(page: number, size: number, idEmp: number, texto?: string): Observable<PageResponse<UsuarioView>> {
+  listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<UsuarioView>> {
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('size', size.toString())
-      .set('id_emp', String(idEmp));
+      .set('size', size.toString());
 
     if (texto) {
       params = params.set('texto', texto);
@@ -46,10 +44,9 @@ export class UsuariosService {
     return this.http.get<PageResponse<UsuarioView>>(this.url + "pagination", { params });
   }
 
-  getUsuarioById(id: number, idEmp: number): Observable<Usuario> {
+  getUsuarioById(id: number): Observable<Usuario> {
     const params = new HttpParams()
-      .set('usuario_id', id)
-      .set('id_emp', String(idEmp));
+      .set('usuario_id', id);
     return this.http.get<Usuario>(this.url + "detalle", { params });
   }
 
@@ -64,10 +61,9 @@ export class UsuariosService {
     );
   }
 
-  edit(objecto: any, id_usuario: number, idEmp: number): Observable<any> {
+  edit(objecto: any, id_usuario: number): Observable<any> {
     const params = new HttpParams()
-      .set('usuario_id', String(id_usuario))
-      .set('id_emp', String(idEmp));
+      .set('usuario_id', String(id_usuario));
 
     return this.http.put<ApiResponse>(this.url + "edit", objecto, { params }).pipe(
       map((response: ApiResponse) => {
@@ -82,7 +78,7 @@ export class UsuariosService {
   // "Mi Perfil" (modal del toolbar): el propio usuario logueado, sin id/id_emp
   // en la url - el backend lo resuelve del token, no se puede pedir el de otro.
   getMiPerfil(): Observable<MiPerfil> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.get<MiPerfil>(this.url + "mi-perfil", { params });
   }
 

@@ -1,5 +1,6 @@
 import { Auditoria } from "../core/Auditoria";
 import { DctoRolItem } from "../../interfaces/Comercial/DctoRolItem";
+import { ConfLotes } from "../../utils/semaforo-lote";
 
 export class ConfComercial {
     idEmp?: number;
@@ -17,4 +18,8 @@ export class ConfComercial {
     logs!: Auditoria[];
     rolesDescuento!: DctoRolItem[];
     bodegaDevoluciones!: { nomBodega: string } | null;
+    // Pestana "Lotes" (m_conflotes).
+    lotes!: ConfLotes;
+    // Solo lectura: viene de la Configuracion de Stock. Si esta apagado no se muestra la pestana "Lotes".
+    manejaLotes!: boolean;
 }

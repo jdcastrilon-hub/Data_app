@@ -35,13 +35,11 @@ export class SucursalServiceService {
 
   sucursalesxBodegas(): Observable<SucursalCombo[]> {
     const params = new HttpParams()
-      .set('id_empresa', String(this.loginService.getIdEmpresaActual()))
     return this.http.get<SucursalCombo[]>(this.url + "comboBybodegas", { params });
   }
 
    sucursalesxCaja(usuario: string): Observable<SucursalXCajas[]> {
     const params = new HttpParams()
-      .set('id_empresa', String(this.loginService.getIdEmpresaActual()))
       .set('usuario', usuario)
     return this.http.get<SucursalXCajas[]>(this.url + "comboBycajas", { params });
   }
@@ -51,8 +49,7 @@ export class SucursalServiceService {
   listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<SucursalView>> {
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('size', size.toString())
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('size', size.toString());
 
     if (texto) {
       params = params.set('texto', texto);
@@ -63,8 +60,7 @@ export class SucursalServiceService {
 
   getSucursalById(id: number): Observable<SucursalAdmin> {
     const params = new HttpParams()
-      .set('id_sucursal', id)
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('id_sucursal', id);
     return this.http.get<SucursalAdmin>(this.url + "search", { params });
   }
 
@@ -80,7 +76,7 @@ export class SucursalServiceService {
   }
 
   edit(id: number, objecto: any): Observable<any> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.put<ApiResponse>(this.url + "edit/" + id, objecto, { params }).pipe(
       map((response: ApiResponse) => {
         if (response.status !== 'success') {
@@ -92,7 +88,7 @@ export class SucursalServiceService {
   }
 
   delete(id: number): Observable<void> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.delete<void>(this.url + "delete/" + id, { params });
   }
 

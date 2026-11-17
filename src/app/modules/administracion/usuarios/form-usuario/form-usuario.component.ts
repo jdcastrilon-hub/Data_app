@@ -138,7 +138,7 @@ export class FormUsuarioComponent {
   * Metodo para cargar la informacion del usuario (y su persona asociada) por el (id)
   */
   ModoEdicion(id: number): void {
-    this.usuarioService.getUsuarioById(id, this.loginService.getIdEmpresaActual()!).subscribe(
+    this.usuarioService.getUsuarioById(id).subscribe(
       (data: Usuario) => {
         this.objeto = data;
 
@@ -319,7 +319,7 @@ export class FormUsuarioComponent {
     };
 
     if (this.isEditMode) {
-      this.usuarioService.edit(jsonParaAPI, this.objeto.idUsuario!, this.loginService.getIdEmpresaActual()!).subscribe({
+      this.usuarioService.edit(jsonParaAPI, this.objeto.idUsuario!).subscribe({
         next: () => {
           this.notificacion.showSuccess('¡Usuario editado con éxito!');
           this.router.navigate(['/administracion']);

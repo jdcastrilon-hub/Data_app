@@ -1,16 +1,24 @@
 <div class="contenedor-login">
   <mat-card class="tarjeta-login mat-elevation-z3">
+    <img class="logo-login" src="logo-nekoor.svg" alt="Nekoor" width="56" height="56">
     <mat-card-header class="encabezado-login">
       <mat-card-title class="titulo-sistema">NEKOOR</mat-card-title>
-      <mat-card-subtitle class="subtitulo-sistema">Iniciar Sesión</mat-card-subtitle>
+      <mat-card-subtitle class="subtitulo-sistema">{{ fraseMarca }}</mat-card-subtitle>
     </mat-card-header>
 
     <mat-card-content>
+      @if (avisoSesion()) {
+        <div class="mensaje-login mensaje-info" role="status">
+          <mat-icon>info</mat-icon>
+          <span>{{ avisoSesion() }}</span>
+        </div>
+      }
+
       <form [formGroup]="loginForm" (ngSubmit)="ingresar()" class="formulario-login">
-        
+
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100 m-bottom">
           <mat-label>Usuario</mat-label>
-          <input matInput type="text" formControlName="usuario" placeholder="Digite Usuario" autocomplete="username">
+          <input #usuarioInput matInput type="text" formControlName="usuario" placeholder="Digite usuario" autocomplete="username">
           <mat-icon matSuffix>person</mat-icon>
         </mat-form-field>
         @if (loginForm.get('usuario')?.invalid && loginForm.get('usuario')?.touched) {
@@ -19,22 +27,52 @@
 
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-100 m-top m-bottom">
           <mat-label>Contraseña</mat-label>
-          <input matInput [type]="ocultarClave() ? 'password' : 'text'" formControlName="clave" autocomplete="current-password" placeholder="Digite Clave">
-          <button type="button" mat-icon-button matSuffix (click)="conmutarVisibilidadClave($event)" [attr.aria-label]="'Ocultar clave'" [attr.aria-pressed]="ocultarClave()">
+          <input #claveInput matInput [type]="ocultarClave() ? 'password' : 'text'" formControlName="clave"
+            autocomplete="current-password" placeholder="Digite contraseña"
+            (keydown)="detectarBloqMayus($event)" (keyup)="detectarBloqMayus($event)" (blur)="bloqMayus.set(false)">
+          <button type="button" mat-icon-button matSuffix (click)="conmutarVisibilidadClave($event)"
+            [attr.aria-label]="ocultarClave() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            [attr.aria-pressed]="!ocultarClave()">
             <mat-icon>{{ ocultarClave() ? 'visibility_off' : 'visibility' }}</mat-icon>
           </button>
         </mat-form-field>
+        @if (bloqMayus()) {
+          <small class="aviso-texto"><mat-icon>warning</mat-icon>Bloq Mayús está activado</small>
+        }
         @if (loginForm.get('clave')?.invalid && loginForm.get('clave')?.touched) {
-          <small class="error-texto">La contraseña es requerida (Mínimo 4 caracteres).</small>
+          <small class="error-texto">La contraseña es requerida.</small>
+        }
+
+        <mat-checkbox formControlName="recordar" class="recordar-usuario">Recordar mi usuario</mat-checkbox>
+
+        @if (errorLogin()) {
+          <div class="mensaje-login mensaje-error" role="alert">
+            <mat-icon>error</mat-icon>
+            <span>{{ errorLogin() }}</span>
+          </div>
         }
 
         <div class="contenedor-boton">
-          <button mat-flat-button color="primary" type="submit" class="w-100 boton-ingresar">
-            Ingresar
+          <button mat-flat-button color="primary" type="submit" class="w-100 boton-ingresar" [disabled]="cargando()">
+            @if (cargando()) {
+              <mat-spinner diameter="20" class="spinner-boton"></mat-spinner>
+              <span>Ingresando…</span>
+            } @else {
+              Ingresar
+            }
           </button>
         </div>
 
       </form>
     </mat-card-content>
+
+    <footer class="pie-login">
+      <span>
+        @if (version) { v{{ version }} }
+        @if (version && soporte) { · }
+        @if (soporte) { Soporte: {{ soporte }} }
+      </span>
+      <span>© {{ anio }} Nekoor</span>
+    </footer>
   </mat-card>
 </div>

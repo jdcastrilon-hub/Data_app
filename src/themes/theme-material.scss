@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'sass:map';
 
 
 
@@ -17,16 +18,50 @@ $my-theme: mat.m2-define-light-theme((color: (primary: $my-primary,
 
 
 // Paletas base (pueden ser las mismas que tu tema light o distintas)
-$primary_dark: mat.m2-define-palette(mat.$m2-blue-grey-palette);
 $accent_dark: mat.m2-define-palette(mat.$m2-teal-palette);
 $warn_dark: mat.m2-define-palette(mat.$m2-red-palette);
 
 // Tema DARK 🎭
-$dark-theme: mat.m2-define-dark-theme((color: (primary: $primary_dark,
+// Primario = indigo y acento = teal, igual que el tema claro (antes era
+// blue-grey, lo que hacia que la barra y los botones cambiaran de identidad).
+$primary_dark: mat.m2-define-palette(mat.$m2-indigo-palette, 400, 200, 500);
+$dark-base: mat.m2-define-dark-theme((color: (primary: $primary_dark,
         accent: $accent_dark,
         warn: $warn_dark ),
       typography: mat.m2-define-typography-config($font-family: 'Inter, "Helvetica Neue", sans-serif'),
       density: 0));
+
+// Superficies y texto propios del tema oscuro (en vez de los grises #424242 /
+// #303030 por defecto de Material, que dejaban tarjetas, campos y fondo casi
+// del mismo tono). Mismos valores que las variables --nk-* de mas abajo.
+$dark-theme: map.deep-merge($dark-base, (
+  color: (
+    background: (
+      status-bar: #0F1115,
+      app-bar: #0F1115,
+      background: #353B49,
+      hover: rgba(255, 255, 255, 0.06),
+      card: #212733,
+      dialog: #262C3A,
+      raised-button: #2A3140,
+      selected-button: #3A4252,
+      tooltip: #3A4252,
+      unselected-chip: #3A4252,
+    ),
+    foreground: (
+      base: #E6E9F0,
+      text: #E6E9F0,
+      divider: #3A4252,
+      dividers: #3A4252,
+      icon: #B4BBC8,
+      icons: #B4BBC8,
+      secondary-text: #B4BBC8,
+      hint-text: #8A93A8,
+      disabled: #6B7385,
+      disabled-text: #6B7385,
+    ),
+  ),
+));
 
 
 // Estilos estructurales base (CDK overlay, ripple, etc.) - requerido por Angular
@@ -46,13 +81,189 @@ $dark-theme: mat.m2-define-dark-theme((color: (primary: $primary_dark,
 }
 
 // tema oscuro dentro de una clase "dark-theme"
+// Variables de color propias de la app (layouts). En :root van los valores del
+// tema claro (los mismos que estaban escritos a mano en cada componente, asi
+// que el tema claro no cambia); .dark-theme los redefine. El login quita la
+// clase .dark-theme del body, por eso siempre se ve con los valores de :root.
+:root {
+  --nk-menu-bg: #ffffff;
+  --nk-menu-hover: #f5f5f5;
+  --nk-menu-text: #222222;
+  --nk-menu-icon: #333333;
+  --nk-menu-chevron: #777777;
+  --nk-menu-line: #e0e0e0;
+  --nk-menu-dot: #9e9e9e;
+  --nk-menu-newtab: #5f6368;
+  --nk-menu-newtab-hover: #1976d2;
+  --nk-scroll-thumb: #dcdce2;
+  --nk-scroll-thumb-hover: #b8b8c2;
+  --nk-navbar-bg: #e2e2e2;
+  --nk-toolbar-text: #ffffff;
+  --nk-avatar-bg: #ffffff;
+  --nk-avatar-text: #3f51b5;
+
+  --nk-workspace-bg: #e2e2e2;
+  --nk-panel-bg: #fcfcfc;
+  --nk-bg-subtle: #f5f5f5;
+  --nk-input-bg: #ffffff;
+  --nk-divider: #e0e0e0;
+  --nk-border: #c5c5c5;
+  --nk-text: #333333;
+  --nk-text-secondary: #666666;
+  --nk-text-muted: #999999;
+  --nk-label: #383838;
+  --nk-focus: #1976d2;
+  --nk-scroll-thumb-alt: #d8d8d8;
+  --nk-success-text: #2e7d32;
+  --nk-success-bg: #e8f5e9;
+  --nk-success-border: #c8e6c9;
+  --nk-danger-text: #c62828;
+  --nk-danger-bg: #ffebee;
+  --nk-danger-border: #ffcdd2;
+  --nk-warning-text: #b26a00;
+  --nk-warning-bg: #fff8e1;
+  --nk-warning-border: #ffe082;
+  --nk-primary-fill: #3f51b5;
+  --nk-primary-accent: #3f51b5;
+  --nk-primary-tint: #f0f1fa;
+  --nk-text-strong: #000000;
+  --nk-text-heading: #444444;
+  --nk-text-soft: rgba(0, 0, 0, .6);
+  --nk-text-hint: rgba(0, 0, 0, .5);
+  --nk-text-faint: rgba(0, 0, 0, .3);
+}
+
 .dark-theme {
+  --nk-menu-bg: #212733;
+  --nk-menu-hover: #2A3140;
+  --nk-menu-text: #E6E9F0;
+  --nk-menu-icon: #B4BBC8;
+  --nk-menu-chevron: #8A93A8;
+  --nk-menu-line: #3A4252;
+  --nk-menu-dot: #6B7385;
+  --nk-menu-newtab: #8A93A8;
+  --nk-menu-newtab-hover: #9FA8DA;
+  --nk-scroll-thumb: #3A4254;
+  --nk-scroll-thumb-hover: #4B5568;
+  --nk-navbar-bg: #212733;
+  --nk-toolbar-text: #E6E9F0;
+  --nk-avatar-bg: #5C6BC0;
+  --nk-avatar-text: #ffffff;
+
+  // Jerarquia (de mas oscuro a mas claro): barra superior #0F1115 ->
+  // menu y tarjetas/formularios #212733 -> campos #2A3140 -> area de trabajo
+  // (gris) #353B49. El gris del area de trabajo es lo que separa visualmente
+  // el menu del contenido.
+  --nk-workspace-bg: #353B49;
+  --nk-panel-bg: #212733;
+  --nk-bg-subtle: #2A3140;
+  --nk-input-bg: #2A3140;
+  --nk-divider: #3A4252;
+  --nk-border: #3F4757;
+  --nk-text: #E6E9F0;
+  --nk-text-secondary: #B4BBC8;
+  --nk-text-muted: #8A93A8;
+  --nk-label: #B4BBC8;
+  --nk-focus: #9FA8DA;
+  --nk-scroll-thumb-alt: #4B5568;
+  --nk-success-text: #81C995;
+  --nk-success-bg: #1E3A2B;
+  --nk-success-border: #2D5A41;
+  --nk-danger-text: #F28B82;
+  --nk-danger-bg: #4A2326;
+  --nk-danger-border: #6B3236;
+  --nk-warning-text: #FDD663;
+  --nk-warning-bg: #4A3F1B;
+  --nk-warning-border: #6B5A25;
+  --nk-primary-fill: #5C6BC0;
+  --nk-primary-accent: #9FA8DA;
+  --nk-primary-tint: #252C45;
+  --nk-text-strong: #E6E9F0;
+  --nk-text-heading: #E6E9F0;
+  --nk-text-soft: #B4BBC8;
+  --nk-text-hint: #9AA3B5;
+  --nk-text-faint: #6B7385;
+
   // Fondo/texto base de la página (fuera de los componentes de Material,
   // que ya reciben sus colores vía all-component-colors abajo)
-  background-color: #121212;
-  color: rgba(255, 255, 255, 0.87);
+  background-color: #353B49;
+  color: #E6E9F0;
+  color-scheme: dark;
 
   @include mat.all-component-colors($dark-theme);
+
+  // Controles nativos (inputs de las tablas de detalle, select, textarea): el
+  // navegador los pinta con texto negro, que sobre el fondo oscuro se pierde.
+  // (color-scheme:dark, declarado arriba, oscurece ademas scrollbars, selectores
+  // de fecha y la lista de los <select> nativos). Los campos de Angular
+  // Material no cambian: sus clases traen mas especificidad y siguen mandando.
+  input,
+  textarea,
+  select {
+    color: var(--nk-text);
+    caret-color: var(--nk-text);
+  }
+
+  // Placeholder solo de los controles NATIVOS (no de matInput): Material oculta
+  // el placeholder de sus campos mientras la etiqueta esta sin flotar, y forzar
+  // aqui color/opacity lo dejaba visible encima de la etiqueta (texto montado).
+  input:not(.mat-mdc-input-element)::placeholder,
+  textarea:not(.mat-mdc-input-element)::placeholder {
+    color: var(--nk-text-muted);
+    opacity: 1;
+  }
+
+  select option {
+    background-color: var(--nk-panel-bg);
+    color: var(--nk-text);
+  }
+
+  // Barra superior: mas oscura que el indigo de Material y con borde inferior,
+  // para separarla del contenido sin competir con el boton principal.
+  .mat-toolbar.mat-primary {
+    --mat-toolbar-container-background-color: #0F1115;
+    --mat-toolbar-container-text-color: #E6E9F0;
+    background-color: #0F1115;
+    color: #E6E9F0;
+    border-bottom: 1px solid #2A3140;
+  }
+}
+
+
+// Campos bloqueados (disabled) en tema oscuro. Material los pinta con el color
+// de texto al 38% de opacidad, que sobre fondo oscuro queda casi invisible
+// (en claro se ve bien). Aqui el texto se mantiene legible y lo "bloqueado" se
+// distingue por el fondo mas hundido y la etiqueta apagada, no por la opacidad.
+// Va en un bloque aparte, despues de all-component-colors, para ganar a Material
+// (mismo selector, mas abajo en el archivo).
+.dark-theme {
+  --mdc-filled-text-field-disabled-container-color: #1E232D;
+  --mdc-filled-text-field-disabled-input-text-color: #C3C9D6;
+  --mdc-filled-text-field-disabled-label-text-color: #8A93A8;
+  --mdc-filled-text-field-disabled-active-indicator-color: #3A4252;
+  --mdc-outlined-text-field-disabled-input-text-color: #C3C9D6;
+  --mdc-outlined-text-field-disabled-label-text-color: #8A93A8;
+  --mdc-outlined-text-field-disabled-outline-color: #3A4252;
+  --mat-form-field-disabled-input-text-placeholder-color: #8A93A8;
+  --mat-form-field-disabled-select-arrow-color: #8A93A8;
+  --mat-select-disabled-trigger-text-color: #C3C9D6;
+  --mat-select-disabled-arrow-color: #8A93A8;
+  --mat-datepicker-range-input-disabled-state-text-color: #C3C9D6;
+  --mat-checkbox-disabled-label-color: #8A93A8;
+  --mdc-checkbox-disabled-selected-icon-color: #6B7385;
+  --mdc-checkbox-disabled-unselected-icon-color: #6B7385;
+  --mat-radio-disabled-label-color: #8A93A8;
+  --mdc-radio-disabled-selected-icon-color: #6B7385;
+  --mdc-radio-disabled-unselected-icon-color: #6B7385;
+  --mdc-radio-disabled-selected-icon-opacity: 1;
+  --mdc-radio-disabled-unselected-icon-opacity: 1;
+}
+
+.dark-theme input:disabled,
+.dark-theme textarea:disabled {
+  color: #C3C9D6;
+  -webkit-text-fill-color: #C3C9D6;
+  opacity: 1;
 }
 
 

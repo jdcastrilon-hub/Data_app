@@ -16,7 +16,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
 
@@ -35,7 +35,7 @@
                         <div fxFlex="30">
                             <combo-cliente formControlName="searchCliente"
                                 (clienteSelecionado)="onClienteChange($event)"></combo-cliente>
-                            <mat-hint style="display:block; font-size: 11px; color: #757575;">
+                            <mat-hint style="display:block; font-size: 11px; color: var(--nk-text-secondary);">
                                 Opcional: dejar vacío si esta lista no es exclusiva de un cliente.
                             </mat-hint>
                         </div>

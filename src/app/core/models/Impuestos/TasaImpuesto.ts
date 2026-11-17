@@ -8,8 +8,6 @@ export class TasaImpuesto {
     exenta!: string;
     porcentaje!: number;
     minimoImporte!: number;
-    cuentaVenta!: string;
-    cuentaCompra!: string;
     fechaMod!: Date;
     logs!: Auditoria[];
 

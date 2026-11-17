@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -15,7 +16,7 @@ import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-di
 
 @Component({
   selector: 'form-motivo-devolucionventa',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule, RouterModule, MatCheckboxModule],
   templateUrl: './form-motivo.component.html',
   styleUrl: './form-motivo.component.scss'
 })
@@ -60,6 +61,7 @@ export class FormMotivoDevolucionVentaComponent {
 
   ngOnInit(): void {
     this.formulario = this.fb.group({
+      idCuenta: [null],
       idMotivo: [this.objeto.idMotivo],
       idEmp: [this.objeto.idEmp],
       codMotivo: [this.objeto.codMotivo],
@@ -77,6 +79,7 @@ export class FormMotivoDevolucionVentaComponent {
 
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
+      this.formulario.get('idCuenta')?.disable();
       this.formulario.get('activo')?.disable();
       this.formulario.get('devuelveDinero')?.disable();
       this.formulario.get('codigoDian')?.disable();
@@ -112,6 +115,7 @@ export class FormMotivoDevolucionVentaComponent {
         this.formulario.get('codigoDian')?.patchValue(data.codigoDian ?? null);
         this.formulario.get('afectaStock')?.patchValue(data.afectaStock);
         this.formulario.get('activo')?.patchValue(data.activo === 'S');
+        this.formulario.get('idCuenta')?.patchValue(data.idCuenta ?? null);
         this.cargarLogsExistentes(data.logs);
       },
       error => {

@@ -1,11 +1,11 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
 .bloque {
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   border-radius: 8px;
   padding: 16px 16px 0px 16px;
 }
@@ -43,7 +43,7 @@
   border-radius: 8px;
   padding: 16px;
   margin: 8px 0 16px 0;
-  background-color: #fafafa;
+  background-color: var(--nk-bg-subtle);
 }
 
 .zona-archivo-titulo {
@@ -52,12 +52,12 @@
   gap: 8px;
   font-weight: 500;
   margin-bottom: 10px;
-  color: #555;
+  color: var(--nk-text-secondary);
 }
 
 .zona-archivo-ayuda {
   font-size: 12px;
-  color: #777;
+  color: var(--nk-text-secondary);
   margin: 10px 0 0 0;
 }
 
@@ -115,7 +115,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: #f5f5f5;
+  background-color: var(--nk-bg-subtle);
 }
 
 .resultado-bloque {
@@ -124,7 +124,7 @@
   h3 {
     margin: 0 0 8px 0;
     font-size: 14px;
-    color: #444;
+    color: var(--nk-text-heading);
   }
 }
 
@@ -143,7 +143,7 @@
   min-width: 110px;
   padding: 10px 16px;
   border-radius: 8px;
-  background-color: #f0f0f0;
+  background-color: var(--nk-bg-subtle);
 }
 
 .resumen-numero {
@@ -154,7 +154,7 @@
 
 .resumen-etiqueta {
   font-size: 12px;
-  color: #666;
+  color: var(--nk-text-secondary);
 }
 
 .tabla-compacta {

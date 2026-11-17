@@ -1,7 +1,7 @@
 
 :host {
     display: block;
-    background-color: #e2e2e2;
+    background-color: var(--nk-navbar-bg);
 
     padding: 0px;
     min-height: 100vh; 

@@ -10,6 +10,9 @@ export class Empresas{
     codCiudad! : number;
     telefono! : string;
     correo! : string;
+    // Datos fiscales opcionales (se imprimen en la tirilla segun la configuracion de impresion)
+    regimenFiscal?: string | null;
+    codigoCiiu?: string | null;
     fecha_mod! : Date;
     logs?: Auditoria[];
 }

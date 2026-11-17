@@ -9,13 +9,13 @@
   align-items: center;
   gap: 8px;
   padding: 48px 16px;
-  color: #757575;
+  color: var(--nk-text-secondary);
 
   mat-icon {
     font-size: 40px;
     width: 40px;
     height: 40px;
-    color: #bdbdbd;
+    color: var(--nk-text-muted);
   }
 
   p {
@@ -32,9 +32,9 @@
   padding: 4px 16px;
 }
 
-// Utilidad o markup negativos (precio por debajo del costo)
+// Utilidad negativa (precio por debajo del costo)
 .valor-negativo {
-  color: #c62828;
+  color: var(--nk-danger-text);
   font-weight: 500;
 }
 

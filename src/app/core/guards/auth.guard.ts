@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { LoginService } from '../services/core/login.service';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
 
   const loginService = inject(LoginService);
   const router = inject(Router);
@@ -11,7 +11,9 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  router.navigate(['/login']);
+  // Se recuerda la ruta pedida para volver a ella despues de ingresar.
+  const queryParams = state.url && state.url !== '/' ? { returnUrl: state.url } : {};
+  router.navigate(['/login'], { queryParams });
   return false;
 
 };

@@ -6,7 +6,7 @@
 }
 
 .cargando {
-  color: rgba(0, 0, 0, 0.5);
+  color: var(--nk-text-hint);
   font-style: italic;
   padding: 16px 0;
 }
@@ -20,5 +20,5 @@
 
 .roles-label {
   font-weight: 800;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--nk-text-soft);
 }

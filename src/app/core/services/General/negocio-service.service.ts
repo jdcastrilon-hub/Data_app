@@ -26,7 +26,6 @@ export class NegocioServiceService {
 
   listNegociosxCategoria(): Observable<EmpresaByNegocioCategorias> {
     const params = new HttpParams()
-      .set('id_empresa', String(this.loginService.getIdEmpresaActual()))
     return this.http.get<EmpresaByNegocioCategorias>(this.url + "listByNegocios",{params});
   }
 
@@ -35,8 +34,7 @@ export class NegocioServiceService {
   listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<NegocioView>> {
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('size', size.toString())
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('size', size.toString());
 
     if (texto) {
       params = params.set('texto', texto);
@@ -47,8 +45,7 @@ export class NegocioServiceService {
 
   getNegocioById(id: number): Observable<NegocioAdmin> {
     const params = new HttpParams()
-      .set('id_negocio', id)
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('id_negocio', id);
     return this.http.get<NegocioAdmin>(this.url + "search", { params });
   }
 
@@ -64,7 +61,7 @@ export class NegocioServiceService {
   }
 
   edit(id: number, objecto: any): Observable<any> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.put<ApiResponse>(this.url + "edit/" + id, objecto, { params }).pipe(
       map((response: ApiResponse) => {
         if (response.status !== 'success') {
@@ -76,7 +73,7 @@ export class NegocioServiceService {
   }
 
   delete(id: number): Observable<void> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.delete<void>(this.url + "delete/" + id, { params });
   }
 

@@ -11,6 +11,7 @@ export class Banco {
     codBanco!: string;
     nomBanco!: string;
     nroCuenta!: string;
+    idCuenta?: number | null;
     activo!: boolean;
     fechaMod!: Date;
     logs!: Auditoria[];

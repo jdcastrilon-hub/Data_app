@@ -19,12 +19,38 @@
 
     <ng-container matColumnDef="fecVencimiento">
       <th mat-header-cell *matHeaderCellDef>Fecha Vencimiento</th>
-      <td mat-cell *matCellDef="let lote">{{ lote.fecVencimiento ? (lote.fecVencimiento | date:'dd/MM/yyyy') : 'Sin fecha' }}</td>
+      <td mat-cell *matCellDef="let lote">
+        @if (idLoteEditando === lote.idLote) {
+        <input type="date" class="input-fecha" [(ngModel)]="fechaEditada" [disabled]="guardando"
+          (keydown.enter)="guardar(lote)" (keydown.escape)="cancelar()">
+        } @else {
+        {{ lote.fecVencimiento ? (lote.fecVencimiento | date:'dd/MM/yyyy') : 'Sin fecha' }}
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="cantidad">
       <th mat-header-cell *matHeaderCellDef>Cantidad</th>
       <td mat-cell *matCellDef="let lote">{{ lote.cantidad }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="acciones">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let lote" class="col-acciones">
+        @if (idLoteEditando === lote.idLote) {
+        <button mat-icon-button (click)="guardar(lote)" [disabled]="guardando" matTooltip="Guardar fecha">
+          <mat-icon>check</mat-icon>
+        </button>
+        <button mat-icon-button (click)="cancelar()" [disabled]="guardando" matTooltip="Cancelar">
+          <mat-icon>close</mat-icon>
+        </button>
+        } @else {
+        <button mat-icon-button (click)="editar(lote)" [disabled]="idLoteEditando !== null"
+          matTooltip="Corregir fecha de vencimiento">
+          <mat-icon>edit</mat-icon>
+        </button>
+        }
+      </td>
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="columnasLotes"></tr>

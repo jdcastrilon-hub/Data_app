@@ -8,9 +8,13 @@
                 </button>
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-card-content class="mat-content">
+
+            <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+            <mat-tab label="General">
+            <div class="contenido-tab">
 
             <div class="bloque">
                 <h3>Precios</h3>
@@ -122,6 +126,106 @@
                     }
                 </div>
             </div>
+
+            </div>
+            </mat-tab>
+
+            @if (objeto.manejaLotes) {
+            <mat-tab label="Lotes">
+            <div class="contenido-tab" formGroupName="lotes">
+
+                <div class="bloque">
+                    <h3>Selección de lote en la venta</h3>
+                    <p class="ayuda-toggle">
+                        Aplica a venta directa y POS, solo para artículos que manejan lote. El lote vencido nunca se puede
+                        vender, sin importar el modo.
+                    </p>
+                    <div fxLayout="row" fxLayoutAlign="start stretch">
+                        <div fxFlex="50">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Modo</mat-label>
+                                <mat-select formControlName="loteModo">
+                                    <mat-option value="manual">Manual: el usuario elige el lote</mat-option>
+                                    <mat-option value="sugerido">Sugerido: el sistema propone el lote que vence primero</mat-option>
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                    <p class="ayuda-toggle">
+                        En modo sugerido el lote se carga solo (el que vence primero entre los que tienen existencias en la
+                        bodega), pero el usuario puede cambiarlo; si elige uno que vence después, el sistema se lo avisa.
+                    </p>
+                </div>
+
+                <div class="bloque">
+                    <h3>Semáforo de vencimiento</h3>
+                    <p class="ayuda-toggle">
+                        Colorea la celda del lote según los días que faltan para su vencimiento. Define desde cuántos días
+                        cambia de color y qué colores usa tu empresa.
+                    </p>
+
+                    <div class="fila-semaforo">
+                        <div class="item-semaforo">
+                            <input type="color" formControlName="colorVerde" aria-label="Color verde">
+                            <div class="texto-semaforo">
+                                <strong>Verde</strong>
+                                <span>Vence en más de {{ lotesForm.get('diasAmarillo')?.value }} días</span>
+                            </div>
+                        </div>
+
+                        <div class="item-semaforo">
+                            <input type="color" formControlName="colorAmarillo" aria-label="Color amarillo">
+                            <div class="texto-semaforo">
+                                <strong>Amarillo</strong>
+                                <span>
+                                    Vence en
+                                    <input class="input-dias" type="number" min="1" formControlName="diasAmarillo"> días o menos
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="item-semaforo">
+                            <input type="color" formControlName="colorRojo" aria-label="Color rojo">
+                            <div class="texto-semaforo">
+                                <strong>Rojo</strong>
+                                <span>
+                                    Vence en
+                                    <input class="input-dias" type="number" min="0" formControlName="diasRojo"> días o menos
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="item-semaforo">
+                            <input type="color" formControlName="colorVencido" aria-label="Color vencido">
+                            <div class="texto-semaforo">
+                                <strong>Vencido</strong>
+                                <span>La fecha ya pasó (no se puede vender)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (lotesForm.errors?.['diasIncoherentes'] || lotesForm.get('diasAmarillo')?.invalid || lotesForm.get('diasRojo')?.invalid) {
+                    <p class="ayuda-toggle ayuda-bloqueo">
+                        Los días de amarillo deben ser mayores que los de rojo (rojo desde 0, amarillo desde 1).
+                    </p>
+                    }
+
+                    <div class="vista-previa">
+                        <span class="chip-semaforo" [style.background]="lotesForm.get('colorVerde')?.value + '33'"
+                            [style.border-color]="lotesForm.get('colorVerde')?.value">Más de {{ lotesForm.get('diasAmarillo')?.value }} días</span>
+                        <span class="chip-semaforo" [style.background]="lotesForm.get('colorAmarillo')?.value + '33'"
+                            [style.border-color]="lotesForm.get('colorAmarillo')?.value">{{ (lotesForm.get('diasRojo')?.value ?? 0) + 1 }} a {{ lotesForm.get('diasAmarillo')?.value }} días</span>
+                        <span class="chip-semaforo" [style.background]="lotesForm.get('colorRojo')?.value + '33'"
+                            [style.border-color]="lotesForm.get('colorRojo')?.value">{{ lotesForm.get('diasRojo')?.value }} días o menos</span>
+                        <span class="chip-semaforo" [style.background]="lotesForm.get('colorVencido')?.value + '33'"
+                            [style.border-color]="lotesForm.get('colorVencido')?.value">VENCIDO</span>
+                    </div>
+                </div>
+
+            </div>
+            </mat-tab>
+            }
+            </mat-tab-group>
 
         </mat-card-content>
 

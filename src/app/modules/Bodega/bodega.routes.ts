@@ -73,6 +73,11 @@ export const BODEGA_ROUTES: Routes = [
         canActivate: [permisoGuard], data: { menuCodigo: 'INV_UNI', accion: 'EDITAR' }
     },
     { path: 'estados', loadComponent: () => import('./estados/estados.component').then(m => m.EstadosComponent), title: 'Estados' },
+    { path: 'inventariofisico', loadComponent: () => import('./inventariofisico/inventariofisico.component').then(m => m.InventariofisicoComponent), title: 'Inventario Físico' },
+    { path: 'inventariofisico/new', loadComponent: () => import('./inventariofisico/form-inventariofisico/form-inventariofisico.component').then(m => m.FormInventariofisicoComponent), title: 'Nuevo inventario físico' },
+    { path: 'inventariofisico/view/:id', loadComponent: () => import('./inventariofisico/form-inventariofisico/form-inventariofisico.component').then(m => m.FormInventariofisicoComponent), title: 'Inventario físico' },
+    { path: 'cargaresultado', loadComponent: () => import('./cargaresultado/cargaresultado.component').then(m => m.CargaresultadoComponent), title: 'Carga de resultado' },
+    { path: 'confstock', loadComponent: () => import('./confstock/confstock.component').then(m => m.ConfstockComponent), title: 'Configuración de Stock' },
     {
         path: 'estados/new', loadComponent: () => import('./estados/form-estado/form-estado.component').then(m => m.FormEstadoComponent), title: 'Nuevo estado',
         canActivate: [permisoGuard], data: { menuCodigo: 'INV_EST', accion: 'CREAR' }

@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { modules_depencias } from 'src/app/modules/dependencias/modules_depencias.module';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -18,7 +19,7 @@ import { MatTableDataSource } from '@angular/material/table';
 
 @Component({
   selector: 'app-form-banco',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
     RouterModule, MatCheckboxModule, ComboUsuarioComponent],
   templateUrl: './form-banco.component.html',
   styleUrl: './form-banco.component.scss'
@@ -65,6 +66,7 @@ export class FormBancoComponent {
 
   ngOnInit(): void {
     this.formulario = this.fb.group({
+      idCuenta: [null],
       id: [this.objeto.id],
       // La empresa no se selecciona: siempre es la de la sesion actual
       // (LoginService.getIdEmpresaActual()), asignada al enviar el formulario.
@@ -83,6 +85,7 @@ export class FormBancoComponent {
     // "readonly" real para el, asi que se deshabilita individualmente.
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
+      this.formulario.get('idCuenta')?.disable();
       this.formulario.get('activo')?.disable();
     }
 
@@ -149,6 +152,7 @@ export class FormBancoComponent {
         this.formulario.get('nomBanco')?.patchValue(data.nomBanco);
         this.formulario.get('nroCuenta')?.patchValue(data.nroCuenta);
         this.formulario.get('activo')?.patchValue(data.activo);
+        this.formulario.get('idCuenta')?.patchValue(data.idCuenta ?? null);
         this.cargarLogsExistentes(data.logs);
 
         this.usuarios.clear();

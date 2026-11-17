@@ -5,7 +5,7 @@
 .resumen-totales {
   margin-top: 12px;
   padding-top: 8px;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid var(--nk-divider);
 }
 
 .status-badge {
@@ -15,14 +15,14 @@
   font-weight: 500;
 
   &.active {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-    border: 1px solid #c8e6c9;
+    background-color: var(--nk-success-bg);
+    color: var(--nk-success-text);
+    border: 1px solid var(--nk-success-border);
   }
 
   &.inactive {
-    background-color: #ffebee;
-    color: #c62828;
-    border: 1px solid #ffcdd2;
+    background-color: var(--nk-danger-bg);
+    color: var(--nk-danger-text);
+    border: 1px solid var(--nk-danger-border);
   }
 }

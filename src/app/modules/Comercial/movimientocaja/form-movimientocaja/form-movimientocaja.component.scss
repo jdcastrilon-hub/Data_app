@@ -1,13 +1,13 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
 .bloque {
-  border: 1px solid #c5c5c5;
+  border: 1px solid var(--nk-border);
   padding: 16px 16px 8px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .titulo-con-boton {
@@ -24,7 +24,7 @@
 .etiqueta-tipo {
   display: block;
   font-size: 12px;
-  color: #666;
+  color: var(--nk-text-secondary);
   margin-bottom: 6px;
 }
 

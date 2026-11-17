@@ -8,6 +8,7 @@ export class MotivoDevolucionVenta {
     devuelveDinero!: boolean;
     codigoDian?: number;
     afectaStock!: boolean;
+    idCuenta?: number | null;
     activo!: string;
     fechaMod!: Date;
     logs!: Auditoria[];

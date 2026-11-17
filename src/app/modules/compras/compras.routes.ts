@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { permisoGuard } from '../../core/guards/permiso.guard';
+import { cambiosSinGuardarGuard } from '../../core/guards/cambios-sin-guardar.guard';
 
 export const COMPRAS_ROUTES: Routes = [
     { path: 'proveedores', loadComponent: () => import('./proveedores/proveedores.component').then(m => m.ProveedoresComponent), title: 'Proveedores' },
@@ -25,12 +26,12 @@ export const COMPRAS_ROUTES: Routes = [
     { path: 'compras', loadComponent: () => import('./compra-directa/compra-directa.component').then(m => m.CompraDirectaComponent), title: 'Compra Directa' },
     {
         path: 'compras/new', loadComponent: () => import('./compra-directa/form-compra-directa/form-compra-directa.component').then(m => m.FormCompraDirectaComponent), title: 'Nueva compra',
-        canActivate: [permisoGuard], data: { menuCodigo: 'COM_COMPRA', accion: 'CREAR' }
+        canActivate: [permisoGuard], canDeactivate: [cambiosSinGuardarGuard], data: { menuCodigo: 'COM_COMPRA', accion: 'CREAR' }
     },
     { path: 'compras/view/:id', loadComponent: () => import('./compra-directa/form-compra-directa/form-compra-directa.component').then(m => m.FormCompraDirectaComponent), title: 'Compra' },
     {
         path: 'compras/edit/:id', loadComponent: () => import('./compra-directa/form-compra-directa/form-compra-directa.component').then(m => m.FormCompraDirectaComponent), title: 'Editar compra',
-        canActivate: [permisoGuard], data: { menuCodigo: 'COM_COMPRA', accion: 'EDITAR' }
+        canActivate: [permisoGuard], canDeactivate: [cambiosSinGuardarGuard], data: { menuCodigo: 'COM_COMPRA', accion: 'EDITAR' }
     },
     { path: 'devolucioncompras', loadComponent: () => import('./devolucion-compras/devolucion-compras.component').then(m => m.DevolucionComprasComponent), title: 'Devolución a Proveedor' },
     {

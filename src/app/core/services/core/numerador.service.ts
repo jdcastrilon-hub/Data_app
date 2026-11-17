@@ -15,9 +15,8 @@ export class NumeradorService {
 
   //Previsualiza el siguiente consecutivo de md_numeradores SIN consumirlo.
   //Es tentativo: el numero real se asigna recien al grabar.
-  preview(idEmp: number, codigo: string): Observable<Numerador> {
+  preview(codigo: string): Observable<Numerador> {
     const params = new HttpParams()
-      .set('id_emp', idEmp)
       .set('codigo', codigo);
     return this.http.get<Numerador>(this.url + "preview", { params });
   }

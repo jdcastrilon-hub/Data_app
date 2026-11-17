@@ -18,9 +18,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       // Token inexistente/expirado/inválido: el backend siempre responde 401 en ese caso.
       // Cerramos la sesión local y mandamos al login en vez de mostrar el error genérico.
       if (err.status === 401) {
+        // Ruta en uso antes de salir: el login vuelve a ella tras ingresar. Si ya se
+        // esta en el login (varias peticiones fallan a la vez) no se vuelve a navegar.
+        const rutaActual = router.url;
         loginService.logout();
         permisosState.invalidar();
-        router.navigate(['/login']);
+        if (!rutaActual.startsWith('/login')) {
+          router.navigate(['/login'], { queryParams: { returnUrl: rutaActual, motivo: 'expirada' } });
+        }
         notificacion.showError('Tu sesión expiró, por favor inicia sesión nuevamente');
         return throwError(() => err);
       }

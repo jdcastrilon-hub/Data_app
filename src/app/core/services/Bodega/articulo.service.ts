@@ -96,11 +96,30 @@ export class ArticuloService {
     return this.http.get<registroarticuloCompra>(`${this.url}searchArticuloByCodigoBarra`, { params });
   }
 
+  // Corrige la fecha de vencimiento de un lote ya creado (fecVencimiento = 'yyyy-MM-dd').
+  actualizarVencimientoLote(idLote: number, fecVencimiento: string): Observable<{ idLote: number; fecVencimiento: string }> {
+    return this.http.put<{ idLote: number; fecVencimiento: string }>(
+      this.url + 'lotes/' + idLote + '/vencimiento', { fecVencimiento });
+  }
+
   lotesArticulo(idArticulo: number): Observable<LoteDisponible[]> {
     const params = new HttpParams()
       .set('id_articulo', idArticulo.toString());
 
     return this.http.get<LoteDisponible[]>(this.url + "lotes", { params });
+  }
+
+  // Lotes vendibles en la bodega/estado de la venta (solo con existencias, por vencimiento).
+  // idTrans: al editar una venta, sus propias unidades cuentan como disponibles.
+  lotesVenta(idArticulo: number, idBodega: number, idEstado: number, idTrans?: number | null): Observable<LoteDisponible[]> {
+    let params = new HttpParams()
+      .set('id_articulo', idArticulo.toString())
+      .set('id_bodega', idBodega.toString())
+      .set('id_estado', idEstado.toString());
+    if (idTrans) {
+      params = params.set('id_trans', idTrans.toString());
+    }
+    return this.http.get<LoteDisponible[]>(this.url + "lotes/venta", { params });
   }
 
   // Reserva un id real de lote (nextval) sin insertarlo en m_lotes; se materializa

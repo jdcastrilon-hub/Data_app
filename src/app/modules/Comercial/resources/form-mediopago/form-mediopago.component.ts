@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MedioPago } from 'src/app/core/models/Ventas/medioPago';
+import { calcularPagoMixto } from 'src/app/core/utils/pago-mixto';
 
 export interface LineaPago {
   idMediopago: number;
@@ -166,14 +167,17 @@ export class FormMediopagoComponent {
   // Diferencia contra el total real de la factura (0 = cuadra exacto).
   diferencia = computed(() => Math.round((this.totalFactura() - this.totalIngresado()) * 100) / 100);
 
-  // El backend valida esto igual antes de grabar - se muestra en pantalla para
-  // que el usuario no tenga que intentar guardar para enterarse.
-  sumaValida = computed(() => Math.abs(this.diferencia()) < 0.01);
+  // Resultado del pago: la suma puede ser MAYOR al total (el cliente entrega mas y
+  // se le devuelve el cambio), pero el vuelto solo puede salir del efectivo
+  // (ver core/utils/pago-mixto.ts). El backend valida las lineas netas igual.
+  resultado = computed(() => calcularPagoMixto(this.lineasPago(), this.totalFactura()));
 
-  // Solo tiene sentido "vuelto" si el usuario distribuyo mas de lo que cuesta
-  // la factura (ej. pago con efectivo redondeado y espera cambio).
-  devueltaGoblal = computed(() => {
-    const cambio = this.totalIngresado() - this.totalFactura();
-    return cambio > 0 ? cambio : 0;
-  });
+  // Cubre el total y el vuelto (si lo hay) sale del efectivo recibido.
+  sumaValida = computed(() => this.resultado().valido);
+
+  // Cuando el cliente entrega mas de lo que cuesta la factura: cambio a devolver.
+  devueltaGoblal = computed(() => this.resultado().vuelto);
+
+  // Hay exceso pero no alcanza el efectivo para devolverlo.
+  excesoSinEfectivo = computed(() => this.resultado().cubreTotal && !this.resultado().vueltoDeEfectivo);
 }

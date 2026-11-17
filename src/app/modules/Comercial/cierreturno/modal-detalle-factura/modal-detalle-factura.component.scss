@@ -15,7 +15,7 @@
   flex-wrap: wrap;
   gap: 16px;
   padding: 8px 0 16px 0;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--nk-divider);
   margin-bottom: 12px;
   font-size: 14px;
 }
@@ -36,7 +36,7 @@
 .medios-pago {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #e0e0e0;
+  border-top: 1px solid var(--nk-divider);
   font-size: 13px;
   display: flex;
   flex-wrap: wrap;

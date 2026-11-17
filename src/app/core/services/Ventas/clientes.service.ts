@@ -7,6 +7,8 @@ import { ClienteView } from '../../interfaces/Comercial/ClienteView';
 import { Clientes } from '../../models/Ventas/Clientes';
 import { PageResponse } from '../../models/core/PageResponse';
 
+export const CODIGO_CONSUMIDOR_FINAL = '222222222222';
+
 interface ApiResponse<T = void> {
   status: 'success' | 'error';
   message: string;
@@ -38,6 +40,16 @@ export class ClientesService {
     const params = new HttpParams()
       .set('query', String(query));
     return this.http.get<ClienteSearch[]>(this.url + "clientesearch", { params });
+  }
+
+  /**
+   * Cliente por defecto "Consumidor final" (DIAN: 222222222222) de la empresa activa. Lo crea
+   * sp_core_nuevaempresa en cada empresa. Emite null si no existe (empresa anterior a esa migracion).
+   */
+  consumidorFinal(): Observable<ClienteSearch | null> {
+    return this.ClienteSearch(CODIGO_CONSUMIDOR_FINAL).pipe(
+      map(lista => lista.find(c => c.codTit === CODIGO_CONSUMIDOR_FINAL) ?? null)
+    );
   }
 
   getClienteById(id: number): Observable<Clientes> {

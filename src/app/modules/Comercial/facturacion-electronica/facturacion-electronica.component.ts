@@ -8,6 +8,8 @@ import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-di
 import { ConfFacturacionElectronica } from 'src/app/core/models/Ventas/ConfFacturacionElectronica';
 import { ProveedorFE } from 'src/app/core/interfaces/Comercial/ProveedorFE';
 import { FacturacionElectronicaService } from 'src/app/core/services/Ventas/facturacion-electronica.service';
+import { ConfImpresionService } from 'src/app/core/services/Ventas/confimpresion.service';
+import { ConfImpresion } from 'src/app/core/interfaces/Comercial/ConfImpresion';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
@@ -39,6 +41,14 @@ export class FacturacionElectronicaComponent {
   puedeEditar = false;
   guardando = false;
 
+  // Seccion «Impresion» (tirilla): se guarda aparte porque no depende de las credenciales ni de que la
+  // facturacion electronica este activa.
+  tieneLogo = false;
+  list_anchos = [
+    { valor: 80, nombre: '80 mm (estándar)' },
+    { valor: 58, nombre: '58 mm (angosto)' },
+  ];
+
   list_ambientes = [
     { valor: 'SANDBOX', nombre: 'Pruebas (sandbox)' },
     { valor: 'PRODUCCION', nombre: 'Producción' },
@@ -47,6 +57,7 @@ export class FacturacionElectronicaComponent {
   constructor(
     private fb: FormBuilder,
     private service: FacturacionElectronicaService,
+    private impresionService: ConfImpresionService,
     private notificacion: NotificacionesService,
     private logAuditoria: AuditoriaService,
     private permisosState: PermisosStateService,
@@ -65,7 +76,14 @@ export class FacturacionElectronicaComponent {
         clientSecret: [''],
         usuario: [''],
         password: ['']
-      }, { validators: credencialesCompletas })
+      }, { validators: credencialesCompletas }),
+      impresion: this.fb.group({
+        usarLogo: [false],
+        anchoPapel: [80, Validators.required],
+        mostrarRegimen: [true],
+        mostrarCiiu: [false],
+        textoPie: ['', Validators.maxLength(300)]
+      })
     });
 
     this.permisosState.cargar().subscribe(() => {
@@ -81,6 +99,11 @@ export class FacturacionElectronicaComponent {
     });
 
     this.cargarConfiguracion();
+    this.cargarImpresion();
+  }
+
+  get impresionGroup(): FormGroup {
+    return this.formulario.get('impresion') as FormGroup;
   }
 
   get credencialesGroup(): FormGroup {
@@ -127,6 +150,46 @@ export class FacturacionElectronicaComponent {
       error: (err) => {
         console.error('Error cargando la configuración', err);
         this.notificacion.showError('No se pudo cargar la configuración de facturación electrónica.');
+      }
+    });
+  }
+
+  cargarImpresion(): void {
+    this.impresionService.getConfig().subscribe({
+      next: (data: ConfImpresion) => {
+        this.tieneLogo = !!data.tieneLogo;
+        this.impresionGroup.patchValue({
+          usarLogo: data.usarLogo,
+          anchoPapel: data.anchoPapel,
+          mostrarRegimen: data.mostrarRegimen,
+          mostrarCiiu: data.mostrarCiiu,
+          textoPie: data.textoPie
+        });
+        this.impresionGroup.markAsPristine();
+      },
+      error: (err) => {
+        console.error('Error cargando la configuración de impresión', err);
+        this.notificacion.showError('No se pudo cargar la configuración de impresión.');
+      }
+    });
+  }
+
+  // Se llama desde guardar(): la impresion se guarda con el mismo boton, despues de la configuracion del proveedor.
+  private guardarImpresion(alTerminar: () => void): void {
+    const valor = this.impresionGroup.getRawValue();
+    const payload: ConfImpresion = {
+      usarLogo: !!valor.usarLogo,
+      anchoPapel: Number(valor.anchoPapel) as 58 | 80,
+      mostrarRegimen: !!valor.mostrarRegimen,
+      mostrarCiiu: !!valor.mostrarCiiu,
+      textoPie: (valor.textoPie ?? '').trim()
+    };
+    this.impresionService.saveConfig(payload).subscribe({
+      next: () => alTerminar(),
+      // El interceptor ya muestra el mensaje del servidor.
+      error: (err) => {
+        this.guardando = false;
+        console.error('Error guardando la configuración de impresión', err);
       }
     });
   }
@@ -178,9 +241,12 @@ export class FacturacionElectronicaComponent {
     this.guardando = true;
     this.service.save(payload).subscribe({
       next: () => {
-        this.guardando = false;
-        this.notificacion.showSuccess('¡Configuración de facturación electrónica guardada con éxito!');
-        this.cargarConfiguracion();
+        this.guardarImpresion(() => {
+          this.guardando = false;
+          this.notificacion.showSuccess('¡Configuración guardada con éxito!');
+          this.cargarConfiguracion();
+          this.cargarImpresion();
+        });
       },
       // El interceptor ya muestra el mensaje del servidor.
       error: (err) => {

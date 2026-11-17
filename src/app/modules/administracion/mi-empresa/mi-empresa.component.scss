@@ -1,18 +1,18 @@
 .bloque {
-  border: 1px solid #c5c5c5;
+  border: 1px solid var(--nk-border);
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .bloque_interno {
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
   border-radius: 8px;
   padding: 0px 16px 16px 16px;
   margin-bottom: 8px;
 }
 
 .cargando {
-  color: rgba(0, 0, 0, 0.5);
+  color: var(--nk-text-hint);
   font-style: italic;
   padding: 16px 0;
 }

@@ -5,10 +5,10 @@
 .resumen-totales {
   margin-top: 12px;
   padding-top: 8px;
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid var(--nk-divider);
 }
 
 .vencida {
-  color: #c62828;
+  color: var(--nk-danger-text);
   font-weight: 500;
 }

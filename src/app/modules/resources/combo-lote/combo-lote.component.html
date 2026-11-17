@@ -1,22 +1,45 @@
 <div class="combo-lote-wrapper">
     <input #inputInterno matInput type="text" placeholder="Código de lote" [formControl]="searchControl"
         [matAutocomplete]="autoLote" class="input-tabla" (blur)="onBlurInput()">
-    @if (searchControl.disabled) {
+    @if (searchControl.disabled && !soloLectura) {
     <button type="button" class="btn-limpiar" (click)="limpiarSeleccion($event)" title="Cambiar lote">×</button>
     }
 </div>
+@if (semaforoActual) {
+<small class="etiqueta-vencimiento" [style.color]="semaforoActual.color">
+    {{ semaforoActual.etiqueta }}
+</small>
+}
 
 <mat-autocomplete #autoLote="matAutocomplete" [displayWith]="mascaraSalida" (optionSelected)="onSelected($event)"
-    panelWidth="280px">
+    panelWidth="300px">
 
     @for (item of opcionesFiltradas; track item.idLote) {
+    @if (modoVenta) {
+    <mat-option [value]="item" [disabled]="esVencido(item) || disponible(item) <= 0">
+        <span class="punto-semaforo" [style.background]="semaforoDe(item)?.color"></span>
+        {{ item.codigoLote }}
+        <small>
+            ({{ disponible(item) }} disp. ·
+            <span [style.color]="semaforoDe(item)?.color">{{ semaforoDe(item)?.etiqueta }}</span>)
+        </small>
+    </mat-option>
+    } @else {
     <mat-option [value]="item">
         {{ item.codigoLote }} <small>({{ item.cantidad }} disp.)</small>
     </mat-option>
     }
+    }
+
+    @if (modoVenta && opcionesFiltradas.length === 0) {
+    <mat-option disabled>Sin lotes con existencias en esta bodega</mat-option>
+    }
 
     @if (permitirCrear && opcionesFiltradas.length === 0) {
-    <mat-option (click)="abrirCrearLote()">
+    <!-- mousedown.preventDefault: el input NO pierde el foco al presionar esta opcion. Sin esto
+         el blur (onBlurInput) borra el texto y restaura la lista completa ENTRE el mousedown y
+         el mouseup de un clic real (~100 ms): la opcion desaparece del DOM y el click nunca llega. -->
+    <mat-option (mousedown)="$event.preventDefault()" (click)="abrirCrearLote()">
         @if (textoActual) { + Crear lote "{{ textoActual }}" } @else { + Crear nuevo lote }
     </mat-option>
     }

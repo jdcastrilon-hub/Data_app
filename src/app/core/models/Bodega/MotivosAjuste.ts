@@ -7,7 +7,7 @@ export class MotivosAjuste {
     nomMotivo!: string;
     signo!: number;
     activo!: boolean;
-    ctaInventario!: string;
+    idCuenta?: number | null;
     fechaMod!: Date;
     logs!: Auditoria[];
 

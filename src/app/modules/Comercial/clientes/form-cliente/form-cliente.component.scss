@@ -1,7 +1,7 @@
 :host {
   // 1. Fondo gris fuera de la tarjeta
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
 
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
@@ -9,14 +9,14 @@
 }
 
 .bloque {
-  border: 1px solid #c5c5c5; // gris claro
+  border: 1px solid var(--nk-border); // gris claro
   //border-radius: 8px; // opcional: bordes redondeados
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .bloque_interno {
-  border: 1px solid #ccc; // gris claro
+  border: 1px solid var(--nk-border); // gris claro
   border-radius: 8px; // opcional: bordes redondeados
   padding: 0px 16px 0px 16px;
 }
@@ -47,7 +47,7 @@
 
 .nota-persona-existente {
   font-size: 12px;
-  color: rgba(0, 0, 0, .6);
+  color: var(--nk-text-soft);
   font-style: italic;
   margin: -8px 0 12px 0;
 }

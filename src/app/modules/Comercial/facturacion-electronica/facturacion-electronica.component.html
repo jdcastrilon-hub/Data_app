@@ -8,7 +8,7 @@
                 </button>
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-card-content class="mat-content">
 
@@ -122,6 +122,61 @@
                             <input matInput type="number" formControlName="timeoutPosSeg" min="1" max="60">
                             <mat-hint>Si el proveedor no responde en este tiempo, el ticket sale provisional</mat-hint>
                             <mat-error>Entre 1 y 60</mat-error>
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bloque" formGroupName="impresion">
+                <h3>Impresión (tirilla del POS)</h3>
+                <div class="ayuda-toggle" style="margin-bottom: 8px;">
+                    Define cómo sale impresa la factura. Aplica con o sin facturación electrónica activa.
+                </div>
+
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Imprimir el logo de la empresa</span>
+                        <span class="ayuda-toggle">
+                            El logo gasta más tinta: apágalo si prefieres ahorrar.
+                            @if (!tieneLogo) {
+                            <b>Aún no has cargado el logo: súbelo en Administración › Mi empresa.</b>
+                            }
+                        </span>
+                    </div>
+                    <mat-slide-toggle formControlName="usarLogo" color="primary"></mat-slide-toggle>
+                </div>
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Mostrar el régimen fiscal</span>
+                        <span class="ayuda-toggle">El valor se define en Administración › Mi empresa.</span>
+                    </div>
+                    <mat-slide-toggle formControlName="mostrarRegimen" color="primary"></mat-slide-toggle>
+                </div>
+                <div class="fila-toggle">
+                    <div class="texto-toggle">
+                        <span class="nombre-toggle">Mostrar la actividad económica (CIIU)</span>
+                        <span class="ayuda-toggle">El valor se define en Administración › Mi empresa.</span>
+                    </div>
+                    <mat-slide-toggle formControlName="mostrarCiiu" color="primary"></mat-slide-toggle>
+                </div>
+
+                <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                    <div fxFlex="30" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Ancho del papel del POS</mat-label>
+                            <mat-select formControlName="anchoPapel" required>
+                                @for (a of list_anchos; track a.valor) {
+                                <mat-option [value]="a.valor">{{a.nombre}}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                    <div fxFlex="70" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Texto de pie de página</mat-label>
+                            <textarea matInput formControlName="textoPie" rows="3" maxlength="300"
+                                placeholder="Política de cambios, garantía, agradecimiento..."></textarea>
+                            <mat-hint>Cada línea sale en un renglón de la tirilla · máximo 300 caracteres</mat-hint>
                         </mat-form-field>
                     </div>
                 </div>

@@ -1,6 +1,6 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
@@ -15,5 +15,5 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background-color: #f5f5f5;
+    background-color: var(--nk-bg-subtle);
 }

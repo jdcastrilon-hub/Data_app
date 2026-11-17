@@ -12,16 +12,16 @@
 }
 
 .icono-tipo {
-  color: #757575;
+  color: var(--nk-text-secondary);
   vertical-align: middle;
 }
 
 .importe-ingreso {
-  color: #2e7d32;
+  color: var(--nk-success-text);
   font-weight: 500;
 }
 
 .importe-egreso {
-  color: #c62828;
+  color: var(--nk-danger-text);
   font-weight: 500;
 }

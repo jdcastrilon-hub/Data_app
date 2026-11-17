@@ -15,9 +15,8 @@ export class Articulo {
     stockMax!: number;
     idRef!: number;
     idunidad!: number;
-    grupoContable!: string;
+    idGrupoContable?: number | null;
     idTipoService!: number;
-    cuentaInventario!: string;
     idImpuesto!: number;
     fechaMod!: Date;
     logs!: Auditoria[];

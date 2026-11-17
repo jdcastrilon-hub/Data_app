@@ -1,6 +1,6 @@
 .contenedor-detalle-concepto {
-  background-color: #fcfcfc;
-  border: 1px solid #c5c5c5;
+  background-color: var(--nk-panel-bg);
+  border: 1px solid var(--nk-border);
   margin-top: 8px;
   max-height: 800px;
   overflow: auto;
@@ -26,7 +26,7 @@
 
 .mensaje-vacio {
   padding: 16px;
-  color: #777;
+  color: var(--nk-text-secondary);
   font-style: italic;
   margin: 0;
 }
@@ -42,7 +42,7 @@
 .nota-pago-parcial {
   display: block;
   font-size: 11px;
-  color: #777;
+  color: var(--nk-text-secondary);
 }
 
 table {

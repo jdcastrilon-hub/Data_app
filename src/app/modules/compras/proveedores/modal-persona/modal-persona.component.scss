@@ -1,7 +1,7 @@
 :host {
   // 1. Fondo gris fuera de la tarjeta
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
 
   // 2. Padding de 8px en todos los ángulos
   padding: 8px;
@@ -9,7 +9,7 @@
 }
 
 .bloque {
-  border: 1px solid #ccc; // gris claro
+  border: 1px solid var(--nk-border); // gris claro
   border-radius: 8px; // opcional: bordes redondeados
   padding: 16px 16px 0px 16px;
 }

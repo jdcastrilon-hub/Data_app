@@ -26,15 +26,14 @@ export class RolService {
   // Combo liviano (sin superadmin) para el picker de rol dentro del
   // formulario de Usuario.
   listCombo(): Observable<RolCombo[]> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.get<RolCombo[]>(this.url + "listCombo", { params });
   }
 
   listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<RolView>> {
     let params = new HttpParams()
       .set('page', page.toString())
-      .set('size', size.toString())
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('size', size.toString());
 
     if (texto) {
       params = params.set('texto', texto);
@@ -45,8 +44,7 @@ export class RolService {
 
   getRolById(id: number): Observable<Rol> {
     const params = new HttpParams()
-      .set('id_rol', id)
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()));
+      .set('id_rol', id);
     return this.http.get<Rol>(this.url + "search", { params });
   }
 
@@ -62,7 +60,7 @@ export class RolService {
   }
 
   edit(id: number, objecto: any): Observable<any> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.put<ApiResponse>(this.url + "edit/" + id, objecto, { params }).pipe(
       map((response: ApiResponse) => {
         if (response.status !== 'success') {
@@ -74,7 +72,7 @@ export class RolService {
   }
 
   delete(id: number): Observable<void> {
-    const params = new HttpParams().set('id_emp', String(this.loginService.getIdEmpresaActual()));
+    const params = new HttpParams();
     return this.http.delete<void>(this.url + "delete/" + id, { params });
   }
 }

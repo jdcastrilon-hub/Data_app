@@ -11,8 +11,11 @@ export class Impuesto {
     excluido?: boolean;
     porcentaje!: number;
     impMinimo!: number;
-    cuentaVenta!: string;
-    cuentaCompra!: string;
+    idCuentaVenta?: number | null;
+    idCuentaCompra?: number | null;
+    idCuentaDevVenta?: number | null;
+    idCuentaDevCompra?: number | null;
+    conceptoRetencion?: string | null;
     fechaMod!: Date;
     logs!: Auditoria[];
 }

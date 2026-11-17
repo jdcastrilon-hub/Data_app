@@ -27,7 +27,6 @@ export class DocumentosVentaService {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
 
     if (texto) {
       params = params.set('texto', texto);
@@ -41,7 +40,6 @@ export class DocumentosVentaService {
   // de la sesion) - distinto del combo fijo a clase='Factura' de venta-directa/POS.
   listCombo(idSucursal: number, clase: string): Observable<Documentos_Combo[]> {
     const params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()))
       .set('id_sucursal_emp', idSucursal)
       .set('clase', clase);
     return this.http.get<Documentos_Combo[]>(this.url + "listCombo", { params });
@@ -50,7 +48,6 @@ export class DocumentosVentaService {
   //Obtener documento de venta por su llave compuesta (idEmp viene de la sesion)
   getDocumentoById(idSucursal: number, documento: string): Observable<DocumentoVenta> {
     const params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()))
       .set('id_sucursal_emp', idSucursal)
       .set('documento', documento);
     return this.http.get<DocumentoVenta>(this.url + "search", { params });
@@ -72,7 +69,6 @@ export class DocumentosVentaService {
   //fila (llave compuesta antes de la edicion); objecto trae los valores nuevos.
   edit(idSucursalOriginal: number, documentoOriginal: string, objecto: any): Observable<any> {
     const params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()))
       .set('id_sucursal_emp', idSucursalOriginal)
       .set('documento', documentoOriginal);
     return this.http.put<ApiResponse>(this.url + "edit", objecto, { params }).pipe(
@@ -87,7 +83,6 @@ export class DocumentosVentaService {
 
   delete(idSucursal: number, documento: string): Observable<void> {
     const params = new HttpParams()
-      .set('id_emp', String(this.loginService.getIdEmpresaActual()))
       .set('id_sucursal_emp', idSucursal)
       .set('documento', documento);
     return this.http.delete<void>(this.url + "delete", { params });

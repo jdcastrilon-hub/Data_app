@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, ViewChild } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,6 +11,7 @@ import { combineLatest, of, startWith } from 'rxjs';
 import { BodegaCombo } from 'src/app/core/interfaces/Bodega/BodegaCombo';
 import { EstadoCombo } from 'src/app/core/interfaces/Bodega/EstadoCombo';
 import { ClienteSearch } from 'src/app/core/interfaces/Comercial/ClienteSearch';
+import { ClientesService } from 'src/app/core/services/Ventas/clientes.service';
 import { Documentos_Combo } from 'src/app/core/interfaces/Comercial/Documentos_Combo';
 import { VentaDisponible } from 'src/app/core/interfaces/Comercial/VentaDisponible';
 import { SucursalCombo } from 'src/app/core/interfaces/Core/SucursalCombo';
@@ -18,6 +19,7 @@ import { TasasCombo } from 'src/app/core/interfaces/Impuestos/TasasCombo';
 import { ArticuloSearch } from 'src/app/core/models/Bodega/ArticuloSearch';
 import { Ventas } from 'src/app/core/models/Ventas/Ventas';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
+import { CambiosSinGuardarService } from 'src/app/core/services/core/cambios-sin-guardar.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { ServiciosiniService } from 'src/app/core/services/core/serviciosini.service';
 import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
@@ -25,7 +27,10 @@ import { LoginService } from 'src/app/core/services/core/login.service';
 import { SucursalServiceService } from 'src/app/core/services/General/sucursal-service.service';
 import { TasaImpuestoService } from 'src/app/core/services/impuestos/tasa-impuesto.service';
 import { ConfcomercialService } from 'src/app/core/services/Ventas/confcomercial.service';
-import { calcularLineaConIva } from 'src/app/core/utils/calculo-linea-venta';
+import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
+import { calcularLineaConIva, precioConIvaDesdeNeto } from 'src/app/core/utils/calculo-linea-venta';
+import { calcularPagoMixto, esMedioEfectivo } from 'src/app/core/utils/pago-mixto';
+import { CONF_LOTES_POR_DEFECTO, ConfLotes, SemaforoLote, fondoSemaforo } from 'src/app/core/utils/semaforo-lote';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
 import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.service';
 import { CajasService } from 'src/app/core/services/Ventas/cajas.service';
@@ -56,7 +61,7 @@ const PAGO_MIXTO_SENTINEL: MedioPago = { id: -1, tipo: 'Pago Mixto' };
   templateUrl: './form-venta-directa.component.html',
   styleUrl: './form-venta-directa.component.scss'
 })
-export class FormVentaDirectaComponent {
+export class FormVentaDirectaComponent implements OnDestroy {
 
 
   //Variables Generales
@@ -70,18 +75,19 @@ export class FormVentaDirectaComponent {
   // flag es lo que hace visible el aviso explicando por que. No aplica a ventas
   // hechas por caja manual (sin turno), esas se pueden editar siempre.
   turnoCerrado: boolean = false;
+  // Motivo por el que una venta abierta para editar pasa a solo lectura (factura electronica ya aceptada o por confirmar).
+  motivoSoloLectura: string | null = null;
   // Se pone en true la primera vez que se intenta guardar; recien ahi se pintan
   // en rojo los campos obligatorios sin llenar (combo-cliente, ver mostrarError).
   intentoGuardar: boolean = false;
   guardando: boolean = false; // hay un guardado en curso (evita el doble clic)
 
-  // Indice de pestana activa (0=Datos Generales, 1=Medio de Pago y Totales) -
-  // controlado por codigo para poder saltar a la pestana de pago cuando el
-  // guardado falla por no haber distribuido el pago mixto (ver enviarFormulario).
-  selectedTabIndex: number = 0;
 
   @ViewChild('formDirective') formDirective!: NgForm;
   @ViewChild('impIgresoInput') impIgresoInputRef!: ElementRef<HTMLInputElement>;
+  // Inputs de "Cantidad" de la grilla (uno por fila, mismo orden que detalles) - mismo
+  // patron que compra-directa y POS.
+  @ViewChildren('inputCantidad') inputsCantidad!: QueryList<ElementRef<HTMLInputElement>>;
   // Solo existe mientras "Pago Mixto" esta seleccionado (el @if del template lo
   // monta/desmonta) - opcional porque puede no estar presente al momento del reset.
   @ViewChild(FormMediopagoComponent) formMediopagoRef?: FormMediopagoComponent;
@@ -141,6 +147,19 @@ export class FormVentaDirectaComponent {
   // Solo se llena en modo edicion/vista, para precargar la grilla con lo ya guardado.
   lineasPagoIniciales: LineaPago[] = [];
 
+  // La columna "Lote" solo se muestra si al menos un articulo de la empresa activa maneja lote
+  // (GET /bodega/articulos/manejaLotes, filtrado por la empresa del token), igual que Compra Directa.
+  empresaManejaLotes: boolean = false;
+
+  // Lotes (m_conflotes): modo de seleccion (manual/sugerido) y semaforo de vencimiento de la empresa.
+  confLotes: ConfLotes = CONF_LOTES_POR_DEFECTO;
+  fondoSemaforo = fondoSemaforo;
+
+  // Calculo del pago mixto contra el total actual: vuelto, validez y lineas netas.
+  get resultadoPagoMixto() {
+    return calcularPagoMixto(this.lineasPagoMixto, this.totalFinal);
+  }
+
   get esPagoMixto(): boolean {
     return this.SelecmediosControl.value?.tipo === 'Pago Mixto';
   }
@@ -187,15 +206,15 @@ export class FormVentaDirectaComponent {
 
   reimprimirFactura(): void {
     const venta = this.objeto;
-    const factura = () => this.reporteService.construirFacturaJson(venta, venta.cliente);
+    const idTrans = venta.idTrans!;
     const consecutivo = `${venta.serie || ''}-${venta.nroDocum || ''}`;
     this.dialog.open(ModalConfirmacionReporteComponent, {
       data: {
         titulo: `Factura ${consecutivo}`,
         subtitulo: `Total: ${Number(venta.impTotal ?? 0).toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}`,
         acciones: [
-          { label: 'Imprimir Tirilla', generarUrl: () => this.reporteService.generarUrlFactura(factura(), 'TIRILLA') },
-          { label: 'Imprimir Carta', generarUrl: () => this.reporteService.generarUrlFactura(factura(), 'CARTA') }
+          { label: 'Imprimir Tirilla', generarUrl: () => this.reporteService.generarUrlFactura(idTrans, 'TIRILLA', { copia: true }) },
+          { label: 'Imprimir Carta', generarUrl: () => this.reporteService.generarUrlFactura(idTrans, 'CARTA', { copia: true }) }
         ]
       } as ModalConfirmacionReporteData
     });
@@ -224,10 +243,12 @@ export class FormVentaDirectaComponent {
     private VentasService: VentaServiceService,
     private serviceIni: ServiciosiniService,
     private confService: ConfcomercialService,
+    private articuloService: ArticuloService,
     private resolucionesService: ResolucionesService,
     private loginService: LoginService,
     private turnoService: AbrirturnoService,
     private cajasService: CajasService,
+    private clientesService: ClientesService,
     private sucursalService: SucursalServiceService,
     private tasaService: TasaImpuestoService,
     private listaprecioService: ListaprecioService,
@@ -243,6 +264,53 @@ export class FormVentaDirectaComponent {
   // desde el precio CON IVA (ver core/utils/calculo-linea-venta.ts).
   precioIncluyeIva = false;
 
+  // Precio que ve el usuario en la columna "Precio": con IVA si la lista lo incluye.
+  precioMostrado(fila: AbstractControl): number {
+    const precio = Number(fila.get('precio')?.value) || 0;
+    return this.precioIncluyeIva
+      ? precioConIvaDesdeNeto(precio, Number(fila.get('porc_tasa1')?.value) || 0)
+      : precio;
+  }
+
+  // Descuento maximo (%) que puede dar el usuario segun su rol; null = sin tope (superadmin
+  // o aun sin cargar). Sin flujo de aprobacion: pasarse del maximo bloquea.
+  maxDescuento: number | null = null;
+
+  validarDescuentoMaximo = (control: AbstractControl): ValidationErrors | null => {
+    if (this.maxDescuento === null) {
+      return null;
+    }
+    const valor = Number(control.value) || 0;
+    return valor > this.maxDescuento ? { descuentoMaximo: { max: this.maxDescuento, actual: valor } } : null;
+  };
+
+  // Marca el campo como "tocado" apenas el valor supera el maximo, para que la alerta
+  // salga mientras se digita y no recien al salir del campo.
+  private alertarDescuento(control: AbstractControl | null): void {
+    control?.valueChanges.subscribe(() => {
+      if (control.hasError('descuentoMaximo')) {
+        control.markAsTouched();
+      }
+    });
+  }
+
+  // Pone el foco en "Cantidad" de la fila y deja el valor seleccionado, para escribir la
+  // cantidad sin borrar el 1 (el setTimeout espera a que la tabla pinte la fila).
+  enfocarCantidad(index: number): void {
+    setTimeout(() => {
+      const input = this.inputsCantidad.toArray()[index];
+      if (input) {
+        input.nativeElement.focus();
+        input.nativeElement.select();
+      }
+    }, 150);
+  }
+
+  // Al entrar a un campo numerico de la grilla (Cantidad) se selecciona todo el texto.
+  seleccionarTexto(event: FocusEvent): void {
+    (event.target as HTMLInputElement).select();
+  }
+
   ngOnInit() {
     this.confService.getConfComercial().subscribe({
       next: (conf) => {
@@ -250,6 +318,32 @@ export class FormVentaDirectaComponent {
         this.reimpresionPermitida = !!conf.reimpresionFacturaPermitida;
       },
       error: (err) => console.error('Error cargando la configuracion comercial', err)
+    });
+
+    // Maximo % de descuento del rol del usuario: se valida al digitar (el backend lo vuelve a
+    // validar al guardar). Hasta que llegue, no se valida (null = sin tope).
+    this.articuloService.existeArticuloConLote().subscribe({
+      next: (valor) => {
+        this.empresaManejaLotes = valor;
+        // Las columnas ya se calcularon con el valor por defecto (false): se recalculan.
+        this.ValidarColumnas(this.SelecdctoControl.value as string | null);
+      },
+      error: (err) => console.error('Error validando si la empresa maneja lotes', err)
+    });
+
+    this.confService.getConfLotes().subscribe({
+      next: (c) => this.confLotes = c,
+      error: (err) => console.error('Error cargando la configuracion de lotes', err)
+    });
+
+    this.confService.getMiDescuento().subscribe({
+      next: (d) => {
+        this.maxDescuento = d.ilimitado ? null : Number(d.maxDescuento ?? 0);
+        // Sin emitir eventos: solo se recalcula el estado de validez, sin disparar recalculos.
+        this.formulario.get('porcDescuento')?.updateValueAndValidity({ emitEvent: false });
+        this.detalles.controls.forEach(f => f.get('porc_dcto')?.updateValueAndValidity({ emitEvent: false }));
+      },
+      error: (err) => console.error('Error cargando el descuento maximo del usuario', err)
     });
     console.log(this.objeto);
 
@@ -273,7 +367,7 @@ export class FormVentaDirectaComponent {
       impNeto: this.objeto.impNeto,
       impDescuento: this.objeto.impDescuento,
       impTotal: this.objeto.impTotal,
-      observaciones: [this.objeto.observaciones, Validators.required],
+      observaciones: [this.objeto.observaciones],
 
       documento: this.objeto.documento,
       serie: this.objeto.serie,
@@ -290,7 +384,7 @@ export class FormVentaDirectaComponent {
       // mismo criterio que idCliente (required no rechaza 0, min(1) si).
       idLista: [this.objeto.idLista ?? 0, [Validators.required, Validators.min(1)]],
       tipoDcto: this.objeto.tipoDcto,
-      porcDescuento: [{ value: this.objeto?.porcDescuento ?? 0, disabled: true }],
+      porcDescuento: [{ value: this.objeto?.porcDescuento ?? 0, disabled: true }, [this.validarDescuentoMaximo]],
       fecVenc: [new Date(), Validators.required],
       vista: this.objeto.vista,
       fechaMod: this.objeto.fechaMod,
@@ -316,6 +410,9 @@ export class FormVentaDirectaComponent {
     // implementan ControlValueAccessor.setDisabledState, asi que formulario.disable() se
     // propaga correctamente con un solo llamado.
     this.isReadOnly = this.enModal || this.route.snapshot.url.some(segment => segment.path === 'view');
+
+    // Solo se avisa en nuevo/edicion: en "ver" (o modal) no hay nada que perder.
+    this.retirarAvisoCambios = this.cambiosSinGuardar.registrar(() => this.tieneCambiosSinGuardar());
 
     //Subcribir los cambios al seleccionar la lista de precios
     this.SelectListaControl.valueChanges.subscribe(objLista => {
@@ -402,6 +499,13 @@ export class FormVentaDirectaComponent {
               tipo: d.mediopago?.tipo ?? '',
               valor: Number(d.importe)
             }));
+            // Lo guardado son lineas netas (sin vuelto): se le devuelve el vuelto al efectivo
+            // para que la grilla muestre lo que el cliente realmente entrego.
+            const vueltoGuardado = Number(this.objeto.impVuelto) || 0;
+            const idxEfectivo = this.lineasPagoIniciales.findIndex(l => esMedioEfectivo(l.tipo));
+            if (vueltoGuardado > 0 && idxEfectivo >= 0) {
+              this.lineasPagoIniciales[idxEfectivo].valor += vueltoGuardado;
+            }
           }
         }
 
@@ -461,6 +565,8 @@ export class FormVentaDirectaComponent {
       }
     });
 
+    this.alertarDescuento(this.formulario.get('porcDescuento'));
+
     //Subcribimos los cambios al campo "porcDescuento"
     this.formulario.get('porcDescuento')?.valueChanges.subscribe(() => {
       if (this.SelecdctoControl.value === 'General' || this.SelecdctoControl.value === 'No Aplica') {
@@ -488,6 +594,7 @@ export class FormVentaDirectaComponent {
         this.isEditMode = false;
         this.objeto = new Ventas();
         this.solicitarCodigo();
+        this.cargarClientePorDefecto();
 
         this.cargarSucursales();
         this.agregarLineaVacia();
@@ -504,6 +611,12 @@ export class FormVentaDirectaComponent {
     this.VentasService.getVentaById(id).subscribe({
       next: (data: Ventas) => {
         this.objeto = data;
+        // Factura electronica ya aceptada (o por confirmar con la DIAN): la venta se abre solo para verla,
+        // aunque la ruta sea /edit/:id. Lo que fallo y nunca se acepto si se puede corregir editando.
+        if (this.isEditMode && data.facturaElectronica && !data.facturaElectronica.editable) {
+          this.isReadOnly = true;
+          this.motivoSoloLectura = data.facturaElectronica.motivoNoEditable ?? null;
+        }
         this.titulo_form = this.tituloConFactura(this.isReadOnly ? 'DETALLE VENTA DIRECTA' : 'ACTUALIZACION VENTA DIRECTA');
 
         //1. Cargar auditoria del formulario
@@ -645,6 +758,7 @@ export class FormVentaDirectaComponent {
             porc_dcto: det.porcDcto,
             imp_dcto: det.importeDcto,
             idLote: det.idLote,
+            manejaLote: Number(det.idLote) > 0,
             neto: det.neto,
             importeTotal: det.importeTotal,
             valorImpuesto1: det.valorImpuesto1
@@ -658,6 +772,9 @@ export class FormVentaDirectaComponent {
           this.agregarLineaVacia();
         }
         this.ValidarColumnas(this.SelecdctoControl.value as string | null);
+
+        // La venta recien cargada es el punto de partida del aviso de cambios sin guardar.
+        this.marcarSinCambios();
 
         if (this.isReadOnly) {
           this.bloquearFormularioSoloLectura();
@@ -731,7 +848,10 @@ Receptores
             // precio/porc_tasa1 SI disparan el recalculo reactivo de
             // neto/valorImpuesto1/importeTotal (ver combineLatest en agregarLineaVacia).
             fila.patchValue({
-              stock: info.stock,
+              // Con lote elegido el stock de la fila es el del lote, no el del articulo.
+              stock: (fila.get('manejaLote')?.value && Number(fila.get('idLote')?.value) > 0 && fila.get('loteCantidad')?.value !== null)
+                ? fila.get('loteCantidad')?.value
+                : info.stock,
               precio: info.precio,
               idTasaimp1: info.idimpuesto,
               porc_tasa1: info.porcentaje
@@ -863,6 +983,18 @@ Receptores
     });
   }
 
+  // Venta nueva: arranca con "Consumidor final"; el usuario puede cambiarlo (limpiar y buscar otro).
+  private cargarClientePorDefecto(): void {
+    this.clientesService.consumidorFinal().subscribe({
+      next: (cliente) => {
+        if (cliente && !(this.formulario.get('idCliente')?.value > 0)) {
+          this.onClienteChange(cliente);
+        }
+      },
+      error: (err) => console.error('Error cargando el cliente por defecto', err)
+    });
+  }
+
   onClienteChange(cliente: ClienteSearch) {
     console.log('onProveedorChange:', cliente);
     if (cliente != null) {
@@ -942,18 +1074,19 @@ Receptores
   }
 
   ValidarColumnas(tipoDcto: string | null) {
-    // "Lote" ya no se oculta de forma fija: se mantiene siempre en la tabla y
-    // cada fila decide si muestra el combo-lote o un "-" segun si el articulo
-    // de ESA fila maneja lote (ver celda "Lote" en el html, mismo patron que
-    // ajuste-stock/ValidarColumnas).
+    // La columna "Lote" aparece solo si la empresa tiene articulos con lote (o la venta que se
+    // esta viendo ya trae alguna linea con lote). Cada fila decide si muestra el combo o un "-".
+    const mostrarLote = this.empresaManejaLotes
+      || !!this.formulario?.get('detalles') && this.detalles.controls.some(f => !!f.get('manejaLote')?.value);
+    const base = mostrarLote ? this.todasLasColumnas : this.todasLasColumnas.filter(columna => columna !== 'Lote');
     if (tipoDcto === 'General' || tipoDcto === 'Detalle') {
-      this.displayedColumns = this.todasLasColumnas;
+      this.displayedColumns = base;
 
       // Si es 'Detalle' permitimos editar, si es 'General' quedan bloqueadas
       this.columnasEditables = (tipoDcto === 'Detalle');
     } else {
       // 'No Aplica' o null: Ocultamos solo la columna de descuento.
-      this.displayedColumns = this.todasLasColumnas.filter(columna => columna !== 'porc_dcto');
+      this.displayedColumns = base.filter(columna => columna !== 'porc_dcto');
       this.columnasEditables = false;
     }
   }
@@ -1012,6 +1145,7 @@ Receptores
     const cantidadCtrl = nuevoDetalle.get('cantidad');
     const dctoCtrl = nuevoDetalle.get('porc_dcto');
     const porc_IVA = nuevoDetalle.get('porc_tasa1');
+    this.alertarDescuento(dctoCtrl);
 
     //subcripcion para columna neto.
     if (cantidadCtrl && dctoCtrl && porc_IVA && precioCtrl) {
@@ -1093,8 +1227,40 @@ Receptores
   // manejo de "esNuevo"/nuevosLotes aca.
   onLoteChange(lote: LoteDisponible, index: number): void {
     const fila = this.detalles.at(index);
-    fila.patchValue({ idLote: lote.idLote });
+    if (!lote.idLote) {
+      // Se quito el lote: vuelve a exigirse la seleccion (validador loteRequerido).
+      fila.patchValue({ idLote: 0, loteCantidad: null });
+    } else {
+      // El stock de la fila pasa a ser el del LOTE elegido (no el total del articulo en la bodega),
+      // descontando lo que ya piden otras filas de la misma venta con ese mismo lote.
+      const disponible = Math.max((Number(lote.cantidad) || 0) - this.reservadoEnOtrasFilas(lote.idLote, index), 0);
+      fila.patchValue({ idLote: lote.idLote, loteCantidad: disponible, stock: disponible });
+    }
     fila.get('idLote')?.updateValueAndValidity();
+    fila.get('cantidad')?.updateValueAndValidity();
+  }
+
+  // Unidades de un lote que piden las OTRAS filas de la venta: el combo no sugiere ni muestra
+  // como disponible lo que otra fila ya tomo.
+  reservadoEnOtrasFilas = (idLote: number, indiceFila: number): number => {
+    return this.detalles.controls.reduce((acc, fila, i) => {
+      return i !== indiceFila && Number(fila.get('idLote')?.value) === idLote
+        ? acc + (Number(fila.get('cantidad')?.value) || 0)
+        : acc;
+    }, 0);
+  };
+
+  // Semaforo de vencimiento del lote elegido en la fila: la celda "Lote" se pinta con ese color.
+  onSemaforoLote(semaforo: SemaforoLote | null, index: number): void {
+    const control = this.detalles.at(index)?.get('loteSemaforo');
+    if (control && JSON.stringify(control.value) !== JSON.stringify(semaforo)) {
+      control.setValue(semaforo);
+    }
+  }
+
+  // Aviso (no bloquea): se eligio un lote que no es el que vence primero.
+  onAvisoLote(mensaje: string): void {
+    this.notificacion.showWarning(mensaje);
   }
 
   /**
@@ -1114,12 +1280,15 @@ Receptores
       costoUnit: [0, [Validators.required, Validators.min(0)]],
       precio: [0, [Validators.required, Validators.min(0)]],
       cantidad: [0, [this.validarCantidadPositiva, this.validarStockDisponible]],
-      porc_dcto: [0, [Validators.required, Validators.min(0)]],
+      porc_dcto: [0, [Validators.required, Validators.min(0), this.validarDescuentoMaximo]],
       imp_dcto: 0,
       idLote: [0, this.validarLoteRequerido],
       // Solo indica si la celda "Lote" debe mostrar el combo (no se envia al
       // backend, ver enviarFormulario) - mismo patron que ajuste-stock.
       manejaLote: false,
+      // Solo de pantalla (no se envian): existencias del lote elegido y su semaforo de vencimiento.
+      loteCantidad: [null],
+      loteSemaforo: [null],
       stock: data.stock,
       //objimpuesto1: [data.objimpuesto1],
       impuesto1: "IVA",
@@ -1170,10 +1339,17 @@ Receptores
       if (indexExistente >= 0) {
         const filaExistente = this.detalles.at(indexExistente);
         const cantidadActual = Number(filaExistente.get('cantidad')?.value) || 0;
-        filaExistente.get('cantidad')?.setValue(cantidadActual + 1);
+        // Articulo con lote cuyo lote ya no alcanza para una unidad mas: no se suma a la misma
+        // fila, se arma otra linea (que tomara el siguiente lote con existencias).
+        const loteAgotado = !!filaExistente.get('manejaLote')?.value
+          && filaExistente.get('loteCantidad')?.value !== null
+          && cantidadActual + 1 > (Number(filaExistente.get('stock')?.value) || 0);
+        if (!loteAgotado) {
+          filaExistente.get('cantidad')?.setValue(cantidadActual + 1);
 
-        this.detalles.at(index).get('search')?.setValue(null);
-        return;
+          this.detalles.at(index).get('search')?.setValue(null);
+          return;
+        }
       }
 
       //Se cargar las variables de bodega y estado , para consultar por el inventario.
@@ -1224,6 +1400,8 @@ Receptores
             fila.get('search')?.disable(); //Se bloque la primera columna.
             fila.get('btoCrearCodBarra')?.setValue(true);
             this.agregarLineaVacia();
+            //Pasamos el foco a la cantidad de la linea recien cargada
+            this.enfocarCantidad(index);
           }
 
         },
@@ -1291,6 +1469,12 @@ Receptores
   // efectivo/es pago mixto (donde el campo ni se muestra), se asume pago exacto -
   // el cliente entrego el dinero justo, sin necesidad de calcular cambio.
   get impIngresoEfectivo(): number {
+    // Pago mixto: lo recibido es la suma de las lineas (puede superar el total si el
+    // cliente entrega mas y se le devuelve cambio del efectivo, ver pago-mixto.ts).
+    if (this.esPagoMixto) {
+      const ingresado = this.resultadoPagoMixto.ingresado;
+      return ingresado > 0 ? ingresado : this.totalFinal;
+    }
     if (this.esEfectivoSimple) {
       const ingreso = Number(this.formulario.get('impIgreso')?.value) || 0;
       return ingreso > 0 ? ingreso : this.totalFinal;
@@ -1382,6 +1566,41 @@ Receptores
 
     // 3. Lo añades al FormArray
     logsArray.push(auditoriaGroup);
+  }
+
+  // --- Aviso "cambios sin guardar" (cierre de pestana y navegacion interna) ---
+  // "dirty" solo no alcanza aqui: al escanear/elegir un articulo la fila se carga
+  // por codigo y su buscador se limpia (reset), lo que puede dejar el formulario
+  // otra vez "limpio" con lineas ya armadas. Por eso ademas se compara la firma de
+  // las lineas con la del punto de partida (vacia en venta nueva; la venta recien
+  // cargada en edicion).
+  private cambiosSinGuardar = inject(CambiosSinGuardarService);
+  private retirarAvisoCambios?: () => void;
+  private firmaLineasBase = '';
+
+  private firmaLineas(): string {
+    return this.detalles.getRawValue()
+      .filter((l: any) => l.idArticulo > 0)
+      .map((l: any) => `${l.idArticulo}:${l.cantidad}:${l.porc_dcto}`)
+      .join('|');
+  }
+
+  private tieneCambiosSinGuardar(): boolean {
+    // isReadOnly puede activarse despues de registrar (turno cerrado): se evalua al momento.
+    if (this.isReadOnly) {
+      return false;
+    }
+    return this.formulario.dirty || this.firmaLineas() !== this.firmaLineasBase;
+  }
+
+  /** Marca lo que hay ahora en pantalla como "ya guardado" (tras cargar o guardar). */
+  private marcarSinCambios(): void {
+    this.formulario.markAsPristine();
+    this.firmaLineasBase = this.firmaLineas();
+  }
+
+  ngOnDestroy(): void {
+    this.retirarAvisoCambios?.();
   }
 
   enviarFormulario() {
@@ -1486,18 +1705,27 @@ Receptores
     // o, si es "Pago Mixto", las lineas armadas por la grilla form-mediopago.
     // El backend vuelve a validar esta suma (single round-trip), esto es solo
     // feedback inmediato para el usuario antes de intentar guardar.
+    // En pago mixto el cliente puede entregar MAS que el total (el cambio sale del
+    // efectivo): las lineas que se guardan son las NETAS (vuelto ya descontado), asi la
+    // suma sigue cuadrando con el total; lo recibido y el vuelto van en la cabecera.
+    if (this.esPagoMixto) {
+      const pm = this.resultadoPagoMixto;
+      if (!pm.cubreTotal) {
+        this.notificacion.showError('La suma de los medios de pago no cubre el total de la venta.');
+        return;
+      }
+      if (!pm.vueltoDeEfectivo) {
+        this.notificacion.showError('El cambio solo se puede devolver del efectivo recibido.');
+        return;
+      }
+    }
     const detallesPago = this.esPagoMixto
-      ? this.lineasPagoMixto
-        .filter(l => l.valor > 0)
-        .map(l => ({ idMediopago: l.idMediopago, importe: l.valor }))
+      ? this.resultadoPagoMixto.detallesNetos
       : [{ idMediopago: this.SelecmediosControl.value?.id, importe: this.totalFinal }];
 
     const sumaPagos = Math.round(detallesPago.reduce((acc, d) => acc + (d.importe || 0), 0) * 100) / 100;
     if (Math.abs(sumaPagos - this.totalFinal) > 0.01) {
       this.notificacion.showError('La suma de los medios de pago no coincide con el total de la venta.');
-      // Salta a "Medio de Pago y Totales" para que el usuario pueda distribuir
-      // el pago mixto sin tener que ir a buscar la pestana manualmente.
-      this.selectedTabIndex = 1;
       return;
     }
     console.log("Paso Json");
@@ -1520,7 +1748,7 @@ Receptores
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
         // Desestructuración para quitar lo que no va al API
-        const { search, btoCrearCodBarra, ...resto } = linea;
+        const { search, btoCrearCodBarra, loteCantidad, loteSemaforo, ...resto } = linea;
         return resto;
       });
 
@@ -1539,6 +1767,8 @@ Receptores
       this.VentasService.edit(this.objeto.idTrans!, jsonParaAPI).subscribe({
         next: (venta) => {
           this.notificacion.showSuccess('Venta actualizada con éxito!');
+          // Ya esta guardada: evita el aviso de cambios sin guardar al volver a la lista.
+          this.marcarSinCambios();
           this.router.navigate(['/ventas']);
         },
         error: (err) => {
@@ -1558,7 +1788,7 @@ Receptores
           // .value excluye searchCliente porque queda deshabilitado tras
           // seleccionar el cliente (ver onClienteChange) - getRawValue() si
           // trae su valor, mismo criterio que dataCompleta mas arriba.
-          this.mostrarConfirmacionGuardado(venta, this.formulario.getRawValue().searchCliente);
+          this.mostrarConfirmacionGuardado(venta);
           this.resetCampos();
         },
         error: (err) => {
@@ -1578,35 +1808,14 @@ Receptores
   // pide ese reporte (nunca al guardar), y se abre en pestana nueva - el
   // visor nativo del navegador ya trae su propio zoom/imprimir/descargar,
   // sin que nosotros tengamos que simularlo en una modal apretada.
-  mostrarConfirmacionGuardado(objeto: any, cliente: ClienteSearch): void {
-    const construirFacturaJson = () => {
-      const fechaObjeto = new Date(objeto.fecDoc);
-      return {
-        consecutivo: `${objeto.serie || ''}-${objeto.nroDocum || ''}`,
-        fecha: new Intl.DateTimeFormat('es-CO', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).format(fechaObjeto).replace(',', ''),
-        cliente: `${cliente.codTit || ''} - ${cliente.nombreCompleto || ''}`,
-        items: objeto.detalles,
-        neto: objeto.impNeto,
-        impdcto: objeto.impDescuento,
-        impIVA: objeto.valorImpuesto1,
-        total: objeto.impTotal
-      };
-    };
-
+  mostrarConfirmacionGuardado(objeto: any): void {
     this.dialog.open(ModalConfirmacionReporteComponent, {
       data: {
         titulo: `Factura ${objeto.serie || ''}-${objeto.nroDocum || ''} guardada con éxito`,
         subtitulo: `Total: ${(objeto.impTotal ?? 0).toLocaleString('es-CO', { style: 'currency', currency: 'COP' })}`,
         acciones: [
-          { label: 'Imprimir Tirilla', generarUrl: () => this.reporteService.generarUrlFactura(construirFacturaJson(), 'TIRILLA') },
-          { label: 'Imprimir Carta', generarUrl: () => this.reporteService.generarUrlFactura(construirFacturaJson(), 'CARTA') }
+          { label: 'Imprimir Tirilla', generarUrl: () => this.reporteService.generarUrlFactura(objeto.idTrans, 'TIRILLA') },
+          { label: 'Imprimir Carta', generarUrl: () => this.reporteService.generarUrlFactura(objeto.idTrans, 'CARTA') }
         ]
       } as ModalConfirmacionReporteData
     });

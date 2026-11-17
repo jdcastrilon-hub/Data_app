@@ -5,6 +5,7 @@ export class MotivosDevolucion {
     idEmp!: number;
     codMotivo!: string;
     nomMotivo!: string;
+    idCuenta?: number | null;
     activo!: string;
     fechaMod!: Date;
     logs!: Auditoria[];

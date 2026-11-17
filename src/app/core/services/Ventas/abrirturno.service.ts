@@ -28,7 +28,6 @@ export class AbrirturnoService {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
 
     if (texto) {
       params = params.set('texto', texto);

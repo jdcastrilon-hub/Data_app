@@ -1,0 +1,16 @@
+.encabezado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .resumen {
+    margin-left: auto;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--nk-text-secondary);
+  }
+}
+
+.contenido {
+  padding: 0 24px !important;
+}

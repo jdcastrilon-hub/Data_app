@@ -1,13 +1,13 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
 .bloque {
-  border: 1px solid #c5c5c5;
+  border: 1px solid var(--nk-border);
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .example-section {

@@ -16,7 +16,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
 
             <mat-tab label="Datos Generales">
@@ -47,6 +47,15 @@
                             </section>
                         </div>
                     </div>
+                </div>
+            </mat-tab>
+
+            <mat-tab label="Contabilidad">
+                <div class="bloque">
+                    <div style="max-width: 460px;">
+                        <combo-cuenta formControlName="idCuenta" label="Cuenta contable del motivo" tipo="imputables"></combo-cuenta>
+                    </div>
+                    <p style="font-size: 12px; color: var(--nk-text-secondary); margin: 0 0 12px 0;">Cuenta contable de la devolución a proveedor con este motivo. Es opcional.</p>
                 </div>
             </mat-tab>
 

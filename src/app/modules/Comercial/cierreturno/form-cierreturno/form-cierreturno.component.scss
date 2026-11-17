@@ -1,13 +1,13 @@
 :host {
   display: block;
-  background-color: #e2e2e2;
+  background-color: var(--nk-workspace-bg);
   padding: 8px;
 }
 
 .bloque {
-  border: 1px solid #c5c5c5;
+  border: 1px solid var(--nk-border);
   padding: 16px 16px 0px 16px;
-  background-color: #fcfcfc;
+  background-color: var(--nk-panel-bg);
 }
 
 .titulo-con-boton {
@@ -23,30 +23,30 @@
 
 .container-tabla {
   margin-top: 16px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--nk-border);
 
   input {
     width: 100%;
     height: 35px;
     padding: 4px 8px;
     font-size: 13px;
-    border: 1px solid #c0c0c0;
+    border: 1px solid var(--nk-border);
     border-radius: 6px;
     outline: none;
     box-sizing: border-box;
-    background-color: white;
+    background-color: var(--nk-input-bg);
 
     &:focus {
-      border-color: #1976d2;
+      border-color: var(--nk-focus);
     }
   }
 
   .mat-mdc-header-row {
-    background-color: #f5f5f5;
+    background-color: var(--nk-bg-subtle);
   }
 
   .mat-mdc-footer-row {
-    background-color: #fafafa;
+    background-color: var(--nk-bg-subtle);
     font-weight: bold;
   }
 
@@ -64,20 +64,20 @@
 }
 
 .valor-positivo {
-  color: #2e7d32;
+  color: var(--nk-success-text);
   font-weight: 500;
 }
 
 .valor-negativo {
-  color: #c62828;
+  color: var(--nk-danger-text);
   font-weight: 500;
 }
 
 .bloque-arqueo-ciego {
   margin-top: 16px;
   padding: 16px;
-  background-color: #fff8e1;
-  border: 1px solid #ffe082;
+  background-color: var(--nk-warning-bg);
+  border: 1px solid var(--nk-warning-border);
 }
 
 .texto-arqueo-ciego {
@@ -88,8 +88,8 @@
 .resumen-comparacion-ciega {
   margin-top: 16px;
   padding: 12px 16px;
-  background-color: #fcfcfc;
-  border: 1px solid #ccc;
+  background-color: var(--nk-panel-bg);
+  border: 1px solid var(--nk-border);
   display: flex;
   flex-wrap: wrap;
   gap: 24px;

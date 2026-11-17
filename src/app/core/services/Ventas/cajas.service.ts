@@ -27,7 +27,6 @@ export class CajasService {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
 
     if (texto) {
       params = params.set('texto', texto);
@@ -39,8 +38,7 @@ export class CajasService {
   //Cajas asociadas a un usuario (escenario sin turno abierto)
   porUsuario(idUsuario: number): Observable<CajaCombo[]> {
     const params = new HttpParams()
-      .set('id_usuario', idUsuario)
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()));
+      .set('id_usuario', idUsuario);
     return this.http.get<CajaCombo[]>(this.url + "porusuario", { params });
   }
 

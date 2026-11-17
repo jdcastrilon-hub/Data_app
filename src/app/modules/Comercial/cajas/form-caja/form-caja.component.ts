@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from 'src/app/modules/dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
@@ -9,6 +10,7 @@ import { BodegaCombo } from 'src/app/core/interfaces/Bodega/BodegaCombo';
 import { Documentos_Combo } from 'src/app/core/interfaces/Comercial/Documentos_Combo';
 import { SucursalCombo } from 'src/app/core/interfaces/Core/SucursalCombo';
 import { ClienteSearch } from 'src/app/core/interfaces/Comercial/ClienteSearch';
+import { ClientesService } from 'src/app/core/services/Ventas/clientes.service';
 import { UsuarioSearch } from 'src/app/core/interfaces/Core/UsuarioSearch';
 import { Cajas } from 'src/app/core/models/Ventas/Cajas';
 import { Auditoria } from 'src/app/core/models/core/Auditoria';
@@ -25,7 +27,7 @@ import { MatTableDataSource } from '@angular/material/table';
 
 @Component({
   selector: 'app-form-caja',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
+  imports: [ComboCuentaComponent, modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
     RouterModule, MatCheckboxModule, ComboClienteComponent, ComboEstadostockComponent, ComboUsuarioComponent],
   templateUrl: './form-caja.component.html',
   styleUrl: './form-caja.component.scss'
@@ -61,6 +63,7 @@ export class FormCajaComponent {
 
   constructor(private fb: FormBuilder,
     private cajasService: CajasService,
+    private clientesService: ClientesService,
     private sucursalService: SucursalServiceService,
     private logAuditoria: AuditoriaService,
     private notificacion: NotificacionesService,
@@ -84,6 +87,7 @@ export class FormCajaComponent {
     };
 
     this.formulario = this.fb.group({
+      idCuenta: [null],
       id: [this.objeto.id],
       idEmp: [this.objeto.idEmp],
       idSucursal: [this.objeto.idSucursal, Validators.required],
@@ -178,6 +182,8 @@ export class FormCajaComponent {
         this.titulo_form = 'REGISTRO DE CAJA';
         this.objeto = new Cajas();
         this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual() });
+        this.modoNuevo = true;
+        this.cargarClientePorDefecto();
         this.cargarSucursales();
       }
     });
@@ -200,6 +206,24 @@ export class FormCajaComponent {
       error: (err) => {
         console.error('Error cargando sucursales', err);
       }
+    });
+  }
+
+  // Caja nueva de tipo POS: el cliente por defecto de la caja es "Consumidor final" (se puede cambiar).
+  // Solo en modo Nuevo y si aun no hay cliente: en edicion se respeta el cliente guardado.
+  private modoNuevo = false;
+
+  private cargarClientePorDefecto(): void {
+    if (!this.modoNuevo || !this.cajaPosActivo || this.formulario.get('idCliente')?.value > 0) {
+      return;
+    }
+    this.clientesService.consumidorFinal().subscribe({
+      next: (cliente) => {
+        if (cliente && this.cajaPosActivo && !(this.formulario.get('idCliente')?.value > 0)) {
+          this.onClienteChange(cliente);
+        }
+      },
+      error: (err) => console.error('Error cargando el cliente por defecto', err)
     });
   }
 
@@ -238,6 +262,7 @@ export class FormCajaComponent {
     if (this.cajaPosActivo) {
       this.SelectBodegasControl.enable();
       this.formulario.get('searchCliente')?.enable();
+      this.cargarClientePorDefecto();
       this.formulario.get('horasTurno')?.enable();
       this.formulario.get('impBaseSugerida')?.enable();
     } else {
@@ -297,6 +322,7 @@ export class FormCajaComponent {
       next: (data: Cajas) => {
         this.objeto = data;
 
+        this.formulario.get('idCuenta')?.patchValue(data.idCuenta ?? null);
         this.cargarLogsExistentes(data.logs);
 
         this.formulario.patchValue({

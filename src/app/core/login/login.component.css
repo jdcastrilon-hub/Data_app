@@ -79,3 +79,81 @@
   margin-bottom: 8px;
   display: block;
 }
+
+/* ---- Marca, avisos y pie ---- */
+.logo-login {
+  display: block;
+  margin: 0 auto 8px;
+}
+
+.recordar-usuario {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.mensaje-login {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.mensaje-login mat-icon {
+  flex-shrink: 0;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.mensaje-error {
+  background-color: #ffebee;
+  border: 1px solid #ffcdd2;
+  color: #c62828;
+}
+
+.mensaje-info {
+  margin-bottom: 16px;
+  background-color: #e8eaf6;
+  border: 1px solid #c5cae9;
+  color: #303f9f;
+}
+
+.aviso-texto {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #8a4f00;
+}
+
+.aviso-texto mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.boton-ingresar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.spinner-boton {
+  display: inline-block;
+}
+
+.pie-login {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid #eeeeee;
+  font-size: 11px;
+  color: #888888;
+}

@@ -67,7 +67,7 @@ export class UsuariosComponent {
     this.listState.size = this.pageSize;
 
     // Solo se listan los usuarios asociados a la empresa de la sesion actual.
-    this.service.listPaginacion(this.paginaActual, this.pageSize, this.loginService.getIdEmpresaActual()!, texto).subscribe(data => {
+    this.service.listPaginacion(this.paginaActual, this.pageSize, texto).subscribe(data => {
       this.lista_usuarios = data.content;
       this.totalRegistros = data.totalElements;
       this.dataSource = new MatTableDataSource<UsuarioView>(this.lista_usuarios);

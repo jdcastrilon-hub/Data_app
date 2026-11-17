@@ -16,7 +16,7 @@
                 }
             </mat-card-title>
         </mat-card-header>
-        <div style="height: 1px; background-color: rgb(201, 199, 199); margin: 1px 0;"></div>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
 
@@ -81,16 +81,47 @@
                     </div>
 
                     <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                        @if (mostrarComboRangos) {
+                        <div fxFlex="60" fxFlex.lt-md="100%">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Rango en el proveedor de facturación electrónica</mat-label>
+                                <mat-select formControlName="idExterno" (selectionChange)="alElegirRango($event.value)">
+                                    <mat-option value="">Sin enlace (digitar a mano)</mat-option>
+                                    @for (r of opcionesRango; track r.idExterno) {
+                                    <mat-option [value]="r.idExterno">{{etiquetaRango(r)}}</mat-option>
+                                    }
+                                </mat-select>
+                                <mat-hint>
+                                    @if (bloqueada) {
+                                    Esta resolución ya emitió documentos: solo cambia el enlace, sus datos no se modifican
+                                    } @else {
+                                    Al elegirlo se llenan solos el prefijo, la resolución, la vigencia y el rango
+                                    }
+                                </mat-hint>
+                            </mat-form-field>
+                        </div>
+                        } @else {
                         <div fxFlex="25" fxFlex.lt-md="100%">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Id del rango en el proveedor</mat-label>
                                 <input matInput formControlName="idExterno" maxlength="50">
+                                @if (mensajeRangos) {
+                                <mat-hint>{{mensajeRangos}}</mat-hint>
+                                }
                             </mat-form-field>
                         </div>
+                        }
                     </div>
 
                     @if (esFactura) {
                     <div class="subtitulo">Datos de la resolución DIAN (opcionales)</div>
+                    @if (datosTomadosDelProveedor) {
+                    <div class="aviso-proveedor">
+                        Estos datos son informativos: se toman del rango del proveedor al que está enlazada la resolución y no
+                        se guardan aquí (el consecutivo de esta resolución no corresponde a ese rango). Los números de las
+                        facturas electrónicas los asigna el proveedor.
+                    </div>
+                    }
 
                     <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
                         <div fxFlex="25" fxFlex.lt-md="100%">

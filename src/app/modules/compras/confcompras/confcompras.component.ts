@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
@@ -40,7 +40,7 @@ export class ConfcomprasComponent {
     this.formulario = this.fb.group({
       idEstadoComp: [null],
       actPrecioCompra: [false],
-      porcUtilidadGeneral: [null]
+      porcUtilidadGeneral: [null, [Validators.min(0), Validators.max(99.99)]]
     });
 
     this.cargarConfiguracion();

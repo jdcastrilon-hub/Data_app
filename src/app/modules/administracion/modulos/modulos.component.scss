@@ -1,10 +1,10 @@
 .descripcion {
-    color: rgba(0, 0, 0, 0.6);
+    color: var(--nk-text-soft);
     margin: 0 0 16px 0;
 }
 
 .sin-seleccion {
-    color: rgba(0, 0, 0, 0.5);
+    color: var(--nk-text-hint);
     font-style: italic;
     padding: 24px 0;
     text-align: center;
@@ -20,7 +20,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 4px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--nk-divider);
 
     &:last-child {
         border-bottom: none;

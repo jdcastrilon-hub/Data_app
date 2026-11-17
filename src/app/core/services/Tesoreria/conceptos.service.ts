@@ -27,7 +27,6 @@ export class ConceptosService {
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString())
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
 
     if (texto) {
       params = params.set('texto', texto);
@@ -41,7 +40,6 @@ export class ConceptosService {
   porUsuario(idUsuario: number, signo: number): Observable<ConceptoCajaCombo[]> {
     const params = new HttpParams()
       .set('id_usuario', idUsuario)
-      .set('idempresa', String(this.loginService.getIdEmpresaActual()))
       .set('signo', signo);
     return this.http.get<ConceptoCajaCombo[]>(this.url + "porusuario", { params });
   }
