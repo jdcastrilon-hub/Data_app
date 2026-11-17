@@ -1,0 +1,241 @@
+:host {
+  display: block;
+  background-color: var(--nk-workspace-bg);
+  padding: 8px;
+}
+
+.bloque {
+  border: 1px solid var(--nk-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 8px 8px 16px 8px;
+
+  h3 {
+    margin: 0 0 12px 0;
+    font-size: 15px;
+    color: var(--nk-text);
+  }
+}
+
+.titulo-con-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.titulo-izquierda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.titulo-con-boton span {
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* Indicador de pasos (sin componentes nuevos: dos chips) */
+.indicador-pasos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nk-text-secondary);
+
+  .paso-numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--nk-border);
+    font-size: 12px;
+  }
+
+  &.activo {
+    color: var(--nk-text);
+    font-weight: 600;
+
+    .paso-numero {
+      background-color: var(--mdc-theme-primary, #1976d2);
+      border-color: transparent;
+      color: #fff;
+    }
+  }
+
+  &.hecho .paso-numero {
+    border-color: var(--mdc-theme-primary, #1976d2);
+  }
+}
+
+.paso-separador {
+  color: var(--nk-text-secondary);
+}
+
+.ayuda {
+  font-size: 12px;
+  color: var(--nk-text-secondary);
+  margin: 2px 0 10px 0;
+}
+
+.ayuda-bloqueo {
+  color: var(--nk-warning-text);
+}
+
+.celda-checkbox {
+  display: flex;
+  align-items: center;
+  padding-bottom: 12px;
+}
+
+.alcance {
+  margin-top: 4px;
+}
+
+.grupo-alcance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 4px 0 12px 0;
+}
+
+.resumen-alcance {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: var(--nk-text-secondary);
+}
+
+.agregar-contador {
+  margin-bottom: 4px;
+}
+
+.tabla-scroll {
+  max-height: 350px;
+  overflow-y: auto;
+  border: 1px solid var(--nk-border);
+  border-radius: 4px;
+}
+
+.tabla-matriz {
+  max-height: 460px;
+}
+
+.tabla-compacta {
+  width: 100%;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.sin-seleccion {
+  padding: 16px;
+  text-align: center;
+  color: var(--nk-text-secondary);
+  font-size: 13px;
+}
+
+.input-celda {
+  width: 100%;
+}
+
+.select-celda {
+  min-width: 130px;
+}
+
+.chip-equipo {
+  display: inline-block;
+  padding: 4px 12px;
+  margin: 2px 8px 2px 0;
+  border: 1px solid var(--nk-border);
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--nk-text);
+}
+
+.resumen-equipos {
+  margin-bottom: 8px;
+}
+
+.barra-pendientes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--nk-border);
+  border-radius: 6px;
+  font-size: 13px;
+
+  &.pendientes {
+    border-color: var(--nk-warning-text);
+  }
+
+  .relleno {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.select-relleno {
+  min-width: 110px;
+}
+
+.fila-categoria {
+  background-color: var(--nk-bg-subtle);
+}
+
+.boton-expandir {
+  vertical-align: middle;
+}
+
+.conteo-subs {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--nk-text-secondary);
+}
+
+.subcategoria {
+  padding-left: 52px;
+}
+
+.parcial {
+  margin-left: 4px;
+  color: var(--nk-warning-text);
+}
+
+.datos-cabecera {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 24px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .etiqueta {
+    font-size: 12px;
+    color: var(--nk-text-secondary);
+  }
+}
+
+.mat-accion-botones {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 16px 16px;
+}

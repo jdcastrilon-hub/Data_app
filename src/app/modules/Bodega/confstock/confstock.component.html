@@ -1,0 +1,147 @@
+<form [formGroup]="formulario">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <span>CONFIGURACIÓN DE STOCK</span>
+                <button mat-icon-button type="button" (click)="verHistorialAuditoria()" matTooltip="Ver historial">
+                    <mat-icon>history</mat-icon>
+                </button>
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+        <mat-card-content class="mat-content">
+
+            <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+
+            <mat-tab label="General">
+            <div class="contenido-tab">
+
+                <div class="bloque">
+                    <h3>Lotes</h3>
+                    <div class="fila-toggle">
+                        <div class="texto-toggle">
+                            <span class="nombre-toggle">La empresa maneja lotes</span>
+                            <span class="ayuda-toggle">
+                                Apagado: el sistema oculta todo lo relacionado con lotes (por ejemplo, la pestaña «Lotes» de
+                                Configuración Comercial). Encendido: cada artículo puede marcarse como «maneja lote».
+                            </span>
+                            @if (objeto.manejaLotesBloqueado && objeto.manejaLotes) {
+                            <span class="ayuda-toggle ayuda-bloqueo">
+                                Bloqueado: la empresa tiene artículos que manejan lote. Quítales el manejo de lote antes de apagarlo.
+                            </span>
+                            }
+                        </div>
+                        <mat-slide-toggle formControlName="manejaLotes" color="primary"></mat-slide-toggle>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Estado por defecto</h3>
+                    <p class="ayuda-toggle">
+                        Estado que aparece preseleccionado en los formularios de Stock (ajuste, traslado, carga masiva,
+                        inventario físico). El usuario puede cambiarlo en cada documento.
+                    </p>
+                    <div fxLayout="row" fxLayoutAlign="start stretch">
+                        <div fxFlex="40">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Estado</mat-label>
+                                <mat-select formControlName="idEstadoDefault">
+                                    <mat-option [value]="null">Sin definir</mat-option>
+                                    @for (e of list_estados; track e.id) {
+                                    <mat-option [value]="e.id">{{e.nomEstado}}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            </mat-tab>
+
+            <mat-tab label="Inventario físico">
+            <div class="contenido-tab">
+
+                <div class="bloque">
+                    <h3>Conteo</h3>
+                    <div class="fila-toggle">
+                        <div class="texto-toggle">
+                            <span class="nombre-toggle">Conteo ciego</span>
+                            <span class="ayuda-toggle">
+                                Encendido: el Excel de conteo no muestra la cantidad que el sistema cree que hay, solo la
+                                columna «Conteo real». Apagado: la muestra.
+                            </span>
+                        </div>
+                        <mat-slide-toggle formControlName="invConteoCiego" color="primary"></mat-slide-toggle>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Tolerancia de diferencias</h3>
+                    <p class="ayuda-toggle">
+                        Una línea cuya diferencia supere cualquiera de las dos tolerancias se marca como «fuera de
+                        tolerancia» y pide reconteo antes de aprobar. Si dejas ambas vacías, ninguna línea se marca.
+                    </p>
+                    <div fxLayout="row" fxLayoutAlign="start stretch" fxLayoutGap="16px">
+                        <div fxFlex="25">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Tolerancia (%)</mat-label>
+                                <input matInput type="number" min="0" max="100" formControlName="invToleranciaPct">
+                            </mat-form-field>
+                        </div>
+                        <div fxFlex="25">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Tolerancia (valor en pesos)</mat-label>
+                                <input matInput type="number" min="0" formControlName="invToleranciaValor">
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <h3>Motivos de ajuste</h3>
+                    <p class="ayuda-toggle">
+                        Al aprobar un inventario se generan dos ajustes: uno con el motivo de sobrante (suma stock) y otro
+                        con el de faltante (resta stock).
+                    </p>
+                    <div fxLayout="row" fxLayoutAlign="start stretch" fxLayoutGap="16px">
+                        <div fxFlex="40">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Motivo de sobrante (+)</mat-label>
+                                <mat-select formControlName="invIdMotivoSobrante">
+                                    <mat-option [value]="null">Sin definir</mat-option>
+                                    @for (m of motivosSobrante; track m.idMotivo) {
+                                    <mat-option [value]="m.idMotivo">{{m.nomMotivo}}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
+                        <div fxFlex="40">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-label>Motivo de faltante (−)</mat-label>
+                                <mat-select formControlName="invIdMotivoFaltante">
+                                    <mat-option [value]="null">Sin definir</mat-option>
+                                    @for (m of motivosFaltante; track m.idMotivo) {
+                                    <mat-option [value]="m.idMotivo">{{m.nomMotivo}}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            </mat-tab>
+
+            </mat-tab-group>
+
+        </mat-card-content>
+
+        @if (puedeEditar) {
+        <mat-card-actions class="mat-accion-botones">
+            <button mat-raised-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">Guardar</button>
+        </mat-card-actions>
+        }
+    </mat-card>
+</form>

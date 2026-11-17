@@ -1,0 +1,380 @@
+<form [formGroup]="formulario">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <div class="titulo-izquierda">
+                    <a mat-icon-button color="primary" routerLink="/inventariofisico">
+                        <mat-icon>list</mat-icon>
+                    </a>
+                    <span>{{titulo_form}}</span>
+                </div>
+                @if (!isReadOnly) {
+                <div class="indicador-pasos">
+                    <span class="paso" [class.activo]="paso === 1" [class.hecho]="paso === 2">
+                        <span class="paso-numero">1</span> Qué se cuenta
+                    </span>
+                    <mat-icon class="paso-separador">chevron_right</mat-icon>
+                    <span class="paso" [class.activo]="paso === 2">
+                        <span class="paso-numero">2</span> Quién cuenta qué
+                    </span>
+                </div>
+                }
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+        <!-- ============================== MODO VER ============================== -->
+        @if (isReadOnly) {
+        @if (detalle) {
+        <div class="bloque">
+            <div class="datos-cabecera">
+                <div><span class="etiqueta">No. Inventario</span><strong>{{detalle.nroDocum}}</strong></div>
+                <div><span class="etiqueta">Estado</span><strong>{{detalle.estadoInventario}}</strong></div>
+                <div><span class="etiqueta">Bodega</span><strong>{{detalle.nomBodega}}</strong></div>
+                <div><span class="etiqueta">Estado de stock</span><strong>{{detalle.nomEstado}}</strong></div>
+                <div><span class="etiqueta">Foto de stock</span><strong>{{detalle.fechaFoto | date: 'dd/MM/yyyy HH:mm'}}</strong></div>
+                <div><span class="etiqueta">Alcance</span><strong>{{textoAlcance(detalle.tipoAlcance)}}</strong></div>
+                <div><span class="etiqueta">Líneas</span><strong>{{detalle.totalLineas}}</strong></div>
+                <div><span class="etiqueta">Artículos sin existencias</span><strong>{{detalle.incluirSinExistencias ? 'Incluidos' : 'No incluidos'}}</strong></div>
+            </div>
+            @if (detalle.observacion) {
+            <p class="ayuda"><strong>Observación:</strong> {{detalle.observacion}}</p>
+            }
+        </div>
+
+        <div class="bloque">
+            <h3>Equipos de conteo</h3>
+            <table mat-table [dataSource]="resumenEquiposDetalle" class="tabla-compacta">
+                <ng-container matColumnDef="equipo">
+                    <th mat-header-cell *matHeaderCellDef>Equipo</th>
+                    <td mat-cell *matCellDef="let e">{{e.nroEquipo}}</td>
+                </ng-container>
+                <ng-container matColumnDef="responsable">
+                    <th mat-header-cell *matHeaderCellDef>Responsable del Excel</th>
+                    <td mat-cell *matCellDef="let e">{{e.responsable}}</td>
+                </ng-container>
+                <ng-container matColumnDef="integrantes">
+                    <th mat-header-cell *matHeaderCellDef>Integrantes</th>
+                    <td mat-cell *matCellDef="let e">{{e.integrantes.join(', ') || '—'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="subcategorias">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Subcategorías</th>
+                    <td mat-cell *matCellDef="let e" class="text-right">{{e.subcategorias}}</td>
+                </ng-container>
+                <ng-container matColumnDef="articulos">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Artículos</th>
+                    <td mat-cell *matCellDef="let e" class="text-right">{{e.articulos}}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columnasVerEquipos"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnasVerEquipos;"></tr>
+            </table>
+        </div>
+
+        <div class="bloque">
+            <h3>Subcategorías del inventario</h3>
+            <div class="tabla-scroll">
+                <table mat-table [dataSource]="detalle.subcategorias" class="tabla-compacta">
+                    <ng-container matColumnDef="categoria">
+                        <th mat-header-cell *matHeaderCellDef>Categoría</th>
+                        <td mat-cell *matCellDef="let s">{{s.nomCategoria}}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="subcategoria">
+                        <th mat-header-cell *matHeaderCellDef>Subcategoría</th>
+                        <td mat-cell *matCellDef="let s">{{s.nomSubcategoria}}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="equipo">
+                        <th mat-header-cell *matHeaderCellDef>Equipo</th>
+                        <td mat-cell *matCellDef="let s">{{s.nroEquipo}}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="articulos">
+                        <th mat-header-cell *matHeaderCellDef class="text-right">Artículos</th>
+                        <td mat-cell *matCellDef="let s" class="text-right">{{s.articulos}}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="lineas">
+                        <th mat-header-cell *matHeaderCellDef class="text-right">Líneas</th>
+                        <td mat-cell *matCellDef="let s" class="text-right">{{s.lineas}}</td>
+                    </ng-container>
+                    <tr mat-header-row *matHeaderRowDef="columnasVerSubcategorias"></tr>
+                    <tr mat-row *matRowDef="let row; columns: columnasVerSubcategorias;"></tr>
+                </table>
+            </div>
+        </div>
+
+        <mat-card-actions class="mat-accion-botones">
+            <a mat-raised-button color="primary" routerLink="/cargaresultado" [queryParams]="{inventario: detalle.idTrans}">
+                <mat-icon>upload_file</mat-icon>
+                {{detalle.estadoInventario === 'CERRADO' ? 'Ver resultado' : 'Ir a carga de resultado'}}
+            </a>
+        </mat-card-actions>
+        }
+        }
+
+        <!-- ============================== PASO 1 ============================== -->
+        @if (!isReadOnly && paso === 1) {
+
+        <div class="bloque">
+            <h3>Qué se va a contar</h3>
+
+            @if (!estadoConfigurado) {
+            <p class="ayuda ayuda-bloqueo">
+                Falta configurar el estado por defecto en Stock &gt; Configuración. El inventario cuenta solo ese estado.
+            </p>
+            }
+
+            <div fxLayout="row" fxLayout.lt-md="column" fxLayoutAlign="start stretch" fxLayoutGap="5px">
+                <div fxFlex="25" fxFlex.lt-md="100%">
+                    <combo-bodega [editMode]="false" [input_objeto]="objeto" [opcionview]="false"
+                        (bodegaSeleccionada)="recibirBodega($event)"></combo-bodega>
+                </div>
+                <div fxFlex="25" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Estado de stock</mat-label>
+                        <input matInput [value]="nomEstadoDefault" readonly>
+                    </mat-form-field>
+                </div>
+                <div fxFlex="25" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Negocio</mat-label>
+                        <mat-select formControlName="idNegocio" (selectionChange)="recargarBase()">
+                            <mat-option [value]="null">Todos</mat-option>
+                            @for (n of list_negocios; track n.idNegocio) {
+                            <mat-option [value]="n.idNegocio">{{n.NomNegocio}}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+                <div fxFlex="25" fxFlex.lt-md="100%" class="celda-checkbox">
+                    <mat-checkbox formControlName="incluirSinExistencias" color="primary" (change)="recargarBase()">
+                        Incluir artículos sin existencias
+                    </mat-checkbox>
+                </div>
+            </div>
+
+            <div fxLayout="row" fxLayout.lt-md="column" fxLayoutAlign="start stretch" fxLayoutGap="5px">
+                <div fxFlex="100">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Observación</mat-label>
+                        <input matInput formControlName="observacion" placeholder="Ej: Inventario general de fin de año">
+                    </mat-form-field>
+                </div>
+            </div>
+
+            <div class="alcance">
+                <mat-radio-group formControlName="tipoAlcance" (change)="cambioTipoAlcance()" class="grupo-alcance">
+                    @for (t of tiposAlcance; track t.valor) {
+                    <mat-radio-button [value]="t.valor" color="primary">{{t.texto}}</mat-radio-button>
+                    }
+                </mat-radio-group>
+
+                @if (formulario.value.tipoAlcance === 'CATEGORIA') {
+                <div fxLayout="row" fxLayoutAlign="start stretch">
+                    <div fxFlex="60" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Categorías a contar</mat-label>
+                            <mat-select formControlName="idsCategorias" multiple>
+                                @for (c of categoriasBase; track c.id) {
+                                <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </div>
+                }
+                @if (formulario.value.tipoAlcance === 'SUBCATEGORIA') {
+                <div fxLayout="row" fxLayoutAlign="start stretch">
+                    <div fxFlex="60" fxFlex.lt-md="100%">
+                        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                            <mat-label>Subcategorías a contar</mat-label>
+                            <mat-select formControlName="idsSubcategorias" multiple>
+                                @for (g of gruposBase; track g.idCategoria) {
+                                <mat-optgroup [label]="g.nomCategoria">
+                                    @for (s of g.subcategorias; track s.idSubcategoria) {
+                                    <mat-option [value]="s.idSubcategoria">{{s.nomSubcategoria}}</mat-option>
+                                    }
+                                </mat-optgroup>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </div>
+                }
+
+                <p class="resumen-alcance">
+                    @if (cargandoBase) {
+                    Calculando…
+                    } @else {
+                    <strong>Resumen:</strong> {{alcance.length}} subcategorías · {{totalArticulosAlcance}} artículos
+                    }
+                </p>
+            </div>
+        </div>
+
+        <div class="bloque">
+            <h3>Quiénes van a contar</h3>
+            <p class="ayuda">
+                Cada equipo tiene un responsable, que es quien digita el Excel; los demás integrantes solo cuentan.
+                Un contador solo se identifica por su nombre.
+            </p>
+
+            <div fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="8px" class="agregar-contador">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Nombre del contador</mat-label>
+                    <input matInput [formControl]="nombreNuevoControl" maxlength="80"
+                        (keydown.enter)="agregarContador(); $event.preventDefault()">
+                </mat-form-field>
+                <button mat-flat-button color="primary" type="button" (click)="agregarContador()">
+                    <mat-icon>add</mat-icon> Agregar
+                </button>
+            </div>
+
+            <div class="tabla-scroll" formArrayName="contadores">
+                <table mat-table [dataSource]="dataSourceContadores" class="tabla-compacta">
+                    <ng-container matColumnDef="nombre">
+                        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+                        <td mat-cell *matCellDef="let fila" [formGroup]="$any(fila)">
+                            <input matInput formControlName="nombre" maxlength="80" class="input-celda">
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="equipo">
+                        <th mat-header-cell *matHeaderCellDef>Equipo</th>
+                        <td mat-cell *matCellDef="let fila" [formGroup]="$any(fila)">
+                            <mat-select formControlName="nroEquipo" (selectionChange)="cambioEquipo()" class="select-celda">
+                                @for (o of opcionesEquipo; track o.valor) {
+                                <mat-option [value]="o.valor">{{o.texto}}</mat-option>
+                                }
+                            </mat-select>
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="responsable">
+                        <th mat-header-cell *matHeaderCellDef class="text-center">Responsable del Excel</th>
+                        <td mat-cell *matCellDef="let fila; let i = index" class="text-center">
+                            <mat-radio-button [checked]="fila.value.esResponsable" (change)="marcarResponsable(i)"
+                                [name]="'resp' + fila.value.nroEquipo" color="primary"></mat-radio-button>
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="acciones">
+                        <th mat-header-cell *matHeaderCellDef class="text-center">Acciones</th>
+                        <td mat-cell *matCellDef="let fila; let i = index" class="text-center">
+                            <button mat-icon-button color="warn" type="button" (click)="quitarContador(i)" matTooltip="Quitar">
+                                <mat-icon>delete</mat-icon>
+                            </button>
+                        </td>
+                    </ng-container>
+                    <tr mat-header-row *matHeaderRowDef="['nombre', 'equipo', 'responsable', 'acciones']"></tr>
+                    <tr mat-row *matRowDef="let row; columns: ['nombre', 'equipo', 'responsable', 'acciones'];"></tr>
+                </table>
+
+                @if (contadoresArray.length === 0) {
+                <p class="sin-seleccion">Todavía no hay contadores.</p>
+                }
+            </div>
+
+            @if (equiposExistentes.length > 0) {
+            <p class="ayuda">
+                @for (n of equiposExistentes; track n) {
+                <span class="chip-equipo">Equipo {{n}}: {{nombresEquipo(n)}}</span>
+                }
+            </p>
+            }
+        </div>
+
+        <mat-card-actions class="mat-accion-botones">
+            <button mat-raised-button color="primary" type="button" [disabled]="!puedeAvanzar" (click)="irPaso2()">
+                Siguiente
+            </button>
+            <button mat-raised-button type="button" routerLink="/inventariofisico">Cancelar</button>
+        </mat-card-actions>
+        }
+
+        <!-- ============================== PASO 2 ============================== -->
+        @if (!isReadOnly && paso === 2) {
+
+        <div class="bloque">
+            <h3>Quién cuenta qué</h3>
+            <p class="ayuda">
+                Cada subcategoría la cuenta un solo equipo; si necesitas repartirla, el equipo lo decide internamente.
+                Marcar una categoría asigna todas sus subcategorías.
+            </p>
+
+            <div class="resumen-equipos">
+                @for (e of resumenEquipos; track e.nroEquipo) {
+                <span class="chip-equipo">
+                    Equipo {{e.nroEquipo}} · {{e.responsable}}{{e.integrantes.length ? ' +' + e.integrantes.length : ''}}
+                    · {{e.subcategorias}} subcat. · {{e.articulos}} art.
+                </span>
+                }
+            </div>
+
+            <div class="barra-pendientes" [class.pendientes]="sinAsignar > 0">
+                <span>Sin asignar: <strong>{{sinAsignar}}</strong> de {{alcance.length}}</span>
+                @if (sinAsignar > 0) {
+                <span class="relleno">
+                    Asignar las que faltan a:
+                    <mat-select [formControl]="equipoRelleno" class="select-celda select-relleno">
+                        @for (n of equipos; track n) {
+                        <mat-option [value]="n">Equipo {{n}}</mat-option>
+                        }
+                    </mat-select>
+                    <button mat-stroked-button color="primary" type="button" (click)="asignarPendientes()">Aplicar</button>
+                </span>
+                }
+            </div>
+
+            <div class="tabla-scroll tabla-matriz">
+                <table mat-table [dataSource]="dataSourceMatriz" class="tabla-compacta">
+                    <ng-container matColumnDef="nombre">
+                        <th mat-header-cell *matHeaderCellDef>Categoría / Subcategoría</th>
+                        <td mat-cell *matCellDef="let fila" [class.fila-categoria]="fila.tipo === 'cat'">
+                            @if (fila.tipo === 'cat') {
+                            <button mat-icon-button type="button" class="boton-expandir" (click)="alternarCategoria(fila.idCategoria)">
+                                <mat-icon>{{categoriasContraidas.has(fila.idCategoria) ? 'chevron_right' : 'expand_more'}}</mat-icon>
+                            </button>
+                            <strong>{{fila.nombre}}</strong>
+                            <span class="conteo-subs">({{fila.subs.length}} subcat.)</span>
+                            } @else {
+                            <span class="subcategoria">{{fila.nombre}}</span>
+                            }
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="articulos">
+                        <th mat-header-cell *matHeaderCellDef class="text-right">Artículos</th>
+                        <td mat-cell *matCellDef="let fila" class="text-right" [class.fila-categoria]="fila.tipo === 'cat'">
+                            {{fila.articulos}}
+                        </td>
+                    </ng-container>
+
+                    @for (n of equipos; track n) {
+                    <ng-container [matColumnDef]="'eq' + n">
+                        <th mat-header-cell *matHeaderCellDef class="text-center">Equipo {{n}}</th>
+                        <td mat-cell *matCellDef="let fila" class="text-center" [class.fila-categoria]="fila.tipo === 'cat'">
+                            @if (fila.tipo === 'sub') {
+                            <mat-radio-button [checked]="esDeEquipo(fila, n)" (change)="asignarSubcategoria(fila.idSubcategoria, n)"
+                                [name]="'sub' + fila.idSubcategoria" color="primary"></mat-radio-button>
+                            } @else {
+                            <mat-radio-button [checked]="esDeEquipo(fila, n)" (change)="asignarCategoria(fila, n)"
+                                [name]="'cat' + fila.idCategoria" color="primary"></mat-radio-button>
+                            @if (esParcial(fila, n)) {
+                            <span class="parcial" matTooltip="Algunas subcategorías de esta categoría son de este equipo">◐</span>
+                            }
+                            }
+                        </td>
+                    </ng-container>
+                    }
+
+                    <tr mat-header-row *matHeaderRowDef="columnasMatriz"></tr>
+                    <tr mat-row *matRowDef="let row; columns: columnasMatriz;"></tr>
+                </table>
+            </div>
+        </div>
+
+        <mat-card-actions class="mat-accion-botones">
+            <button mat-raised-button type="button" (click)="irPaso1()" [disabled]="procesando">
+                <mat-icon>arrow_back</mat-icon> Atrás
+            </button>
+            <button mat-raised-button color="primary" type="button" [disabled]="procesando || sinAsignar > 0" (click)="iniciar()">
+                Iniciar inventario
+            </button>
+        </mat-card-actions>
+        }
+    </mat-card>
+</form>

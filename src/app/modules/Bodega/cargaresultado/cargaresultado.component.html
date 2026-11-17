@@ -1,0 +1,301 @@
+<input #inputArchivo type="file" accept=".xlsx" hidden (change)="onArchivoSeleccionado($event)">
+
+<mat-card appearance="raised">
+    <mat-card-header class="mat-header">
+        <mat-card-title class="titulo-con-boton">
+            <div class="titulo-izquierda">
+                <a mat-icon-button color="primary" routerLink="/inventariofisico" matTooltip="Ir a Inventario físico">
+                    <mat-icon>list</mat-icon>
+                </a>
+                <span>CARGA DE RESULTADO</span>
+            </div>
+        </mat-card-title>
+    </mat-card-header>
+    <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+    <div class="bloque">
+        <mat-form-field class="form-field-compacto selector" appearance="outline">
+            <mat-label>Inventario</mat-label>
+            <mat-select [formControl]="seleccionControl">
+                @for (i of inventarios; track i.idTrans) {
+                <mat-option [value]="i.idTrans">
+                    N° {{i.nroDocum}} · {{i.nomBodega}} · {{i.fechaFoto | date: 'dd/MM/yyyy HH:mm'}} · {{i.estadoInventario}}
+                </mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+        @if (inventarios.length === 0) {
+        <p class="ayuda">Aún no hay inventarios. Crea uno en «1. Inventario físico».</p>
+        }
+    </div>
+
+    @if (avance) {
+    <div class="bloque">
+        <div class="datos-cabecera">
+            <div><span class="etiqueta">No. Inventario</span><strong>{{avance.nroDocum}}</strong></div>
+            <div><span class="etiqueta">Estado</span><strong>
+                <span class="chip estado-{{avance.estadoInventario.toLowerCase()}}">{{avance.estadoInventario}}</span></strong></div>
+            <div><span class="etiqueta">Bodega</span><strong>{{avance.nomBodega}}</strong></div>
+            <div><span class="etiqueta">Estado de stock</span><strong>{{avance.nomEstado}}</strong></div>
+            <div><span class="etiqueta">Foto de stock</span><strong>{{avance.fechaFoto | date: 'dd/MM/yyyy HH:mm'}}</strong></div>
+            <div><span class="etiqueta">Conteo</span><strong>{{avance.conteoCiego ? 'Ciego' : 'Con teórica visible'}}</strong></div>
+            <div><span class="etiqueta">Líneas contadas</span><strong>{{avance.totalContadas}} de {{avance.totalLineas}}</strong></div>
+            <div><span class="etiqueta">Tolerancia</span>
+                <strong>{{avance.toleranciaPct != null ? avance.toleranciaPct + ' %' : 'Sin configurar'}}</strong></div>
+            @if (avance.fechaCierre) {
+            <div><span class="etiqueta">Cerrado</span>
+                <strong>{{avance.fechaCierre | date: 'dd/MM/yyyy HH:mm'}} · {{avance.usuarioCierre}}</strong></div>
+            }
+        </div>
+    </div>
+
+    <div class="bloque">
+        <h3>Equipos de conteo</h3>
+        <p class="ayuda">
+            Cada responsable descarga el Excel de su equipo, digita el «Conteo real» y lo sube aquí.
+            Celda vacía = no contado · 0 = contado en cero. Volver a subir un archivo reemplaza el conteo anterior de ese equipo.
+        </p>
+
+        <div class="tabla-scroll">
+            <table mat-table [dataSource]="avance.equipos" class="tabla-compacta">
+
+                <ng-container matColumnDef="equipo">
+                    <th mat-header-cell *matHeaderCellDef>Equipo</th>
+                    <td mat-cell *matCellDef="let e">{{e.nroEquipo}}</td>
+                </ng-container>
+                <ng-container matColumnDef="responsable">
+                    <th mat-header-cell *matHeaderCellDef>Responsable del Excel</th>
+                    <td mat-cell *matCellDef="let e">{{e.responsable}}</td>
+                </ng-container>
+                <ng-container matColumnDef="integrantes">
+                    <th mat-header-cell *matHeaderCellDef>Integrantes</th>
+                    <td mat-cell *matCellDef="let e">{{e.integrantes.join(', ') || '—'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="avance">
+                    <th mat-header-cell *matHeaderCellDef>Avance</th>
+                    <td mat-cell *matCellDef="let e">
+                        <div class="celda-avance">
+                            <mat-progress-bar mode="determinate" [value]="porcentaje(e)"></mat-progress-bar>
+                            <span>{{e.contadas}} de {{e.lineas}}</span>
+                        </div>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="estado">
+                    <th mat-header-cell *matHeaderCellDef>Estado</th>
+                    <td mat-cell *matCellDef="let e">
+                        <span class="chip equipo-{{e.estado.toLowerCase()}}">
+                            {{e.estado === 'COMPLETO' ? 'Completo' : e.estado === 'PARCIAL' ? 'Parcial' : 'Pendiente'}}
+                        </span>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="ultimaCarga">
+                    <th mat-header-cell *matHeaderCellDef>Última carga</th>
+                    <td mat-cell *matCellDef="let e">
+                        @if (e.fechaCarga) {
+                        {{e.fechaCarga | date: 'dd/MM/yyyy HH:mm'}} · {{e.usuarioCarga}}
+                        } @else {
+                        —
+                        }
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="acciones">
+                    <th mat-header-cell *matHeaderCellDef>Acciones</th>
+                    <td mat-cell *matCellDef="let e">
+                        <button mat-stroked-button type="button" (click)="descargarExcel(e)" [disabled]="e.lineas === 0">
+                            <mat-icon>download</mat-icon> Excel
+                        </button>
+                        <button mat-stroked-button type="button" class="boton-subir" (click)="elegirArchivo(e)"
+                            [disabled]="!puedeCargar || e.lineas === 0">
+                            <mat-icon>upload</mat-icon> Subir conteo
+                        </button>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasEquipos"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnasEquipos;"></tr>
+            </table>
+        </div>
+
+        @if (procesando) {
+        <mat-progress-bar mode="indeterminate" class="barra-proceso"></mat-progress-bar>
+        }
+    </div>
+
+    @if (resultado) {
+    <div class="bloque resultado" [class.resultado-error]="resultado.status === 'error'"
+        [class.resultado-ok]="resultado.status === 'success'">
+        <h3>
+            <mat-icon>{{resultado.status === 'success' ? 'check_circle' : 'error'}}</mat-icon>
+            Equipo {{equipoResultado}}: {{resultado.message}}
+        </h3>
+        @if (resultado.errores.length > 0) {
+        <div class="tabla-scroll">
+            <table mat-table [dataSource]="resultado.errores" class="tabla-compacta">
+                <ng-container matColumnDef="fila">
+                    <th mat-header-cell *matHeaderCellDef>Fila</th>
+                    <td mat-cell *matCellDef="let er">{{er.fila}}</td>
+                </ng-container>
+                <ng-container matColumnDef="mensaje">
+                    <th mat-header-cell *matHeaderCellDef>Detalle</th>
+                    <td mat-cell *matCellDef="let er">{{er.mensaje}}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="['fila', 'mensaje']"></tr>
+                <tr mat-row *matRowDef="let row; columns: ['fila', 'mensaje'];"></tr>
+            </table>
+        </div>
+        }
+    </div>
+    }
+
+    @if (avance.totalContadas > 0 && resumen) {
+    <div class="bloque">
+        <h3>Revisión de diferencias</h3>
+        <p class="ayuda">
+            Diferencia = conteo (o reconteo) − (teórica de la foto + movimientos posteriores a la foto).
+            @if (avance.toleranciaPct == null && avance.toleranciaValor == null) {
+            <strong>Este inventario no tiene tolerancia configurada</strong>, por eso ninguna línea se marca como
+            «fuera de tolerancia» (se define en Configuración de Stock y aplica a los inventarios nuevos).
+            }
+        </p>
+
+        <div class="resumen-dif">
+            <div><span class="etiqueta">Contadas</span><strong>{{resumen.contadas}} de {{resumen.totalLineas}}</strong></div>
+            <div><span class="etiqueta">Con diferencia</span><strong>{{resumen.conDiferencia}}</strong></div>
+            <div><span class="etiqueta">Fuera de tolerancia</span><strong>{{resumen.fueraTolerancia}}</strong></div>
+            <div><span class="etiqueta">Sobrantes</span>
+                <strong class="dif-pos">+{{resumen.sobrantesUnid}} u · {{dinero(resumen.sobrantesValor)}}</strong></div>
+            <div><span class="etiqueta">Faltantes</span>
+                <strong class="dif-neg">−{{resumen.faltantesUnid}} u · {{dinero(resumen.faltantesValor)}}</strong></div>
+            <div><span class="etiqueta" matTooltip="Sobrantes menos faltantes, valorizados al costo">Neto ($)</span>
+                <strong>{{dinero(neto)}}</strong></div>
+        </div>
+
+        <div class="filtros-dif">
+            <mat-form-field class="form-field-compacto" appearance="outline">
+                <mat-label>Mostrar</mat-label>
+                <mat-select [formControl]="filtroControl">
+                    <mat-option value="TODAS">Todas</mat-option>
+                    <mat-option value="CON_DIFERENCIA">Con diferencia</mat-option>
+                    <mat-option value="FUERA_TOLERANCIA">Fuera de tolerancia</mat-option>
+                    <mat-option value="SIN_CONTAR">Sin contar</mat-option>
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field class="form-field-compacto" appearance="outline">
+                <mat-label>Categoría</mat-label>
+                <mat-select [formControl]="categoriaControl">
+                    <mat-option [value]="null">Todas</mat-option>
+                    @for (c of categoriasFiltro; track c.id) {
+                    <mat-option [value]="c.id">{{c.nombre}}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field class="form-field-compacto" appearance="outline">
+                <mat-label>Subcategoría</mat-label>
+                <mat-select [formControl]="subcategoriaControl">
+                    <mat-option [value]="null">Todas</mat-option>
+                    @for (s of subcategoriasFiltro; track s.idSubcategoria) {
+                    <mat-option [value]="s.idSubcategoria">{{s.nomSubcategoria}}</mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <mat-form-field class="form-field-compacto buscar-dif" appearance="outline">
+                <mat-label>Buscar artículo, código o código de barras</mat-label>
+                <input matInput [formControl]="textoControl">
+                <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+        </div>
+
+        <div class="tabla-scroll tabla-dif">
+            <table mat-table [dataSource]="difs" class="tabla-compacta">
+                <ng-container matColumnDef="articulo">
+                    <th mat-header-cell *matHeaderCellDef>Artículo</th>
+                    <td mat-cell *matCellDef="let l">
+                        <div>{{l.nomArticulo}}</div>
+                        <div class="sub-articulo">{{l.codArticulo}} · {{l.nomSubcategoria}}</div>
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="barras">
+                    <th mat-header-cell *matHeaderCellDef>Código de barras</th>
+                    <td mat-cell *matCellDef="let l">{{l.codBarra}}</td>
+                </ng-container>
+                <ng-container matColumnDef="lote">
+                    <th mat-header-cell *matHeaderCellDef>Lote</th>
+                    <td mat-cell *matCellDef="let l">{{l.codigoLote || '—'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="teorica">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Teórica</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">{{l.cantTeorica}}</td>
+                </ng-container>
+                <ng-container matColumnDef="movimientos">
+                    <th mat-header-cell *matHeaderCellDef class="text-right" matTooltip="Movimientos de stock posteriores a la foto, hasta que el equipo subió su conteo">Mov. posteriores</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">{{l.movPosteriores}}</td>
+                </ng-container>
+                <ng-container matColumnDef="contada">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Contada</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">{{l.cantContada ?? '—'}}</td>
+                </ng-container>
+                <ng-container matColumnDef="reconteo">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Reconteo</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">
+                        @if (l.editableReconteo && avance.estadoInventario !== 'CERRADO') {
+                        <input #rc class="input-reconteo" type="number" min="0" step="1" placeholder="—"
+                            [value]="l.cantReconteo ?? ''" (change)="guardarReconteo(l, rc.value)"
+                            (keydown.enter)="rc.blur()" aria-label="Reconteo">
+                        } @else {
+                        {{l.cantReconteo ?? '—'}}
+                        }
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="diferencia">
+                    <th mat-header-cell *matHeaderCellDef class="text-right">Diferencia</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">
+                        @if (l.diferencia == null) {
+                        —
+                        } @else {
+                        <strong [class.dif-pos]="l.diferencia > 0" [class.dif-neg]="l.diferencia < 0">
+                            {{l.diferencia > 0 ? '+' : ''}}{{l.diferencia}}</strong>
+                        }
+                    </td>
+                </ng-container>
+                <ng-container matColumnDef="valor">
+                    <th mat-header-cell *matHeaderCellDef class="text-right" matTooltip="Diferencia por el costo unitario">Valor ($)</th>
+                    <td mat-cell *matCellDef="let l" class="text-right">{{dinero(l.valorDiferencia)}}</td>
+                </ng-container>
+                <ng-container matColumnDef="estado">
+                    <th mat-header-cell *matHeaderCellDef>Estado</th>
+                    <td mat-cell *matCellDef="let l">
+                        <span class="chip linea-{{l.estado.toLowerCase()}}">{{etiquetaEstado(l.estado)}}</span>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasDifs; sticky: true"></tr>
+                <tr mat-row *matRowDef="let row; columns: columnasDifs;"></tr>
+            </table>
+            @if (difs.length === 0 && !cargandoDifs) {
+            <p class="sin-resultados">No hay líneas con ese filtro.</p>
+            }
+        </div>
+        <mat-paginator [length]="totalDifs" [pageSize]="sizeDif" [pageSizeOptions]="sizeOptions"
+            [pageIndex]="paginaDif" (page)="cambiarPaginaDif($event)" showFirstLastButtons></mat-paginator>
+    </div>
+    }
+
+    <mat-card-actions class="mat-accion-botones">
+        <button mat-raised-button type="button" (click)="descargarTodos()">
+            <mat-icon>folder_zip</mat-icon> Descargar todos (ZIP)
+        </button>
+        @if (avance.estadoInventario !== 'CERRADO') {
+        <button mat-raised-button type="button" (click)="finalizarConteo()"
+            [disabled]="avance.totalContadas === 0 || avance.estadoInventario === 'CONTADO' && sinContar === 0">
+            Dar por terminado el conteo
+        </button>
+        <span [matTooltip]="motivoNoAprobar">
+            <button mat-raised-button color="primary" type="button" (click)="aprobar()"
+                [disabled]="motivoNoAprobar !== '' || aprobando">
+                <mat-icon>task_alt</mat-icon> Aprobar y ajustar stock
+            </button>
+        </span>
+        }
+    </mat-card-actions>
+    }
+</mat-card>
