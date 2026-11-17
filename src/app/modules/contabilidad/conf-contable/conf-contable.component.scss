@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  background-color: var(--nk-workspace-bg);
+  padding: 8px;
+}
+
+.titulo-con-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.bloque {
+  border: 1px solid var(--nk-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0 0 12px 0;
+    font-size: 15px;
+    color: var(--nk-text);
+  }
+}
+
+.fila-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.texto-toggle {
+  display: flex;
+  flex-direction: column;
+}
+
+.nombre-toggle {
+  font-weight: 500;
+}
+
+.ayuda-toggle {
+  font-size: 12px;
+  color: var(--nk-text-secondary);
+  margin: 2px 0 0 0;
+}
+
+.ayuda-bloqueo {
+  color: var(--nk-warning-text);
+}
+
+.mat-accion-botones {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 16px 16px;
+}
+
+.contenido-tab {
+  padding-top: 16px;
+}
+
+.grid-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 16px;
+}

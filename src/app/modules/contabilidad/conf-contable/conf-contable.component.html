@@ -1,0 +1,183 @@
+<form [formGroup]="formulario">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <span>CONFIGURACIÓN CONTABLE</span>
+                <button mat-icon-button type="button" (click)="verHistorialAuditoria()" matTooltip="Ver historial">
+                    <mat-icon>history</mat-icon>
+                </button>
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+        <mat-card-content class="mat-content">
+
+            <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+
+                <mat-tab label="General">
+                    <div class="contenido-tab">
+
+                        <div class="bloque">
+                            <h3>Nivel de uso</h3>
+                            <p class="ayuda-toggle">
+                                Es una guía de cuánto detalle lleva la contabilidad de esta empresa. Se puede subir de nivel
+                                más adelante sin perder información.
+                            </p>
+                            <div class="grid-campos">
+                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-label>Nivel</mat-label>
+                                    <mat-select formControlName="nivelUso">
+                                        @for (o of opcionesNivel; track o.valor) {
+                                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-label>Inicio de la contabilidad</mat-label>
+                                    <input matInput type="date" formControlName="fechaInicio">
+                                </mat-form-field>
+                            </div>
+                        </div>
+
+                        <div class="bloque">
+                            <h3>Dimensiones de análisis</h3>
+                            <p class="ayuda-toggle">
+                                Apagada una dimensión, el sistema no la pide ni la muestra, aunque una cuenta o un auxiliar
+                                la marque como obligatoria.
+                            </p>
+                            <div class="fila-toggle">
+                                <div class="texto-toggle">
+                                    <span class="nombre-toggle">Usar centros de costo</span>
+                                    <span class="ayuda-toggle">Permite analizar ingresos y gastos por área o centro.</span>
+                                </div>
+                                <mat-slide-toggle formControlName="usaCentroCosto" color="primary"></mat-slide-toggle>
+                            </div>
+                            <div class="fila-toggle">
+                                <div class="texto-toggle">
+                                    <span class="nombre-toggle">Usar negocios</span>
+                                    <span class="ayuda-toggle">Permite separar los resultados por línea de negocio.</span>
+                                </div>
+                                <mat-slide-toggle formControlName="usaNegocio" color="primary"></mat-slide-toggle>
+                            </div>
+                            <div class="fila-toggle">
+                                <div class="texto-toggle">
+                                    <span class="nombre-toggle">Usar sucursales</span>
+                                    <span class="ayuda-toggle">Permite analizar la contabilidad por sucursal.</span>
+                                </div>
+                                <mat-slide-toggle formControlName="usaSucursal" color="primary"></mat-slide-toggle>
+                            </div>
+                        </div>
+
+                    </div>
+                </mat-tab>
+
+                <mat-tab label="Cierre contable">
+                    <div class="contenido-tab">
+                        <div class="bloque">
+                            <h3>Fecha de cierre</h3>
+                            <p class="ayuda-toggle">
+                                No se podrá crear, modificar ni anular ningún documento ni asiento con fecha igual o anterior
+                                al último día del mes indicado. Si nadie cierra, todo queda abierto. Cerrar y reabrir es un
+                                permiso aparte, pensado para el contador.
+                            </p>
+                            @if (!puedeCerrar) {
+                            <p class="ayuda-toggle ayuda-bloqueo">No tienes permiso para cambiar la fecha de cierre.</p>
+                            }
+                            <div class="grid-campos">
+                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-label>Cerrado hasta</mat-label>
+                                    <input matInput type="date" formControlName="cerradoHasta">
+                                    <mat-hint>Se ajusta al último día de ese mes. Déjalo vacío para reabrir todo.</mat-hint>
+                                </mat-form-field>
+                            </div>
+                        </div>
+                    </div>
+                </mat-tab>
+
+                <mat-tab label="Cuentas especiales">
+                    <div class="contenido-tab">
+                        @if (mostrarCuentas) {
+                        <div class="bloque">
+                            <h3>Redondeo (ajuste al peso)</h3>
+                            <p class="ayuda-toggle">
+                                Los asientos con una diferencia menor o igual a la tolerancia se cierran automáticamente contra
+                                esta cuenta.
+                            </p>
+                            <div class="grid-campos">
+                                <combo-cuenta formControlName="idCuentaRedondeo" label="Cuenta de redondeo"
+                                    tipo="imputables"></combo-cuenta>
+                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-label>Tolerancia</mat-label>
+                                    <input matInput type="number" min="0" formControlName="toleranciaRedondeo">
+                                    <mat-error>La tolerancia no puede ser negativa</mat-error>
+                                </mat-form-field>
+                            </div>
+                        </div>
+
+                        <div class="bloque">
+                            <h3>Cierre de ejercicio</h3>
+                            <p class="ayuda-toggle">
+                                Cuentas que usará el proceso anual que lleva ingresos y gastos a utilidades.
+                            </p>
+                            <div class="grid-campos">
+                                <combo-cuenta formControlName="idCuentaResultado" label="Resultado del ejercicio"
+                                    tipo="imputables"></combo-cuenta>
+                                <combo-cuenta formControlName="idCuentaUtilidades" label="Utilidades acumuladas"
+                                    tipo="imputables"></combo-cuenta>
+                            </div>
+                        </div>
+                        }
+                    </div>
+                </mat-tab>
+
+                <mat-tab label="Plantilla">
+                    <div class="contenido-tab">
+                        <div class="bloque">
+                            <h3>Plantilla de arranque</h3>
+                            @if (objeto.plantillaAplicada) {
+                            <p class="ayuda-toggle">
+                                Plantilla aplicada: <strong>{{objeto.plantillaAplicada}}</strong>. Ajusta las cuentas desde el
+                                Plan de cuentas.
+                            </p>
+                            } @else if (objeto.tieneCatalogos) {
+                            <p class="ayuda-toggle">
+                                Esta empresa ya tiene catálogos contables, por eso no se puede aplicar una plantilla.
+                            </p>
+                            } @else {
+                            <p class="ayuda-toggle">
+                                Carga de una vez el plan de cuentas, los auxiliares, los rubros del balance y de resultados,
+                                los tipos de comprobante y los grupos contables de un tipo de negocio. Luego se ajusta, no se
+                                construye desde cero. Los códigos de subcuenta deben ser validados por un contador.
+                            </p>
+                            <div class="grid-campos">
+                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-label>Tipo de negocio</mat-label>
+                                    <mat-select [(value)]="plantillaElegida">
+                                        @for (p of plantillas; track p.valor) {
+                                        <mat-option [value]="p.valor">{{p.texto}}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>
+                            @if (puedeEditar) {
+                            <button mat-raised-button color="primary" type="button" (click)="aplicarPlantilla()"
+                                [disabled]="aplicando">
+                                {{ aplicando ? 'Aplicando...' : 'Aplicar plantilla' }}
+                            </button>
+                            }
+                            }
+                        </div>
+                    </div>
+                </mat-tab>
+
+            </mat-tab-group>
+
+        </mat-card-content>
+
+        <mat-card-actions class="mat-accion-botones">
+            @if (puedeEditar) {
+            <button mat-raised-button color="primary" type="button" (click)="guardar()">Guardar</button>
+            }
+        </mat-card-actions>
+    </mat-card>
+</form>

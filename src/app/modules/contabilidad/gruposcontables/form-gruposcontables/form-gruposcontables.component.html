@@ -1,0 +1,73 @@
+<form [formGroup]="formulario" #formDirective="ngForm" (ngSubmit)="enviarFormulario()">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <div class="titulo-izquierda">
+                    <button mat-icon-button color="primary" type="button" (click)="volver()">
+                        <mat-icon>list</mat-icon>
+                    </button>
+                    <span>{{titulo_form}}</span>
+                </div>
+                @if (isEditMode) {
+                <button mat-icon-button color="primary" type="button" (click)="verHistorialAuditoria()"
+                    title="Ver historial de auditoría">
+                    <mat-icon>info</mat-icon>
+                </button>
+                }
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+        <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
+
+            <mat-tab label="Datos Generales">
+
+                <div class="bloque grid-campos">
+            <div>
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Codigo</mat-label>
+                    <input matInput formControlName="codigo" [readonly]="isReadOnly || isEditMode" maxlength="15">
+                    <mat-error>Codigo requerido</mat-error>
+                </mat-form-field>
+            </div>
+            <div>
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Nombre</mat-label>
+                    <input matInput formControlName="nombre" maxlength="100">
+                    <mat-error>Nombre requerido</mat-error>
+                </mat-form-field>
+            </div>
+            <div>
+                <combo-cuenta formControlName="idCuentaInventario" label="Cuenta de inventario" tipo="imputables"></combo-cuenta>
+            </div>
+            <div>
+                <combo-cuenta formControlName="idCuentaIngreso" label="Cuenta de ingreso" tipo="imputables"></combo-cuenta>
+            </div>
+            <div>
+                <combo-cuenta formControlName="idCuentaCosto" label="Cuenta de costo de ventas" tipo="imputables"></combo-cuenta>
+            </div>
+            <div>
+                <combo-cuenta formControlName="idCuentaDevolucionVenta" label="Cuenta de devolucion en ventas" tipo="imputables"></combo-cuenta>
+            </div>
+            <div>
+                <combo-cuenta formControlName="idCuentaGasto" label="Cuenta de gasto (servicios sin stock)" tipo="imputables"></combo-cuenta>
+            </div>
+            <div>
+                <section class="example-section">
+                    <mat-checkbox formControlName="activo" color="primary">Activo</mat-checkbox>
+                </section>
+            </div>
+                </div>
+            </mat-tab>
+
+        </mat-tab-group>
+        <br>
+
+        <mat-card-actions class="mat-accion-botones">
+            <button mat-raised-button color="primary" type="submit" *ngIf="!isReadOnly">Guardar</button>
+            <br>
+            <button mat-raised-button color="warn" type="button" *ngIf="!isReadOnly" (click)="volver()">Cancelar</button>
+        </mat-card-actions>
+
+    </mat-card>
+
+</form>

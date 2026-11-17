@@ -1,0 +1,19 @@
+<mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+    <mat-label>{{ label() }}</mat-label>
+    <input type="text" matInput placeholder="Codigo o nombre" [formControl]="busqueda" [matAutocomplete]="auto"
+        (blur)="alSalir()">
+
+    @if (busqueda.value && !busqueda.disabled) {
+    <button mat-icon-button matSuffix type="button" (click)="limpiar($event)">
+        <mat-icon>close</mat-icon>
+    </button>
+    }
+</mat-form-field>
+
+<mat-autocomplete #auto="matAutocomplete" [displayWith]="mostrar" (optionSelected)="alElegir($event)">
+    @for (c of opciones; track c.id) {
+    <mat-option [value]="c">
+        {{ c.codigo }} - <small>{{ c.nombre }}</small>
+    </mat-option>
+    }
+</mat-autocomplete>

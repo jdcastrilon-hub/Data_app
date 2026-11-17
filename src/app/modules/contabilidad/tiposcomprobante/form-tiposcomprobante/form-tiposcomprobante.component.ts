@@ -1,0 +1,195 @@
+import { Component, ViewChild } from '@angular/core';
+import { modules_depencias } from '../../../dependencias/modules_depencias.module';
+import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
+import { TipoComprobante } from '../../../../core/models/Contabilidad/TipoComprobante';
+import { Auditoria } from '../../../../core/models/core/Auditoria';
+import { TipoComprobanteService } from '../../../../core/services/Contabilidad/tiposcomprobante.service';
+import { AuditoriaService } from '../../../../core/services/core/auditoria.service';
+import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
+import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+
+
+@Component({
+  selector: 'form-cont-tiposcomprobante',
+  imports: [modules_depencias, ReactiveFormsModule, FormsModule, RouterModule, MatCheckboxModule],
+  templateUrl: './form-tiposcomprobante.component.html',
+  styleUrl: './form-tiposcomprobante.component.scss'
+})
+export class FormTipoComprobanteComponent {
+
+  formulario!: FormGroup;
+  titulo_form!: string;
+
+  objeto!: TipoComprobante;
+  idActual?: number;
+  isEditMode: boolean = false;
+  isReadOnly: boolean = false;
+
+  opciones_origen = [{ valor: 'SISTEMA', texto: 'Sistema' }, { valor: 'MANUAL', texto: 'Manual' }];
+  opciones_permiteManual = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
+
+
+  @ViewChild('formDirective') formDirective!: NgForm;
+
+  constructor(
+    private fb: FormBuilder,
+    private service: TipoComprobanteService,
+    private logAuditoria: AuditoriaService,
+    private notificacion: NotificacionesService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private dialog: MatDialog
+  ) {
+    this.objeto = new TipoComprobante();
+  }
+
+  volver(): void {
+    this.router.navigate(['/tiposcomprobante']);
+  }
+
+  ngOnInit(): void {
+    this.formulario = this.fb.group({
+      id: [null],
+      codigo: ['', [Validators.required, Validators.maxLength(4)]],
+      nombre: ['', [Validators.required, Validators.maxLength(80)]],
+      origen: ['MANUAL', [Validators.required]],
+      documentoSistema: [null, [Validators.maxLength(16)]],
+      permiteManual: [null],
+      activo: [true],
+      logs: this.fb.array([]),
+    });
+
+
+
+    this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
+    if (this.isReadOnly) {
+      this.formulario.disable();
+    }
+
+    this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+
+      if (id) {
+        this.isEditMode = true;
+        this.idActual = Number(id);
+        this.titulo_form = this.isReadOnly ? "DETALLE TIPOS DE COMPROBANTE" : "ACTUALIZACION TIPOS DE COMPROBANTE";
+        this.modoEdicion(Number(id));
+      } else {
+        this.isEditMode = false;
+        this.titulo_form = "REGISTRO DE TIPOS DE COMPROBANTE";
+        this.objeto = new TipoComprobante();
+        this.formulario.get('activo')?.patchValue(true);
+      }
+    });
+  }
+
+  modoEdicion(id: number): void {
+    this.service.getById(id).subscribe({
+      next: (data: TipoComprobante) => {
+        this.objeto = data;
+        this.formulario.get('id')?.patchValue(data.id);
+        this.formulario.get('codigo')?.patchValue(data.codigo ?? '');
+        this.formulario.get('nombre')?.patchValue(data.nombre ?? '');
+        this.formulario.get('origen')?.patchValue(data.origen ?? 'MANUAL');
+        this.formulario.get('documentoSistema')?.patchValue(data.documentoSistema ?? null);
+        this.formulario.get('permiteManual')?.patchValue(data.permiteManual ?? null);
+        this.formulario.get('activo')?.patchValue(data.activo);
+        this.cargarLogsExistentes(data.logs);
+      },
+      error: (error) => {
+        console.error('Error al cargar el registro:', error);
+        this.router.navigate(['/tiposcomprobante']);
+      }
+    });
+  }
+
+  cargarLogsExistentes(logs: Auditoria[]): void {
+    const logsArray = this.formulario.get('logs') as FormArray;
+    logsArray.clear();
+    (logs ?? []).forEach(log => {
+      logsArray.push(this.fb.group({
+        operacion: [log.operacion],
+        usuario_mod: [log.usuario_mod],
+        fecha_mod: [log.fecha_mod]
+      }));
+    });
+  }
+
+  verHistorialAuditoria(): void {
+    const dialogRef = this.dialog.open(AuditoriaDialogComponent, {
+      width: '500px',
+      data: {
+        titulo: `Historial de Auditoría - ${this.objeto.codigo}`,
+        logs: this.formulario.get('logs')?.value
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(() => {
+      (document.activeElement as HTMLElement)?.blur();
+    });
+  }
+
+  enviarFormulario() {
+    if (this.formulario.invalid) {
+      this.formulario.markAllAsTouched();
+      return;
+    }
+
+    this.agregarLogAuditoria();
+
+    // La empresa la pone el servidor desde el token: no se envia
+    const cuerpo = { ...this.formulario.getRawValue(), fechaMod: new Date().toISOString() };
+
+    if (this.isEditMode) {
+      this.service.edit(cuerpo, this.objeto.id!).subscribe({
+        next: () => {
+          this.notificacion.showSuccess('¡Registro editado con éxito!');
+          this.router.navigate(['/tiposcomprobante']);
+        },
+        error: (err) => {
+          console.error('Error al guardar:', err);
+          this.notificacion.showError(err.error?.message || 'No se pudo editar el registro.');
+        }
+      });
+    } else {
+      const { id, ...bodyJson } = cuerpo;
+      this.service.save(bodyJson).subscribe({
+        next: () => {
+          this.notificacion.showSuccess('¡Registro creado con éxito!');
+          this.resetCampos();
+        },
+        error: (err) => {
+          console.error('Error al guardar:', err);
+          this.notificacion.showError(err.error?.message || 'No se pudo guardar el registro.');
+        }
+      });
+    }
+  }
+
+  resetCampos(): void {
+    this.objeto = new TipoComprobante();
+    this.formDirective.resetForm();
+    this.formulario.get('activo')?.patchValue(true);
+    this.formulario.patchValue({ codigo: '', nombre: '', origen: 'MANUAL', documentoSistema: null, permiteManual: null });
+
+    const logsArray = this.formulario.get('logs') as FormArray;
+    logsArray.clear();
+  }
+
+  agregarLogAuditoria() {
+    const logData = this.logAuditoria.generarLog(!this.isEditMode ? 'Nuevo' : 'Edicion');
+
+    const auditoriaGroup = this.fb.group({
+      operacion: [logData.operacion],
+      usuario_mod: [logData.usuario_mod],
+      fecha_mod: [logData.fecha_mod]
+    });
+
+    const logsArray = this.formulario.get('logs') as FormArray;
+    logsArray.push(auditoriaGroup);
+  }
+
+}
