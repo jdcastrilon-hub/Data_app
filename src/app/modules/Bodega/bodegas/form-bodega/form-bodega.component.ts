@@ -160,7 +160,7 @@ export class FormBodegaComponent {
         this.formulario.get('id')?.patchValue(data.id);
         this.formulario.get('codBodega')?.patchValue(data.codBodega);
         this.formulario.get('nomBodega')?.patchValue(data.nomBodega);
-        this.formulario.get('bodegaPrincipal')?.patchValue(data.bodegaPrincipal === 'S');
+        this.formulario.get('bodegaPrincipal')?.patchValue(data.bodegaPrincipal);
         this.formulario.get('manejaUbicaciones')?.patchValue(data.manejaUbicaciones === 'S');
         this.formulario.get('activo')?.patchValue(data.activo);
         this.cargarLogsExistentes(data.logs);
@@ -193,13 +193,10 @@ export class FormBodegaComponent {
   enviarFormulario() {
     //Asignacion de campos en cabezal
     console.log("enviarFormulario");
-    const estadoBodegaPrincipal = this.formulario.get('bodegaPrincipal')?.value;
     const estadoActivo = this.formulario.get('activo')?.value;
-    console.log(estadoBodegaPrincipal);
     this.formulario.patchValue({
       idSucursal: this.SelectSucursalControl.value?.id,
       fechaMod: new Date().toISOString(),
-      bodegaPrincipal: estadoBodegaPrincipal ? 'SI' : 'NO',
       manejaUbicaciones: 'N',
       activo: estadoActivo,
     });

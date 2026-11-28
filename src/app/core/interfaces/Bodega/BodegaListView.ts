@@ -2,7 +2,7 @@ export class BodegaListView {
     id!: number;
     codBodega!: string;
     nomBodega!: string;
-    bodegaPrincipal!: string;
+    bodegaPrincipal!: boolean;
     activo!: boolean;
     fechaMod! :Date;
 

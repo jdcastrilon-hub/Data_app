@@ -5,7 +5,7 @@ export class Bodega {
     idSucursal!: number;
     codBodega!: string;
     nomBodega!: string;
-    bodegaPrincipal!: string;
+    bodegaPrincipal!: boolean;
     manejaUbicaciones!: string;
     activo!: boolean;
     fechaMod!: Date;
