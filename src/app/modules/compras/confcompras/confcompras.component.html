@@ -54,7 +54,9 @@
         </mat-card-content>
 
         <mat-card-actions class="mat-accion-botones">
+            @if (puedeEditar) {
             <button mat-raised-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">Guardar</button>
+            }
         </mat-card-actions>
     </mat-card>
 </form>

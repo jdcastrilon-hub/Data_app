@@ -26,7 +26,7 @@ export class RubroContableListComponent {
 
   lista: RubroContableView[] = [];
   dataSource!: MatTableDataSource<RubroContableView>;
-  Columnas: string[] = ['codigo', 'nombre', 'estado', 'orden', 'estado', 'fecha', 'actions'];
+  Columnas: string[] = ['codigo', 'nombre', 'estadoFinanciero', 'orden', 'estado', 'fecha', 'actions'];
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   buscadorControl = new FormControl('');

@@ -8,6 +8,10 @@
                 </a>
                 }
                 <span>{{titulo_form}}</span>
+                @if (isReadOnly && formulario.get('idTrans')?.value) {
+                <boton-imprimir [idDocumento]="formulario.get('idTrans')?.value" [generador]="generarCopiaTirilla"
+                    etiqueta="Imprimir tirilla"></boton-imprimir>
+                }
             </mat-card-title>
         </mat-card-header>
         <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
@@ -38,9 +42,7 @@
                 <div fxFlex="15">
                     <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
                         <mat-label>Fecha Cierre</mat-label>
-                        <input matInput [matDatepicker]="picker" formControlName="fechaCierre">
-                        <mat-datepicker-toggle matIconSuffix [for]="picker"
-                            [disabled]="isReadOnly"></mat-datepicker-toggle>
+                        <input matInput [matDatepicker]="picker" formControlName="fechaCierre" readonly>
                         <mat-datepicker #picker></mat-datepicker>
                     </mat-form-field>
                 </div>
@@ -52,8 +54,11 @@
                 </div>
                 <div fxFlex="35">
                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                        <mat-label>Observacion</mat-label>
-                        <input matInput formControlName="observacion">
+                        <mat-label>{{ requiereObservacion ? 'Explica la diferencia' : 'Observacion' }}</mat-label>
+                        <input matInput formControlName="observacion" maxlength="250" [required]="requiereObservacion">
+                        @if (requiereObservacion && formulario.get('observacion')?.invalid) {
+                        <mat-error>Obligatoria porque el arqueo no cuadró.</mat-error>
+                        }
                     </mat-form-field>
                 </div>
             </div>
@@ -88,6 +93,23 @@
                     }}</div>
                 <div [ngClass]="{'valor-positivo': diferenciaGeneralCiega > 0, 'valor-negativo': diferenciaGeneralCiega < 0}">
                     <span class="label">Diferencia:</span> {{ formatearMoneda(diferenciaGeneralCiega) }}
+                    ({{ tipoDescuadre(diferenciaGeneralCiega) }})
+                </div>
+            </div>
+            @if (requiereObservacion) {
+            <p class="aviso-descuadre">
+                El arqueo no cuadró. Revisa el detalle de cada concepto y explica la diferencia en el campo
+                de observación para poder cerrar el turno.
+            </p>
+            }
+            } @else {
+            <div class="resumen-comparacion-ciega mat-elevation-z1">
+                @if (efectivoContadoCierre !== null) {
+                <div><span class="label">Efectivo Contado:</span> {{ formatearMoneda(efectivoContadoCierre) }}</div>
+                }
+                <div [ngClass]="{'valor-positivo': formulario.get('impDescuadre')?.value > 0, 'valor-negativo': formulario.get('impDescuadre')?.value < 0}">
+                    <span class="label">Descuadre:</span> {{ formatearMoneda(formulario.get('impDescuadre')?.value) }}
+                    ({{ tipoDescuadre(formulario.get('impDescuadre')?.value) }})
                 </div>
             </div>
             }
@@ -117,30 +139,6 @@
                         </td>
                         <td mat-footer-cell *matFooterCellDef class="text-right">
                             <strong>{{ formatearMoneda(formulario.get('impTotal')?.value) }}</strong>
-                        </td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="valorUsuario">
-                        <th mat-header-cell *matHeaderCellDef class="text-right">Valor Contado</th>
-                        <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i"
-                            class="text-right celda-valor-usuario">
-                            <input matInput type="number" formControlName="valorUsuario" class="text-right">
-                            <mat-error *ngIf="row.get('valorUsuario')?.hasError('required')">
-                                Requerido.
-                            </mat-error>
-                        </td>
-                        <td mat-footer-cell *matFooterCellDef></td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="diferencia">
-                        <th mat-header-cell *matHeaderCellDef class="text-right">Diferencia</th>
-                        <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i" class="text-right"
-                            [ngClass]="{'valor-positivo': row.get('diferencia')?.value > 0, 'valor-negativo': row.get('diferencia')?.value < 0}">
-                            {{ formatearMoneda(row.get('diferencia')?.value) }}
-                        </td>
-                        <td mat-footer-cell *matFooterCellDef class="text-right"
-                            [ngClass]="{'valor-positivo': formulario.get('impDescuadre')?.value > 0, 'valor-negativo': formulario.get('impDescuadre')?.value < 0}">
-                            <strong>{{ formatearMoneda(formulario.get('impDescuadre')?.value) }}</strong>
                         </td>
                     </ng-container>
 
@@ -174,7 +172,7 @@
         <br>
 
         <mat-card-actions class="mat-accion-botones">
-            <button mat-raised-button color="primary" type="submit"
+            <button mat-raised-button color="primary" type="submit" [disabled]="guardando"
                 *ngIf="!isReadOnly && faseCierre === 'revelado'">Cerrar Turno</button>
             <br>
             <button mat-raised-button color="warn" type="button" *ngIf="!isReadOnly && puedeSalir"

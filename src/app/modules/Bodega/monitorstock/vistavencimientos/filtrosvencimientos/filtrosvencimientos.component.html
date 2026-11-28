@@ -76,7 +76,7 @@
         </mat-form-field>
       </div>
       <div fxFlex>
-        <combo-articulo-multiple [porCodigoBarra]="true" [seleccionados]="articulosSeleccionados"
+        <combo-articulo-multiple [porCodigoBarra]="true" [soloInventariables]="true" [seleccionados]="articulosSeleccionados"
           (seleccionadosChange)="alCambiarArticulos($event)"></combo-articulo-multiple>
       </div>
       <div class="btn-consultar-wrapper" fxFlex="0 0 auto">

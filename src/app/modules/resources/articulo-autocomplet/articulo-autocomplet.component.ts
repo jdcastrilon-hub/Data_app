@@ -39,6 +39,10 @@ export class ArticuloAutocompletComponent implements OnInit, ControlValueAccesso
   onTouched: any = () => { };
 
   @Input() activarAutoCompletar = false;
+  // true en las pantallas de venta: la lista solo trae los articulos marcados "Se vende"
+  @Input() soloVendibles = false;
+  // true en los documentos de stock (ajuste, traslado, compra): no ofrece servicios, que no mueven inventario
+  @Input() soloInventariables = false;
   @Input() mostrarOpcionCrear = false;
   @Output() crearNuevo = new EventEmitter<string>();
 
@@ -72,7 +76,7 @@ export class ArticuloAutocompletComponent implements OnInit, ControlValueAccesso
       distinctUntilChanged(),
       switchMap(value => {
         if (typeof value === 'string' && value.length > 2) {
-          return this.articuloService.SearchCodigoBarra(value);
+          return this.articuloService.SearchCodigoBarra(value, this.soloVendibles, this.soloInventariables);
         }
         return of([]);
       })

@@ -42,7 +42,9 @@
             <tbody>
                 @for (formulario of formularios; track formulario.idMenu) {
                 <tr>
-                    <td class="col-formulario">{{formulario.nombre}}</td>
+                    <td class="col-formulario">
+                        @if (formulario.ubicacion) {<span class="ubicacion">{{formulario.ubicacion}} › </span>}{{formulario.nombre}}
+                    </td>
                     @for (columna of columnasAcciones; track columna.codigo) {
                     <td class="col-check">
                         @if (buscarAccion(formulario, columna.codigo); as accion) {

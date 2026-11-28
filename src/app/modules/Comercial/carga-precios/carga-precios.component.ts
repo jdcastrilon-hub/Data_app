@@ -9,6 +9,10 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { CargapreciosService } from '../../../core/services/Ventas/cargaprecios.service';
 import { CargapreciosListStateService } from '../../../core/services/Ventas/cargaprecios-list-state.service';
 import { CargaPreciosListView } from '../../../core/interfaces/Comercial/CargaPreciosListView';
+import { PermisosStateService } from '../../../core/services/core/permisos-state.service';
+
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'VEN_CARGA';
 
 @Component({
   selector: 'carga-precios',
@@ -34,13 +38,20 @@ export class CargaPreciosComponent {
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
+  puedeCrear = false;
+
   constructor(
     private service: CargapreciosService,
     private router: Router,
-    private listState: CargapreciosListStateService
+    private listState: CargapreciosListStateService,
+    private permisosState: PermisosStateService
   ) { }
 
   ngOnInit() {
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeCrear = this.permisosState.tienePermiso(MENU_CODIGO, 'CREAR');
+    });
+
     // Restaura el filtro/pagina donde haya quedado la ultima vez.
     this.buscadorControl.setValue(this.listState.texto, { emitEvent: false });
     this.paginaActual = this.listState.page;

@@ -3,6 +3,18 @@ import { permisoGuard } from '../../core/guards/permiso.guard';
 import { cambiosSinGuardarGuard } from '../../core/guards/cambios-sin-guardar.guard';
 
 export const COMERCIAL_ROUTES: Routes = [
+    // Servicios: la misma lista y el mismo formulario de articulos, abiertos por la puerta de Comercial
+    // (tipo fijo Servicio, permiso VEN_SERV, sin codigos de barra ni datos de stock).
+    { path: 'servicios', loadComponent: () => import('../Bodega/articulos-stock/articulos-stock.component').then(m => m.ArticulosStockComponent), title: 'Servicios', data: { puerta: 'servicio' } },
+    {
+        path: 'servicios/new', loadComponent: () => import('../Bodega/articulos-stock/form-articulo/form-articulo.component').then(m => m.FormArticuloComponent), title: 'Nuevo servicio',
+        canActivate: [permisoGuard], data: { puerta: 'servicio', menuCodigo: 'VEN_SERV', accion: 'CREAR' }
+    },
+    { path: 'servicios/view/:id', loadComponent: () => import('../Bodega/articulos-stock/form-articulo/form-articulo.component').then(m => m.FormArticuloComponent), title: 'Servicio', data: { puerta: 'servicio' } },
+    {
+        path: 'servicios/edit/:id', loadComponent: () => import('../Bodega/articulos-stock/form-articulo/form-articulo.component').then(m => m.FormArticuloComponent), title: 'Editar servicio',
+        canActivate: [permisoGuard], data: { puerta: 'servicio', menuCodigo: 'VEN_SERV', accion: 'EDITAR' }
+    },
     { path: 'clientes', loadComponent: () => import('./clientes/clientes.component').then(m => m.ClientesComponent), title: 'Clientes' },
     {
         path: 'clientes/new', loadComponent: () => import('./clientes/form-cliente/form-cliente.component').then(m => m.FormClienteComponent), title: 'Nuevo cliente',
@@ -60,10 +72,10 @@ export const COMERCIAL_ROUTES: Routes = [
     { path: 'listaprecios/new', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Nueva lista de precios' },
     { path: 'listaprecios/view/:id', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Lista de precios' },
     { path: 'listaprecios/edit/:id', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Editar lista de precios' },
-    { path: 'cargaprecios', loadComponent: () => import('./carga-precios/carga-precios.component').then(m => m.CargaPreciosComponent), title: 'Carga Masiva de Precios' },
-    { path: 'cargaprecios/new', loadComponent: () => import('./carga-precios/form-carga-precios/form-carga-precios.component').then(m => m.FormCargaPreciosComponent), title: 'Nueva carga de precios' },
-    { path: 'cargaprecios/view/:id', loadComponent: () => import('./carga-precios/form-carga-precios/form-carga-precios.component').then(m => m.FormCargaPreciosComponent), title: 'Carga de precios' },
-    { path: 'confcomercial', loadComponent: () => import('./confcomercial/confcomercial.component').then(m => m.ConfcomercialComponent), title: 'Configuración Comercial' },
+    { path: 'cargaprecios', loadComponent: () => import('./carga-precios/carga-precios.component').then(m => m.CargaPreciosComponent), title: 'Carga Masiva de Precios', canActivate: [permisoGuard], data: { menuCodigo: 'VEN_CARGA', accion: 'VER' } },
+    { path: 'cargaprecios/new', loadComponent: () => import('./carga-precios/form-carga-precios/form-carga-precios.component').then(m => m.FormCargaPreciosComponent), title: 'Nueva carga de precios', canActivate: [permisoGuard], data: { menuCodigo: 'VEN_CARGA', accion: 'CREAR' } },
+    { path: 'cargaprecios/view/:id', loadComponent: () => import('./carga-precios/form-carga-precios/form-carga-precios.component').then(m => m.FormCargaPreciosComponent), title: 'Carga de precios', canActivate: [permisoGuard], data: { menuCodigo: 'VEN_CARGA', accion: 'VER' } },
+    { path: 'confcomercial', loadComponent: () => import('./confcomercial/confcomercial.component').then(m => m.ConfcomercialComponent), title: 'Configuración Comercial', canActivate: [permisoGuard], data: { menuCodigo: 'VEN_CONF', accion: 'VER' } },
     { path: 'devolucionventas', loadComponent: () => import('./devolucion-ventas/devolucion-ventas.component').then(m => m.DevolucionVentasComponent), title: 'Nota Crédito' },
     {
         path: 'devolucionventas/new', loadComponent: () => import('./devolucion-ventas/form-devolucion-venta/form-devolucion-venta.component').then(m => m.FormDevolucionVentaComponent), title: 'Nueva nota crédito',

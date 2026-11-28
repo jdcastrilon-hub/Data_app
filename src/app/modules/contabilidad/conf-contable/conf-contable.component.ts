@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog/confirm-dialog.component';
@@ -17,14 +18,45 @@ import { PermisosStateService } from 'src/app/core/services/core/permisos-state.
 const MENU_CODIGO = 'CON_CONF';
 const MENU_CIERRE = 'CON_CIERRE';
 
+// El backend maneja fechas como 'YYYY-MM-DD'; el selector de fecha trabaja con Date (en hora local,
+// para que el dia no se corra por la zona horaria).
+function aDate(valor?: string | null): Date | null {
+  if (!valor) {
+    return null;
+  }
+  const [anio, mes, dia] = valor.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
+
+function aIso(fecha?: Date | null): string | null {
+  if (!fecha) {
+    return null;
+  }
+  const pad = (n: number) => (n < 10 ? '0' + n : String(n));
+  return `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}`;
+}
+
+// Dimensiones de analisis que activa cada nivel de uso
+const DIMENSIONES_POR_NIVEL: Record<string, { usaCentroCosto: boolean; usaNegocio: boolean; usaSucursal: boolean }> = {
+  BASICO: { usaCentroCosto: false, usaNegocio: false, usaSucursal: false },
+  INTERMEDIO: { usaCentroCosto: true, usaNegocio: true, usaSucursal: false },
+  COMPLETO: { usaCentroCosto: true, usaNegocio: true, usaSucursal: true },
+};
+
+// Posicion de la pestaña de plantilla: ahi no aplica el boton Guardar (la plantilla se aplica con su propio boton)
+const TAB_PLANTILLA = 3;
+
 @Component({
   selector: 'app-conf-contable',
   standalone: true,
-  imports: [modules_depencias, ReactiveFormsModule, MatSlideToggleModule, ComboCuentaComponent],
+  imports: [modules_depencias, ReactiveFormsModule, MatSlideToggleModule, MatDatepickerModule, ComboCuentaComponent],
   templateUrl: './conf-contable.component.html',
   styleUrl: './conf-contable.component.scss'
 })
 export class ConfContableComponent {
+
+  tabActiva = 0;
+  readonly TAB_PLANTILLA = TAB_PLANTILLA;
 
   formulario!: FormGroup;
   objeto: ConfContable = new ConfContable();
@@ -73,6 +105,15 @@ export class ConfContableComponent {
       this.aplicarPermisos();
     });
 
+    // Al elegir un nivel se ajustan los interruptores de dimension que le corresponden. Despues se pueden
+    // cambiar a mano (ej. Basico con negocios prendido): el nivel es una guia, los interruptores mandan.
+    this.formulario.get('nivelUso')!.valueChanges.subscribe(nivel => {
+      const dimensiones = DIMENSIONES_POR_NIVEL[nivel];
+      if (dimensiones) {
+        this.formulario.patchValue(dimensiones);
+      }
+    });
+
     this.cargar();
   }
 
@@ -97,13 +138,15 @@ export class ConfContableComponent {
           usaCentroCosto: data.usaCentroCosto,
           usaNegocio: data.usaNegocio,
           usaSucursal: data.usaSucursal,
-          fechaInicio: data.fechaInicio ?? null,
-          cerradoHasta: data.cerradoHasta ?? null,
+          fechaInicio: aDate(data.fechaInicio),
+          cerradoHasta: aDate(data.cerradoHasta),
           idCuentaRedondeo: data.idCuentaRedondeo ?? null,
           toleranciaRedondeo: data.toleranciaRedondeo ?? 0,
           idCuentaResultado: data.idCuentaResultado ?? null,
           idCuentaUtilidades: data.idCuentaUtilidades ?? null,
-        });
+          // Al cargar no se disparan los cambios: el ajuste automatico de interruptores es solo para cuando
+          // el usuario elige un nivel, no debe pisar lo que ya estaba guardado.
+        }, { emitEvent: false });
         this.logs = data.logs || [];
       },
       error: (err) => {
@@ -142,8 +185,8 @@ export class ConfContableComponent {
       usaCentroCosto: valor.usaCentroCosto,
       usaNegocio: valor.usaNegocio,
       usaSucursal: valor.usaSucursal,
-      fechaInicio: valor.fechaInicio || null,
-      cerradoHasta: valor.cerradoHasta || null,
+      fechaInicio: aIso(valor.fechaInicio),
+      cerradoHasta: aIso(valor.cerradoHasta),
       idCuentaRedondeo: valor.idCuentaRedondeo,
       toleranciaRedondeo: valor.toleranciaRedondeo ?? 0,
       idCuentaResultado: valor.idCuentaResultado,

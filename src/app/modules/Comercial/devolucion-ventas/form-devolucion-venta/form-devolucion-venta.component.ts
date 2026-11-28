@@ -1,3 +1,5 @@
+import { MODAL_TURNO_EN_CIERRE, ModalValturnoComponent } from 'src/app/modules/resources/modal-valturno/modal-valturno.component';
+import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.service';
 import { Component, ViewChild } from '@angular/core';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -78,9 +80,24 @@ export class FormDevolucionVentaComponent {
     private loginService: LoginService,
     private route: ActivatedRoute,
     private dialog: MatDialog,
-    private router: Router
+    private router: Router,
+    private turnoService: AbrirturnoService
   ) {
     this.objeto = new NotaFactura();
+  }
+
+  // Quien tiene su turno en proceso de cierre no puede crear ni modificar notas credito
+  // (el backend lo vuelve a validar al guardar). Sin turno no hay restriccion.
+  private validarTurnoEnCierre(): void {
+    const usuario = this.loginService.getUsuarioActual()?.usuario ?? '';
+    this.turnoService.ValidacionTurno(usuario).subscribe({
+      next: (data) => {
+        if (data.tieneturno && data.enCierre) {
+          this.dialog.open(ModalValturnoComponent, { width: '440px', disableClose: true, data: MODAL_TURNO_EN_CIERRE });
+        }
+      },
+      error: (err) => console.error('Error validando el turno', err)
+    });
   }
 
   volver(): void {
@@ -131,6 +148,9 @@ export class FormDevolucionVentaComponent {
     });
 
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
+    if (!this.isReadOnly) {
+      this.validarTurnoEnCierre();
+    }
     if (this.isReadOnly) {
       this.formulario.disable();
       this.SelectMotivoControl.disable();

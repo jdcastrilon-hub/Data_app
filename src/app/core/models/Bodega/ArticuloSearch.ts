@@ -4,4 +4,6 @@ export class ArticuloSearch {
     codArticulo!: string;
     nomArticulo!: string;
     manejaLote?: boolean;
+    // false = servicio: las pantallas de venta no le piden ni validan stock
+    manejaInventario?: boolean;
 }

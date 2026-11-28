@@ -46,7 +46,7 @@
 
     <div fxLayout="row" fxLayoutAlign="start start" fxLayoutGap="8px">
       <div fxFlex="50">
-        <combo-articulo-multiple [porCodigoBarra]="true" [seleccionados]="articulosSeleccionados"
+        <combo-articulo-multiple [porCodigoBarra]="true" [soloInventariables]="true" [seleccionados]="articulosSeleccionados"
           (seleccionadosChange)="alCambiarArticulos($event)"></combo-articulo-multiple>
       </div>
       <div fxFlex="50">

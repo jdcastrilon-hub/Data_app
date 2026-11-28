@@ -23,6 +23,8 @@ export class ComboArticuloMultipleComponent {
 
   // En true busca/muestra el codigo de barra real (uso en filtros de reportes).
   porCodigoBarra = input<boolean>(false);
+  // true en los filtros de reportes de inventario: no ofrece servicios
+  soloInventariables = input<boolean>(false);
   label = input<string>('Artículos (vacío = todos)');
 
   seleccionados = model<ArticuloSearch[]>([]);
@@ -30,8 +32,8 @@ export class ComboArticuloMultipleComponent {
   constructor(private articuloService: ArticuloService) { }
 
   buscar = (texto: string) => this.porCodigoBarra()
-    ? this.articuloService.SearchCodigoBarra(texto)
-    : this.articuloService.SearchArticulo(texto);
+    ? this.articuloService.SearchCodigoBarra(texto, false, this.soloInventariables())
+    : this.articuloService.SearchArticulo(texto, this.soloInventariables());
   idDe = (a: ArticuloSearch) => a.idArticulo;
   codigoDe = (a: ArticuloSearch) => a.codArticulo;
   nombreDe = (a: ArticuloSearch) => a.nomArticulo;

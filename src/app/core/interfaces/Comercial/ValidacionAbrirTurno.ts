@@ -13,6 +13,8 @@ export class ValidacionAbrirTurno {
     cliente!: ClienteSearch;
     mediopago?: MedioPago[];
     turnoVencido!: boolean;
+    // Arqueo ya registrado ("Comparar"): no admite facturas POS, notas credito ni movimientos de caja
+    enCierre?: boolean;
     horasTranscurridas?: number;
     horasLimite?: number;
 

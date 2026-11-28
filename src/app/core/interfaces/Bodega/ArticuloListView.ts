@@ -3,6 +3,7 @@ export class ArticuloListView {
     codArticulo!: string;
     nomArticulo!: string;
     activoStock!: boolean;
+    activoComercial!: boolean;
     manejaLote!: boolean;
     nomSubCategoria!: string;
     nomCategoria!: string;

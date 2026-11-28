@@ -22,4 +22,7 @@ export class ConfComercial {
     lotes!: ConfLotes;
     // Solo lectura: viene de la Configuracion de Stock. Si esta apagado no se muestra la pestana "Lotes".
     manejaLotes!: boolean;
+    // Codigo de los articulos de servicio (ej. SRV-0001): prefijo (vacio = sin prefijo) y digitos del consecutivo.
+    prefijoServicio!: string;
+    longitudServicio!: number;
 }

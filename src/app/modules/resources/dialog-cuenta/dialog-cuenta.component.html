@@ -1,0 +1,92 @@
+<div class="encabezado">
+    <h2 mat-dialog-title>Buscar cuenta contable</h2>
+    <button mat-icon-button type="button" (click)="cancelar()" aria-label="Cerrar">
+        <mat-icon>close</mat-icon>
+    </button>
+</div>
+
+<mat-dialog-content class="contenido">
+    <p class="contexto">Estás eligiendo: <strong>{{ data.titulo }}</strong></p>
+
+    <div class="barra">
+        <mat-form-field class="form-field-compacto buscador" appearance="outline">
+            <mat-label>Buscar</mat-label>
+            <input matInput [formControl]="buscador" placeholder="Código o parte del nombre" autocomplete="off" cdkFocusInitial>
+            <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        @if (hayProposito) {
+        <button type="button" class="chip" [class.activo]="soloSugeridas" (click)="cambiarModo(true)">
+            Sugeridas: {{ etiquetaProposito }}
+        </button>
+        <button type="button" class="chip" [class.activo]="!soloSugeridas" (click)="cambiarModo(false)">Todo el plan</button>
+        }
+    </div>
+
+    <div class="cuerpo">
+        <div class="arbol" role="tree" aria-label="Plan de cuentas">
+            @for (f of filas; track f.cuenta.id) {
+            <div class="fila" role="treeitem" [class.titulo]="!f.elegible" [class.sel]="seleccionada?.id === f.cuenta.id"
+                [style.margin-left.px]="f.profundidad * 18" (click)="alClic(f)" (dblclick)="alDobleClic(f)">
+                <mat-icon class="chevron">{{ f.tieneHijos ? (f.abierto ? 'expand_more' : 'chevron_right') : '' }}</mat-icon>
+                <span class="codigo">{{ f.cuenta.codigo }}</span>
+                <span class="nombre">{{ f.cuenta.nombre }}</span>
+                @if (f.elegible && f.sugerida) {
+                <span class="etiqueta">Sugerida</span>
+                }
+            </div>
+            } @empty {
+            <p class="vacio">
+                @if (data.cuentas.length === 0) {
+                Esta empresa todavía no tiene plan de cuentas. Aplica una plantilla en Configuración contable, pestaña
+                Plantilla, o crea las cuentas en Plan de cuentas.
+                } @else {
+                Sin resultados.
+                @if (soloSugeridas) {
+                Prueba con otra palabra o pulsa «Todo el plan».
+                } @else {
+                Prueba con otra palabra.
+                }
+                }
+            </p>
+            }
+        </div>
+
+        <div class="detalle">
+            @if (seleccionada) {
+            @if (seleccionable) {
+            <p class="rotulo">Cuenta elegida</p>
+            <p class="valor"><strong>{{ seleccionada.codigo }}</strong> · {{ seleccionada.nombre }}</p>
+            <p class="rotulo">Dónde está en el plan</p>
+            <p class="valor">
+                @for (r of ruta; track r.id; let ultimo = $last) {
+                {{ r.codigo }} {{ r.nombre }}@if (!ultimo) { › }
+                }
+            </p>
+            <p class="rotulo">Tipo y naturaleza</p>
+            <p class="valor">{{ ETIQUETA_TIPO[seleccionada.tipo] || seleccionada.tipo }} ·
+                {{ seleccionada.naturaleza === 'D' ? 'débito' : 'crédito' }}</p>
+            @if (seleccionada.nomAuxiliar) {
+            <p class="rotulo">Auxiliar</p>
+            <p class="valor">{{ seleccionada.nomAuxiliar }}</p>
+            }
+            @if (seleccionada.nomRubro) {
+            <p class="rotulo">Rubro del balance o del resultado</p>
+            <p class="valor">{{ seleccionada.nomRubro }}</p>
+            }
+            } @else {
+            <p class="rotulo">Cuenta de título</p>
+            <p class="valor"><strong>{{ seleccionada.codigo }}</strong> · {{ seleccionada.nombre }}</p>
+            <p class="aviso">{{ textoAyudaAlcance }}</p>
+            }
+            } @else {
+            <p class="aviso">Elige una cuenta del plan para ver su detalle.</p>
+            }
+        </div>
+    </div>
+    <p class="aviso pie">{{ textoAyudaAlcance }} Doble clic para elegir directo.</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-raised-button color="primary" type="button" (click)="elegir()" [disabled]="!seleccionable">Elegir cuenta</button>
+</mat-dialog-actions>

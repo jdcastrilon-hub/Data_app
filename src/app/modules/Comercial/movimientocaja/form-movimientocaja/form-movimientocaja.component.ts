@@ -1,3 +1,4 @@
+import { MODAL_TURNO_EN_CIERRE } from 'src/app/modules/resources/modal-valturno/modal-valturno.component';
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -97,6 +98,11 @@ export class FormMovimientocajaComponent {
         // para ir directo a abrir uno) - antes esto era solo un toast de error.
         if (!data.tieneturno) {
           this.bloquearPantalla();
+          return;
+        }
+        // Turno en proceso de cierre: no admite mas movimientos.
+        if (data.enCierre) {
+          this.dialog.open(ModalValturnoComponent, { width: '440px', disableClose: true, data: MODAL_TURNO_EN_CIERRE });
           return;
         }
         // Mismo bloqueo ya usado en venta-directa/venta-pos: un turno vencido

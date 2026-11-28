@@ -29,7 +29,6 @@ export class FormTipoComprobanteComponent {
   isReadOnly: boolean = false;
 
   opciones_origen = [{ valor: 'SISTEMA', texto: 'Sistema' }, { valor: 'MANUAL', texto: 'Manual' }];
-  opciones_permiteManual = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
 
 
   @ViewChild('formDirective') formDirective!: NgForm;
@@ -57,7 +56,7 @@ export class FormTipoComprobanteComponent {
       nombre: ['', [Validators.required, Validators.maxLength(80)]],
       origen: ['MANUAL', [Validators.required]],
       documentoSistema: [null, [Validators.maxLength(16)]],
-      permiteManual: [null],
+      permiteManual: [false],
       activo: [true],
       logs: this.fb.array([]),
     });
@@ -95,7 +94,7 @@ export class FormTipoComprobanteComponent {
         this.formulario.get('nombre')?.patchValue(data.nombre ?? '');
         this.formulario.get('origen')?.patchValue(data.origen ?? 'MANUAL');
         this.formulario.get('documentoSistema')?.patchValue(data.documentoSistema ?? null);
-        this.formulario.get('permiteManual')?.patchValue(data.permiteManual ?? null);
+        this.formulario.get('permiteManual')?.patchValue(data.permiteManual ?? false);
         this.formulario.get('activo')?.patchValue(data.activo);
         this.cargarLogsExistentes(data.logs);
       },
@@ -173,7 +172,7 @@ export class FormTipoComprobanteComponent {
     this.objeto = new TipoComprobante();
     this.formDirective.resetForm();
     this.formulario.get('activo')?.patchValue(true);
-    this.formulario.patchValue({ codigo: '', nombre: '', origen: 'MANUAL', documentoSistema: null, permiteManual: null });
+    this.formulario.patchValue({ codigo: '', nombre: '', origen: 'MANUAL', documentoSistema: null, permiteManual: false });
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

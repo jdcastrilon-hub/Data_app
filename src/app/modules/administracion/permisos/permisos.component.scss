@@ -39,6 +39,11 @@
         white-space: nowrap;
     }
 
+    /* Carpeta del menu: en gris para que resalte el nombre del formulario */
+    .ubicacion {
+        color: var(--nk-text-muted);
+    }
+
     .col-check {
         width: 90px;
     }

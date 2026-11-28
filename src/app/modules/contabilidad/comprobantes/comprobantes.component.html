@@ -1,0 +1,114 @@
+<main class="contenido">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title>COMPROBANTES CONTABLES</mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+        <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+            @if (puedeCrear) {
+            <button mat-raised-button color="primary" routerLink="/comprobantescontables/new">Nuevo</button>
+            }
+            <div class="filtros">
+                <mat-form-field class="form-field-compacto" appearance="outline"
+                    style="width: 260px; margin-bottom: -1.25em;">
+                    <mat-label>Buscar por número o referencia</mat-label>
+                    <input matInput [formControl]="buscadorControl">
+                    <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+                <mat-form-field class="form-field-compacto" appearance="outline"
+                    style="width: 200px; margin-bottom: -1.25em;">
+                    <mat-label>Tipo</mat-label>
+                    <mat-select [formControl]="tipoControl">
+                        <mat-option [value]="null">Todos</mat-option>
+                        @for (t of tipos; track t.id) {
+                        <mat-option [value]="t.id">{{ t.codigo }} - {{ t.nombre }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+                <mat-form-field class="form-field-compacto" appearance="outline"
+                    style="width: 160px; margin-bottom: -1.25em;">
+                    <mat-label>Desde</mat-label>
+                    <input matInput [matDatepicker]="pickerDesde" placeholder="dd/mm/yyyy" [formControl]="desdeControl">
+                    <mat-datepicker-toggle matIconSuffix [for]="pickerDesde"></mat-datepicker-toggle>
+                    <mat-datepicker #pickerDesde></mat-datepicker>
+                </mat-form-field>
+                <mat-form-field class="form-field-compacto" appearance="outline"
+                    style="width: 160px; margin-bottom: -1.25em;">
+                    <mat-label>Hasta</mat-label>
+                    <input matInput [matDatepicker]="pickerHasta" placeholder="dd/mm/yyyy" [formControl]="hastaControl">
+                    <mat-datepicker-toggle matIconSuffix [for]="pickerHasta"></mat-datepicker-toggle>
+                    <mat-datepicker #pickerHasta></mat-datepicker>
+                </mat-form-field>
+            </div>
+        </mat-card-actions>
+        <mat-card-content class="mat-content">
+
+            <div class="table-scroll-container">
+                <table mat-table [dataSource]="dataSource">
+
+                    <ng-container matColumnDef="comprobante">
+                        <th mat-header-cell *matHeaderCellDef>Comprobante</th>
+                        <td mat-cell *matCellDef="let element" class="numero">
+                            {{ element.tipoComprobante }} {{ element.nroComprobante }}
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="fecha">
+                        <th mat-header-cell *matHeaderCellDef>Fecha</th>
+                        <td mat-cell *matCellDef="let element">{{ element.fecDoc | date: 'dd/MM/yyyy' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="referencia">
+                        <th mat-header-cell *matHeaderCellDef>Referencia</th>
+                        <td mat-cell *matCellDef="let element">
+                            {{ element.referencia }}
+                            @if (element.reversadoPor) {
+                            <div class="vinculo reversado">Anulado por {{ element.reversadoPor }}</div>
+                            }
+                            @if (element.reversaDe) {
+                            <div class="vinculo">Anulación de {{ element.reversaDe }}</div>
+                            }
+                        </td>
+                    </ng-container>
+                    <ng-container matColumnDef="total">
+                        <th mat-header-cell *matHeaderCellDef class="valor">Total</th>
+                        <td mat-cell *matCellDef="let element" class="valor">{{ formatear(element.total) }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="usuario">
+                        <th mat-header-cell *matHeaderCellDef>Usuario</th>
+                        <td mat-cell *matCellDef="let element">{{ element.usuarioMod }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="ultima">
+                        <th mat-header-cell *matHeaderCellDef>Ult. Modificacion</th>
+                        <td mat-cell *matCellDef="let element">{{ element.fechaMod | date: 'dd/MM/yyyy HH:mm' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="actions">
+                        <th mat-header-cell *matHeaderCellDef>Acciones</th>
+                        <td mat-cell *matCellDef="let element">
+                            <button mat-icon-button (click)="visualizar(element.idTrans)" matTooltip="Visualizar"
+                                matTooltipPosition="above">
+                                <mat-icon>description</mat-icon>
+                            </button>
+                            <boton-imprimir [idDocumento]="element.idTrans" [generador]="generarReporte"
+                                [soloIcono]="true"></boton-imprimir>
+                            @if (puedeEditar && !element.periodoCerrado && !element.reversadoPor) {
+                            <button mat-icon-button (click)="editar(element.idTrans)">
+                                <mat-icon>edit</mat-icon>
+                            </button>
+                            }
+                            @if (puedeEliminar && !element.periodoCerrado && !element.reversadoPor) {
+                            <button mat-icon-button matSuffix (click)="eliminar(element)">
+                                <mat-icon>close</mat-icon>
+                            </button>
+                            }
+                        </td>
+                    </ng-container>
+                    <tr mat-header-row *matHeaderRowDef="Columnas"></tr>
+                    <tr mat-row *matRowDef="let row; columns: Columnas;"></tr>
+                </table>
+            </div>
+            <mat-paginator [length]="totalRegistros" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions"
+                [pageIndex]="paginaActual" (page)="cambiarPagina($event)" showFirstLastButtons></mat-paginator>
+
+        </mat-card-content>
+    </mat-card>
+</main>

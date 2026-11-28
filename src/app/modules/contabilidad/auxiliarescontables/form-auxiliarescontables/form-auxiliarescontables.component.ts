@@ -29,15 +29,8 @@ export class FormAuxiliarContableComponent {
   isReadOnly: boolean = false;
 
   opciones_tipo = [{ valor: 'DISPONIBLE', texto: 'Disponible' }, { valor: 'DEUDORES', texto: 'Deudores' }, { valor: 'ACREEDORES', texto: 'Acreedores' }, { valor: 'IMPUESTOS', texto: 'Impuestos' }, { valor: 'BIENES', texto: 'Bienes' }, { valor: 'IMPUTACION', texto: 'Imputación directa' }];
-  opciones_analizaTitular = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
   opciones_tipoTitular = [{ valor: 'CLIENTE', texto: 'Cliente' }, { valor: 'PROVEEDOR', texto: 'Proveedor' }, { valor: 'EMPLEADO', texto: 'Empleado' }, { valor: 'CUALQUIERA', texto: 'Cualquiera' }];
-  opciones_analizaDocumento = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
-  opciones_analizaVencimiento = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
   opciones_signo = [{ valor: 1, texto: 'Deudor (+1)' }, { valor: -1, texto: 'Acreedor (-1)' }];
-  opciones_esDisponible = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
-  opciones_esConciliable = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
-  opciones_exigeCentroCosto = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
-  opciones_exigeNegocio = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
 
 
   @ViewChild('formDirective') formDirective!: NgForm;
@@ -64,15 +57,15 @@ export class FormAuxiliarContableComponent {
       codigo: ['', [Validators.required, Validators.maxLength(15)]],
       nombre: ['', [Validators.required, Validators.maxLength(100)]],
       tipo: ['', [Validators.required]],
-      analizaTitular: [null],
+      analizaTitular: [false],
       tipoTitular: [null],
-      analizaDocumento: [null],
-      analizaVencimiento: [null],
+      analizaDocumento: [false],
+      analizaVencimiento: [false],
       signo: [1],
-      esDisponible: [null],
-      esConciliable: [null],
-      exigeCentroCosto: [null],
-      exigeNegocio: [null],
+      esDisponible: [false],
+      esConciliable: [false],
+      exigeCentroCosto: [false],
+      exigeNegocio: [false],
       activo: [true],
       logs: this.fb.array([]),
     });
@@ -120,15 +113,15 @@ export class FormAuxiliarContableComponent {
         this.formulario.get('codigo')?.patchValue(data.codigo ?? '');
         this.formulario.get('nombre')?.patchValue(data.nombre ?? '');
         this.formulario.get('tipo')?.patchValue(data.tipo ?? '');
-        this.formulario.get('analizaTitular')?.patchValue(data.analizaTitular ?? null);
+        this.formulario.get('analizaTitular')?.patchValue(data.analizaTitular ?? false);
         this.formulario.get('tipoTitular')?.patchValue(data.tipoTitular ?? null);
-        this.formulario.get('analizaDocumento')?.patchValue(data.analizaDocumento ?? null);
-        this.formulario.get('analizaVencimiento')?.patchValue(data.analizaVencimiento ?? null);
+        this.formulario.get('analizaDocumento')?.patchValue(data.analizaDocumento ?? false);
+        this.formulario.get('analizaVencimiento')?.patchValue(data.analizaVencimiento ?? false);
         this.formulario.get('signo')?.patchValue(data.signo ?? 1);
-        this.formulario.get('esDisponible')?.patchValue(data.esDisponible ?? null);
-        this.formulario.get('esConciliable')?.patchValue(data.esConciliable ?? null);
-        this.formulario.get('exigeCentroCosto')?.patchValue(data.exigeCentroCosto ?? null);
-        this.formulario.get('exigeNegocio')?.patchValue(data.exigeNegocio ?? null);
+        this.formulario.get('esDisponible')?.patchValue(data.esDisponible ?? false);
+        this.formulario.get('esConciliable')?.patchValue(data.esConciliable ?? false);
+        this.formulario.get('exigeCentroCosto')?.patchValue(data.exigeCentroCosto ?? false);
+        this.formulario.get('exigeNegocio')?.patchValue(data.exigeNegocio ?? false);
         this.formulario.get('activo')?.patchValue(data.activo);
         this.cargarLogsExistentes(data.logs);
       },
@@ -206,7 +199,7 @@ export class FormAuxiliarContableComponent {
     this.objeto = new AuxiliarContable();
     this.formDirective.resetForm();
     this.formulario.get('activo')?.patchValue(true);
-    this.formulario.patchValue({ codigo: '', nombre: '', tipo: '', analizaTitular: null, tipoTitular: null, analizaDocumento: null, analizaVencimiento: null, signo: 1, esDisponible: null, esConciliable: null, exigeCentroCosto: null, exigeNegocio: null });
+    this.formulario.patchValue({ codigo: '', nombre: '', tipo: '', analizaTitular: false, tipoTitular: null, analizaDocumento: false, analizaVencimiento: false, signo: 1, esDisponible: false, esConciliable: false, exigeCentroCosto: false, exigeNegocio: false });
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

@@ -34,7 +34,6 @@ export class FormCuentaContableComponent {
 
   opciones_tipo = [{ valor: 'ACTIVO', texto: 'Activo' }, { valor: 'INVENTARIO', texto: 'Inventario' }, { valor: 'ACTIVO_FIJO', texto: 'Activo fijo' }, { valor: 'PASIVO', texto: 'Pasivo' }, { valor: 'PATRIMONIO', texto: 'Patrimonio' }, { valor: 'INGRESO', texto: 'Ingreso' }, { valor: 'GASTO', texto: 'Gasto' }, { valor: 'COSTO', texto: 'Costo' }, { valor: 'ORDEN', texto: 'Cuentas de orden' }, { valor: 'NOCONTABLE', texto: 'No contable' }];
   opciones_naturaleza = [{ valor: 'D', texto: 'Débito (D)' }, { valor: 'C', texto: 'Crédito (C)' }];
-  opciones_imputable = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
   opciones_exigeCentroCosto = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
   opciones_exigeNegocio = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
   lista_idAuxiliar: AuxiliarContableCombo[] = [];
@@ -68,7 +67,7 @@ export class FormCuentaContableComponent {
       idPadre: [null],
       tipo: ['', [Validators.required]],
       naturaleza: ['', [Validators.required]],
-      imputable: [null],
+      imputable: [false],
       idAuxiliar: [null],
       exigeCentroCosto: [null],
       exigeNegocio: [null],
@@ -131,7 +130,7 @@ export class FormCuentaContableComponent {
         this.formulario.get('idPadre')?.patchValue(data.idPadre ?? null);
         this.formulario.get('tipo')?.patchValue(data.tipo ?? '');
         this.formulario.get('naturaleza')?.patchValue(data.naturaleza ?? '');
-        this.formulario.get('imputable')?.patchValue(data.imputable ?? null);
+        this.formulario.get('imputable')?.patchValue(data.imputable ?? false);
         this.formulario.get('idAuxiliar')?.patchValue(data.idAuxiliar ?? null);
         this.formulario.get('exigeCentroCosto')?.patchValue(data.exigeCentroCosto ?? null);
         this.formulario.get('exigeNegocio')?.patchValue(data.exigeNegocio ?? null);
@@ -214,7 +213,7 @@ export class FormCuentaContableComponent {
     this.objeto = new CuentaContable();
     this.formDirective.resetForm();
     this.formulario.get('activo')?.patchValue(true);
-    this.formulario.patchValue({ codigo: '', nombre: '', idPadre: null, tipo: '', naturaleza: '', imputable: null, idAuxiliar: null, exigeCentroCosto: null, exigeNegocio: null, idRubro: null, codNiif: null });
+    this.formulario.patchValue({ codigo: '', nombre: '', idPadre: null, tipo: '', naturaleza: '', imputable: false, idAuxiliar: null, exigeCentroCosto: null, exigeNegocio: null, idRubro: null, codNiif: null });
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

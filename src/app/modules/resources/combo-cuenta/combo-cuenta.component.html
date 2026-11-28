@@ -1,11 +1,19 @@
 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+    @if (!sinEtiqueta()) {
     <mat-label>{{ label() }}</mat-label>
-    <input type="text" matInput placeholder="Codigo o nombre" [formControl]="busqueda" [matAutocomplete]="auto"
-        (blur)="alSalir()">
+    }
+    <input #campo type="text" matInput [placeholder]="sinEtiqueta() ? label() : textoGuia" [formControl]="busqueda"
+        [matAutocomplete]="auto" (focus)="alEnfocar()" (blur)="alSalir()">
 
-    @if (busqueda.value && !busqueda.disabled) {
-    <button mat-icon-button matSuffix type="button" (click)="limpiar($event)">
+    @if (busqueda.value && !deshabilitado) {
+    <button mat-icon-button matSuffix type="button" (click)="limpiar($event)" aria-label="Quitar la cuenta">
         <mat-icon>close</mat-icon>
+    </button>
+    }
+    @if (!deshabilitado) {
+    <button mat-icon-button matSuffix type="button" (click)="abrirArbol(true, '', $event)" aria-label="Buscar en el plan de cuentas"
+        title="Buscar en el plan de cuentas">
+        <mat-icon>account_tree</mat-icon>
     </button>
     }
 </mat-form-field>
@@ -14,6 +22,14 @@
     @for (c of opciones; track c.id) {
     <mat-option [value]="c">
         {{ c.codigo }} - <small>{{ c.nombre }}</small>
+        @if (ruta(c)) {
+        <small class="ruta"> · {{ ruta(c) }}</small>
+        }
+    </mat-option>
+    }
+    @if (hayProposito) {
+    <mat-option [value]="VER_TODO" class="ver-todo">
+        <mat-icon>account_tree</mat-icon> Buscar en todo el plan…
     </mat-option>
     }
 </mat-autocomplete>

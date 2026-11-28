@@ -66,3 +66,12 @@
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 0 16px;
 }
+
+// Separacion entre el texto de ayuda y los campos (la etiqueta flotante de cada campo no debe pisar el texto)
+.bloque .ayuda-toggle {
+  margin-bottom: 14px;
+}
+
+.grid-campos {
+  padding-top: 8px;
+}

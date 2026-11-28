@@ -145,7 +145,7 @@
                     <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                         <div class="celda-articulo-container">
                             <div class="celda-articulo-datos">
-                                <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="!isReadOnly"
+                                <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="!isReadOnly" [soloInventariables]="true"
                                     (articuloSeleccionado)="onArticuloChange($event, i)"
                                     (crearNuevo)="ModalcrearCodigoBarra(i)">
                                 </articulo-autocomplet>

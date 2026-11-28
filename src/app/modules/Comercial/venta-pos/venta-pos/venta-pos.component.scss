@@ -17,3 +17,27 @@
     z-index: 10;
     background-color: var(--nk-bg-subtle);
 }
+
+/* Indica a que turno esta limitado el listado (o que no hay turno abierto) */
+.aviso-turno {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: var(--nk-primary-tint);
+  color: var(--nk-primary-accent);
+
+  .mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &.sin-turno {
+    background: var(--nk-warning-bg);
+    color: var(--nk-warning-text);
+  }
+}

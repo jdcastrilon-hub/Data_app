@@ -6,6 +6,7 @@ import { ResumenCierre } from '../../interfaces/Comercial/ResumenCierre';
 import { CierreListView } from '../../interfaces/Comercial/CierreListView';
 import { DetalleConceptoLinea } from '../../interfaces/Comercial/DetalleConceptoLinea';
 import { CierreTurno } from '../../models/Ventas/CierreTurno';
+import { CierreImpresion } from '../../interfaces/Comercial/CierreImpresion';
 import { PageResponse } from '../../models/core/PageResponse';
 import { LoginService } from '../core/login.service';
 
@@ -65,6 +66,12 @@ export class CierreTurnoService {
   getCierreById(id: number): Observable<CierreTurno> {
     const params = new HttpParams().set('id', id);
     return this.http.get<CierreTurno>(this.url + 'search', { params });
+  }
+
+  // El cierre ya resuelto para imprimir su tirilla
+  getImpresion(idTrans: number): Observable<CierreImpresion> {
+    const params = new HttpParams().set('id_trans', idTrans);
+    return this.http.get<CierreImpresion>(this.url + 'impresion', { params });
   }
 
   save(objeto: any): Observable<any> {

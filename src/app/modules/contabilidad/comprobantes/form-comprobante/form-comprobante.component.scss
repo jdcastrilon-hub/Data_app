@@ -1,0 +1,195 @@
+:host {
+    display: block;
+    background-color: var(--nk-workspace-bg);
+    padding: 8px;
+}
+
+.bloque {
+    border: 1px solid var(--nk-border);
+    padding: 16px 16px 0px 16px;
+    background-color: var(--nk-panel-bg);
+}
+
+.titulo-con-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.titulo-izquierda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.numero-titulo {
+  margin-left: 12px;
+  padding: 2px 12px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nk-text-primary, inherit);
+  border: 1px solid var(--nk-border);
+  background-color: var(--nk-bg-subtle);
+}
+
+::ng-deep .mat-mdc-form-field {
+    --mat-form-field-container-text-size: 16px;
+    --mat-form-field-container-text-tracking: 0.03125em;
+    --mat-form-field-container-text-weight: 400;
+    --mat-form-field-container-text-line-height: 24px;
+
+    --mat-form-field-subscript-text-size: 12px;
+    --mat-form-field-subscript-text-tracking: 0.033333333em;
+    --mat-form-field-subscript-text-weight: 400;
+    --mat-form-field-subscript-text-line-height: 20px;
+}
+
+.grid-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 16px;
+  padding-bottom: 8px;
+}
+
+.campo-ancho {
+  grid-column: span 2;
+}
+
+.aviso {
+  margin: 8px 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--nk-border);
+  background-color: var(--nk-bg-subtle);
+  font-size: 13px;
+}
+
+.aviso-lectura {
+  border-color: var(--nk-danger-border);
+  background-color: var(--nk-danger-bg);
+  color: var(--nk-danger-text);
+}
+
+.cargando {
+  padding: 24px;
+  color: var(--nk-text-secondary);
+}
+
+// ----------------------------------------------------------------- grilla del asiento
+.grilla-contenedor {
+  margin-top: 8px;
+  overflow-x: auto;
+  // Scroll horizontal discreto: delgado, redondeado y del tono suave del proyecto (igual que el de las otras grillas)
+  scrollbar-width: thin; // Firefox
+  scrollbar-color: var(--nk-scroll-thumb-alt) transparent;
+
+  &::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--nk-scroll-thumb-alt);
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  border: 1px solid var(--nk-border);
+  background-color: var(--nk-panel-bg);
+}
+
+.grilla {
+  // Anchos FIJOS por columna: nada se encoge ni se parte en dos renglones. Si no cabe en la pantalla,
+  // el contenedor hace scroll hacia la derecha (el min-width de la tabla lo calcula el componente).
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 6px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--nk-text-secondary);
+    background-color: var(--nk-bg-subtle);
+    border-bottom: 1px solid var(--nk-border);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  td {
+    padding: 2px 6px 0;
+    vertical-align: top;
+    border-bottom: 1px solid var(--nk-divider);
+    overflow: hidden;
+  }
+
+  .col-n { width: 40px; text-align: center; padding-top: 16px; color: var(--nk-text-secondary); }
+  .col-cuenta { width: 360px; }
+  .col-tercero { width: 300px; }
+  .col-dim { width: 190px; }
+  .col-doc { width: 170px; }
+  .col-venc { width: 160px; }
+  .col-detalle { width: 240px; }
+  .col-valor { width: 150px; text-align: right; }
+  .col-acc { width: 92px; white-space: nowrap; padding-top: 6px; }
+
+  .mat-mdc-form-field { width: 100%; }
+
+  // Los selectores compartidos ocupan todo el ancho de su celda
+  combo-cuenta, combo-persona { display: block; width: 100%; }
+}
+
+.no-aplica {
+  display: inline-block;
+  padding-top: 16px;
+  color: var(--nk-text-secondary);
+}
+
+.doc-par {
+  display: flex;
+  gap: 4px;
+
+  .doc-tipo { width: 70px; }
+  .doc-nro { flex: 1; }
+}
+
+input.importe {
+  text-align: right;
+}
+
+// ----------------------------------------------------------------- totales
+.pie-grilla {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px 0;
+}
+
+.totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  font-size: 15px;
+}
+
+.diferencia.cuadra b { color: var(--nk-success-text); }
+.diferencia.descuadre b { color: var(--nk-danger-text); }
+
+.ayuda-cuadre {
+  padding: 4px 16px 0;
+  font-size: 12px;
+  color: var(--nk-text-secondary);
+}

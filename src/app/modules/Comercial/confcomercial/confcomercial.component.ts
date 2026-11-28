@@ -1,3 +1,4 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,11 +14,15 @@ import { BodegaService } from 'src/app/core/services/Bodega/bodega.service';
 import { BodegaCombo } from 'src/app/core/interfaces/Bodega/BodegaCombo';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
+import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
+
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'VEN_CONF';
 
 @Component({
   selector: 'app-confcomercial',
   standalone: true,
-  imports: [modules_depencias, ReactiveFormsModule, FormsModule, MatSlideToggleModule],
+  imports: [modules_depencias, MatTooltipModule, ReactiveFormsModule, FormsModule, MatSlideToggleModule],
   templateUrl: './confcomercial.component.html',
   styleUrl: './confcomercial.component.scss'
 })
@@ -40,6 +45,8 @@ export class ConfcomercialComponent {
   nuevoMaxDescuento: number = 0;
 
   guardando: boolean = false;
+  // Sin permiso de edicion se puede consultar, pero no aparece "Guardar" (el backend tambien lo valida)
+  puedeEditar: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -48,17 +55,25 @@ export class ConfcomercialComponent {
     private bodegaService: BodegaService,
     private notificacion: NotificacionesService,
     private logAuditoria: AuditoriaService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private permisosState: PermisosStateService
   ) {
     this.objeto = new ConfComercial();
   }
 
   ngOnInit(): void {
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+    });
+
     this.formulario = this.fb.group({
       precioCeroEditable: [false],
       precioIncluyeIva: [false],
       reimpresionFacturaPermitida: [false],
       idBodegaDevoluciones: [null],
+      // Codigo de los servicios (numerador SERVICIO): ej. SRV-0001. Prefijo vacio = sin prefijo.
+      prefijoServicio: ['SRV-', [Validators.maxLength(10), Validators.pattern(/^[A-Za-z0-9\-_/.]*$/)]],
+      longitudServicio: [4, [Validators.required, Validators.min(1), Validators.max(15)]],
       // Pestana "Lotes" (tabla m_conflotes): modo de seleccion y semaforo de vencimiento.
       lotes: this.fb.group({
         loteModo: ['manual'],
@@ -107,6 +122,13 @@ export class ConfcomercialComponent {
     return this.list_roles.filter(r => !yaAgregados.has(r.idRol));
   }
 
+  // Ejemplo del codigo de un servicio con el prefijo y la longitud digitados (primer consecutivo)
+  get ejemploCodigoServicio(): string {
+    const prefijo = (this.formulario.get('prefijoServicio')?.value ?? '').trim();
+    const longitud = Number(this.formulario.get('longitudServicio')?.value) || 4;
+    return prefijo + '1'.padStart(longitud, '0');
+  }
+
   cargarConfiguracion(): void {
     this.confcomercialService.getConfComercial().subscribe({
       next: (data) => {
@@ -116,6 +138,8 @@ export class ConfcomercialComponent {
           precioIncluyeIva: data.precioIncluyeIva,
           reimpresionFacturaPermitida: data.reimpresionFacturaPermitida,
           idBodegaDevoluciones: data.idBodegaDevoluciones,
+          prefijoServicio: data.prefijoServicio,
+          longitudServicio: data.longitudServicio,
           lotes: data.lotes
         });
         // Con precios ya cargados la marca no se puede cambiar (el backend
@@ -128,7 +152,7 @@ export class ConfcomercialComponent {
         this.logs = data.logs || [];
 
         this.rolesDescuentoArray.clear();
-        (data.rolesDescuento || []).forEach(item => this.agregarFilaRol(item.idRol, item.rol?.nombre || '', item.maxDescuento));
+        (data.rolesDescuento || []).forEach(item => this.agregarFilaRol(item.idRol, item.rol?.nombre || '', item.maxDescuento, item.activo));
         this.refrescarTablaRoles();
       },
       error: (err) => {
@@ -142,11 +166,12 @@ export class ConfcomercialComponent {
     this.dataSourceRoles.data = [...this.rolesDescuentoArray.controls];
   }
 
-  private agregarFilaRol(idRol: number, nombreRol: string, maxDescuento: number): void {
+  private agregarFilaRol(idRol: number, nombreRol: string, maxDescuento: number, activo: boolean = true): void {
     this.rolesDescuentoArray.push(this.fb.group({
       idRol: [idRol, Validators.required],
       nombreRol: [nombreRol],
-      maxDescuento: [maxDescuento, [Validators.required, Validators.min(0), Validators.max(100)]]
+      maxDescuento: [maxDescuento, [Validators.required, Validators.min(0), Validators.max(100)]],
+      activo: [activo]
     }));
   }
 
@@ -200,12 +225,15 @@ export class ConfcomercialComponent {
       precioIncluyeIva: this.formulario.get('precioIncluyeIva')?.value ?? false,
       reimpresionFacturaPermitida: valor.reimpresionFacturaPermitida,
       idBodegaDevoluciones: valor.idBodegaDevoluciones,
+      prefijoServicio: (valor.prefijoServicio ?? '').trim(),
+      longitudServicio: valor.longitudServicio,
       lotes: valor.lotes,
       fechaMod: new Date(),
       logs: nuevosLogs,
       rolesDescuento: (valor.rolesDescuento as any[]).map(r => ({
         idRol: r.idRol,
-        maxDescuento: r.maxDescuento
+        maxDescuento: r.maxDescuento,
+        activo: r.activo
       }))
     };
 

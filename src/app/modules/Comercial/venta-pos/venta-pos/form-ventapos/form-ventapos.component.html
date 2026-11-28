@@ -88,7 +88,7 @@
                             <th mat-header-cell *matHeaderCellDef>Artículo</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <div class="celda-articulo-container">
-                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false"
+                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloVendibles]="true"
                                         (articuloSeleccionado)="onArticuloChange($event, i)">
                                     </articulo-autocomplet>
 
@@ -130,7 +130,7 @@
                             <th mat-header-cell *matHeaderCellDef>Stock</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <span>
-                                    {{ row.get('stock')?.value }}
+                                    {{ row.get('manejaInventario')?.value === false ? '—' : row.get('stock')?.value }}
                                 </span>
                                 <input type="hidden" formControlName="stock">
                             </td>
@@ -139,11 +139,23 @@
                         <ng-container matColumnDef="precio">
                             <th mat-header-cell *matHeaderCellDef class="text-right">Precio</th>
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <!-- El precio no es editable en el POS: sale de la lista de precios. -->
+                                @if (row.get('manejaInventario')?.value === false && !isReadOnly) {
+                                <!-- Servicio: el precio se negocia en la venta (el de la lista es el sugerido). -->
+                                <input matInput type="number" min="0" step="any" class="text-right" [value]="precioMostrado(row)"
+                                    (change)="onPrecioEditado(i, $any($event.target).value)" (focus)="seleccionarTexto($event)" />
+                                } @else {
+                                <!-- Producto: el precio no es editable, sale de la lista de precios. -->
                                 <span>
                                     {{ precioMostrado(row) | currency }}
                                 </span>
+                                }
                                 <input type="hidden" formControlName="precio">
+                                <mat-error *ngIf="row.get('precio')?.hasError('precioCero')">
+                                    El precio es $0: define un precio.
+                                </mat-error>
+                                <mat-error *ngIf="row.get('precio')?.hasError('precioBajoMinimo')">
+                                    Supera tu descuento maximo ({{ row.get('precio')?.errors?.['precioBajoMinimo']?.max }}%).
+                                </mat-error>
                             </td>
                         </ng-container>
 
@@ -253,7 +265,8 @@
 
                                 </div>
                                 <div fxFlex="15">
-                                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline"
+                                        [matTooltip]="descuentoBloqueado ? 'Tu rol no tiene permiso de descuento' : ''">
                                         <mat-label>Descuento</mat-label>
                                         <mat-select [formControl]="SelecdctoControl" required>
                                             @for (obj_tipo of list_dcto; track obj_tipo) {

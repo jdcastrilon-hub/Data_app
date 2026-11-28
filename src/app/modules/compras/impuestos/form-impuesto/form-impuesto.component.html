@@ -72,10 +72,10 @@
             <mat-tab label="Contabilidad">
                 <div class="bloque">
                     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 16px;">
-                        <combo-cuenta formControlName="idCuentaVenta" label="Cuenta del impuesto en ventas" tipo="imputables"></combo-cuenta>
-                        <combo-cuenta formControlName="idCuentaCompra" label="Cuenta del impuesto en compras" tipo="imputables"></combo-cuenta>
-                        <combo-cuenta formControlName="idCuentaDevVenta" label="Cuenta en devoluciones de ventas" tipo="imputables"></combo-cuenta>
-                        <combo-cuenta formControlName="idCuentaDevCompra" label="Cuenta en devoluciones de compras" tipo="imputables"></combo-cuenta>
+                        <combo-cuenta formControlName="idCuentaVenta" proposito="IMPUESTO" label="Cuenta del impuesto en ventas" tipo="imputables"></combo-cuenta>
+                        <combo-cuenta formControlName="idCuentaCompra" proposito="IMPUESTO" label="Cuenta del impuesto en compras" tipo="imputables"></combo-cuenta>
+                        <combo-cuenta formControlName="idCuentaDevVenta" proposito="IMPUESTO" label="Cuenta en devoluciones de ventas" tipo="imputables"></combo-cuenta>
+                        <combo-cuenta formControlName="idCuentaDevCompra" proposito="IMPUESTO" label="Cuenta en devoluciones de compras" tipo="imputables"></combo-cuenta>
                         <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                             <mat-label>Concepto de retención</mat-label>
                             <input matInput formControlName="conceptoRetencion" maxlength="30" [readonly]="isReadOnly">

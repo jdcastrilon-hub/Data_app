@@ -6,7 +6,9 @@
         <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+            @if (!turnoAbierto?.enCierre) {
             <button mat-raised-button color="primary" routerLink="/ventapos/new">Nuevo</button>
+            }
             <div style="flex: 1; display: flex; justify-content: center;">
                 <mat-form-field class="form-field-compacto" appearance="outline"
                     style="width: 320px; margin-bottom: -1.25em;">
@@ -17,6 +19,26 @@
             </div>
         </mat-card-actions>
         <mat-card-content class="mat-content">
+            @if (cargado) {
+            @if (turnoAbierto?.enCierre) {
+            <div class="aviso-turno sin-turno">
+                <mat-icon>lock</mat-icon>
+                Tu turno está en proceso de cierre: no puedes registrar ni modificar facturas.
+                <a routerLink="/cierreturno/new">Terminar el cierre</a>
+            </div>
+            } @else if (turnoAbierto) {
+            <div class="aviso-turno">
+                <mat-icon>schedule</mat-icon>
+                Facturas de tu turno abierto: <b>{{ turnoAbierto.nomCaja }}</b>
+                @if (turnoAbierto.fecDoc) { · {{ turnoAbierto.fecDoc | date:'dd/MM/yyyy' }} }
+            </div>
+            } @else {
+            <div class="aviso-turno sin-turno">
+                <mat-icon>info</mat-icon>
+                No tienes un turno abierto. Abre un turno para ver las facturas que registres en él.
+            </div>
+            }
+            }
             <div class="table-scroll-container">
                 <table mat-table [dataSource]="dataSource">
                     <ng-container matColumnDef="id">
@@ -55,9 +77,11 @@
                                 matTooltip="Visualizar" matTooltipPosition="above">
                                 <mat-icon>description</mat-icon>
                             </button>
+                            @if (!turnoAbierto?.enCierre) {
                             <button mat-icon-button (click)="editarVenta(element.id_trans)">
                                 <mat-icon>edit</mat-icon>
                             </button>
+                            }
                         </td>
                     </ng-container>
 

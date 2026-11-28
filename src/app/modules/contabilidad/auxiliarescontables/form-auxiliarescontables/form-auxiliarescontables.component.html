@@ -48,15 +48,9 @@
                 </mat-form-field>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Analiza titular</mat-label>
-                    <mat-select formControlName="analizaTitular">
-                        @for (o of opciones_analizaTitular; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Analiza titular requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="analizaTitular" color="primary">Analiza titular</mat-checkbox>
+                </section>
             </div>
             @if (formulario.get('analizaTitular')?.value) {
             <div>
@@ -73,28 +67,16 @@
             }
             @if (formulario.get('analizaTitular')?.value) {
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Analiza documento</mat-label>
-                    <mat-select formControlName="analizaDocumento">
-                        @for (o of opciones_analizaDocumento; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Analiza documento requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="analizaDocumento" color="primary">Analiza documento</mat-checkbox>
+                </section>
             </div>
             }
             @if (formulario.get('analizaDocumento')?.value) {
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Analiza vencimiento</mat-label>
-                    <mat-select formControlName="analizaVencimiento">
-                        @for (o of opciones_analizaVencimiento; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Analiza vencimiento requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="analizaVencimiento" color="primary">Analiza vencimiento</mat-checkbox>
+                </section>
             </div>
             }
             <div>
@@ -109,48 +91,24 @@
                 </mat-form-field>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Es disponible (caja/bancos)</mat-label>
-                    <mat-select formControlName="esDisponible">
-                        @for (o of opciones_esDisponible; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Es disponible (caja/bancos) requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="esDisponible" color="primary">Es disponible (caja/bancos)</mat-checkbox>
+                </section>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Es conciliable</mat-label>
-                    <mat-select formControlName="esConciliable">
-                        @for (o of opciones_esConciliable; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Es conciliable requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="esConciliable" color="primary">Es conciliable</mat-checkbox>
+                </section>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Exige centro de costo</mat-label>
-                    <mat-select formControlName="exigeCentroCosto">
-                        @for (o of opciones_exigeCentroCosto; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Exige centro de costo requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="exigeCentroCosto" color="primary">Exige centro de costo</mat-checkbox>
+                </section>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Exige negocio</mat-label>
-                    <mat-select formControlName="exigeNegocio">
-                        @for (o of opciones_exigeNegocio; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Exige negocio requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="exigeNegocio" color="primary">Exige negocio</mat-checkbox>
+                </section>
             </div>
             <div>
                 <section class="example-section">

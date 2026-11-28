@@ -18,6 +18,8 @@ export class AccionMatriz {
 export class FormularioMatriz {
     idMenu!: number;
     nombre!: string;
+    // Carpetas del menu que lo contienen (sin el modulo)
+    ubicacion?: string | null;
     acciones!: AccionMatriz[];
 }
 

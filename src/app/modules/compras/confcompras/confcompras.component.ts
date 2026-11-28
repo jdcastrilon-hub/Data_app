@@ -10,6 +10,10 @@ import { ConfcomprasService } from 'src/app/core/services/Compras/confcompras.se
 import { EstadoCombo } from 'src/app/core/interfaces/Bodega/EstadoCombo';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
+import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
+
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'COM_CONF';
 
 @Component({
   selector: 'app-confcompras',
@@ -25,18 +29,25 @@ export class ConfcomprasComponent {
   logs: any[] = [];
 
   guardando: boolean = false;
+  // Sin permiso de edicion se puede consultar, pero no aparece "Guardar" (el backend tambien lo valida)
+  puedeEditar: boolean = false;
 
   constructor(
     private fb: FormBuilder,
     private confcomprasService: ConfcomprasService,
     private notificacion: NotificacionesService,
     private logAuditoria: AuditoriaService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private permisosState: PermisosStateService
   ) {
     this.objeto = new ConfCompras();
   }
 
   ngOnInit(): void {
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+    });
+
     this.formulario = this.fb.group({
       idEstadoComp: [null],
       actPrecioCompra: [false],

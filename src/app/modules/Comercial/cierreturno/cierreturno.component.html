@@ -58,6 +58,8 @@
                                 matTooltip="Visualizar" matTooltipPosition="above">
                                 <mat-icon>description</mat-icon>
                             </button>
+                            <boton-imprimir [idDocumento]="element.IdTrans" [generador]="generarCopiaTirilla"
+                                [soloIcono]="true" etiqueta="Imprimir tirilla"></boton-imprimir>
                         </td>
                     </ng-container>
 

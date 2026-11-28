@@ -29,7 +29,7 @@ export class FormCentroCostoComponent {
   isEditMode: boolean = false;
   isReadOnly: boolean = false;
 
-  opciones_imputable = [{ valor: null, texto: 'Heredar del auxiliar' }, { valor: true, texto: 'Sí, exigir' }, { valor: false, texto: 'No exigir' }];
+
   lista_idPadre: CentroCostoCombo[] = [];
   lista_idSucursal: any[] = [];
 
@@ -58,7 +58,7 @@ export class FormCentroCostoComponent {
       codigo: ['', [Validators.required, Validators.maxLength(15)]],
       nombre: ['', [Validators.required, Validators.maxLength(100)]],
       idPadre: [null],
-      imputable: [null],
+      imputable: [true],
       idSucursal: [null],
       activo: [true],
       logs: this.fb.array([]),
@@ -97,7 +97,7 @@ export class FormCentroCostoComponent {
         this.formulario.get('codigo')?.patchValue(data.codigo ?? '');
         this.formulario.get('nombre')?.patchValue(data.nombre ?? '');
         this.formulario.get('idPadre')?.patchValue(data.idPadre ?? null);
-        this.formulario.get('imputable')?.patchValue(data.imputable ?? null);
+        this.formulario.get('imputable')?.patchValue(data.imputable ?? true);
         this.formulario.get('idSucursal')?.patchValue(data.idSucursal ?? null);
         this.formulario.get('activo')?.patchValue(data.activo);
         this.cargarLogsExistentes(data.logs);
@@ -176,7 +176,7 @@ export class FormCentroCostoComponent {
     this.objeto = new CentroCosto();
     this.formDirective.resetForm();
     this.formulario.get('activo')?.patchValue(true);
-    this.formulario.patchValue({ codigo: '', nombre: '', idPadre: null, imputable: null, idSucursal: null });
+    this.formulario.patchValue({ codigo: '', nombre: '', idPadre: null, imputable: true, idSucursal: null });
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

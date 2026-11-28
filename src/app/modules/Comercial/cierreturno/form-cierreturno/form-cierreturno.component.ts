@@ -1,6 +1,8 @@
+import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog/confirm-dialog.component';
+import { MatDialog } from '@angular/material/dialog';
 import { Component } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -14,10 +16,13 @@ import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.servi
 import { ResumenCierreLinea } from 'src/app/core/interfaces/Comercial/ResumenCierreLinea';
 import { DetalleConceptoLinea } from 'src/app/core/interfaces/Comercial/DetalleConceptoLinea';
 import { DetalleConceptoComponent } from '../detalle-concepto/detalle-concepto.component';
+import { CierreReporteService } from 'src/app/core/reports/Comercial/cierre-reporte.service';
+import { BotonImprimirComponent } from 'src/app/modules/resources/boton-imprimir/boton-imprimir.component';
+import { ModalConfirmacionReporteComponent } from 'src/app/modules/Comercial/resources/modal-confirmacion-reporte/modal-confirmacion-reporte.component';
 
 @Component({
   selector: 'app-form-cierreturno',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, RouterModule, MatDatepickerModule, MatTooltipModule, DetalleConceptoComponent],
+  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, RouterModule, MatDatepickerModule, MatTooltipModule, DetalleConceptoComponent, BotonImprimirComponent],
   templateUrl: './form-cierreturno.component.html',
   styleUrl: './form-cierreturno.component.scss'
 })
@@ -25,13 +30,16 @@ export class FormCierreturnoComponent {
 
   formulario!: FormGroup;
   titulo_form: string = 'CIERRE DE TURNO';
+  // Evita un segundo envio mientras se guarda o con el turno ya cerrado
+  guardando = false;
   isReadOnly: boolean = false;
   idTurno: number = 0;
   nomCaja: string = '';
   usuarioTurno: string = '';
 
   dataSource = new MatTableDataSource<FormGroup>();
-  displayedColumns: string[] = ['concepto', 'medioPago', 'importeSistema', 'valorUsuario', 'diferencia', 'acciones'];
+  // Grilla solo de consulta: el descuadre no se reparte por linea, sale del arqueo.
+  displayedColumns: string[] = ['concepto', 'medioPago', 'importeSistema', 'acciones'];
 
   // Nivel 2 (drill-down): facturas detras de la fila de concepto seleccionada.
   conceptoSeleccionado: number | null = null;
@@ -46,6 +54,8 @@ export class FormCierreturnoComponent {
   faseCierre: 'blindTotal' | 'revelado' = 'blindTotal';
   totalContadoCiegoControl = new FormControl<number | null>(null, [Validators.required, Validators.min(0)]);
   diferenciaGeneralCiega: number = 0;
+  // Solo al visualizar un cierre: lo que se conto en el arqueo (null en cierres sin arqueo)
+  efectivoContadoCierre: number | null = null;
   // Base + efectivo del sistema; lo calcula el backend y solo llega con arqueo registrado.
   totalEfectivoSistema: number = 0;
 
@@ -76,8 +86,27 @@ export class FormCierreturnoComponent {
     private notificacion: NotificacionesService,
     private logAuditoria: AuditoriaService,
     private loginService: LoginService,
-    private turnoService: AbrirturnoService
+    private turnoService: AbrirturnoService,
+    private dialog: MatDialog,
+    private cierreReporte: CierreReporteService
   ) { }
+
+  // Reimpresion desde la consulta del cierre: la tirilla sale marcada como copia
+  generarCopiaTirilla = (idTrans: number): Promise<string> =>
+    this.cierreReporte.generarUrl(idTrans, { copia: true });
+
+  // Recien cerrado el turno: se ofrece la tirilla para firmar y al cerrar la ventana se vuelve a la lista
+  private ofrecerTirilla(idTrans: number): void {
+    this.dialog.open(ModalConfirmacionReporteComponent, {
+      width: '420px',
+      disableClose: true,
+      data: {
+        titulo: 'Turno cerrado',
+        subtitulo: `Cierre No. ${idTrans}. Imprime la tirilla para firmarla.`,
+        acciones: [{ label: 'Imprimir tirilla', generarUrl: () => this.cierreReporte.generarUrl(idTrans) }]
+      }
+    }).afterClosed().subscribe(() => this.router.navigate(['/cierreturno']));
+  }
 
   ngOnInit() {
     this.formulario = this.fb.group({
@@ -148,9 +177,7 @@ export class FormCierreturnoComponent {
   }
 
   // Trae el agrupado de td_abrirturno para el turno (solo lectura, no persiste
-  // nada) y arma la grilla editable: importeSistema viene fijo del sistema,
-  // valorUsuario arranca igual a importeSistema (sin diferencia) hasta que la
-  // persona que cierra lo ajuste segun lo contado realmente.
+  // nada) y arma la grilla de consulta con el valor del sistema por concepto y medio de pago.
   cargarResumen(idTurno: number) {
     this.cierreService.resumen(idTurno).subscribe({
       next: (data) => {
@@ -178,7 +205,7 @@ export class FormCierreturnoComponent {
         this.totalEfectivoSistema = Number(data.efectivoSistema) || 0;
         this.diferenciaGeneralCiega = Number(data.diferenciaArqueo) || 0;
         this.faseCierre = 'revelado';
-        this.aplicarBloqueoPostArqueo();
+        this.aplicarResultadoArqueo();
       },
       error: (err) => {
         this.notificacion.showError(err.error?.detail || 'No se pudo cargar el resumen del turno.');
@@ -187,49 +214,45 @@ export class FormCierreturnoComponent {
     });
   }
 
+  // valorUsuario/diferencia ya no se capturan: se envian iguales al sistema (el backend
+  // calcula las lineas y el descuadre por su cuenta al guardar).
   crearFilaResumen(linea: ResumenCierreLinea): FormGroup {
-    const fila = this.fb.group({
+    return this.fb.group({
       concepto: [linea.concepto],
       idMediopago: [linea.idMediopago],
       nombreMediopago: [linea.nombreMediopago],
       signo: [linea.signo],
       importeSistema: [{ value: linea.importeSistema, disabled: true }],
-      valorUsuario: [linea.importeSistema, [Validators.required]],
-      diferencia: [{ value: 0, disabled: true }]
+      valorUsuario: [linea.importeSistema],
+      diferencia: [0]
     });
-
-    fila.get('valorUsuario')?.valueChanges.subscribe(() => this.recalcularTotales());
-    return fila;
   }
 
-  // impTotal/impDescuadre/descuadre de la cabecera se recalculan en vivo a
-  // partir de lo que el usuario va ingresando en cada fila - no se vuelven a
-  // consultar al backend, ya se tiene todo lo necesario en el formulario.
-  recalcularTotales() {
-    let impTotal = 0;
-    let impDescuadre = 0;
-
-    this.detalles.controls.forEach((fila) => {
-      const sistema = Number(fila.get('importeSistema')?.value) || 0;
-      const usuario = Number(fila.get('valorUsuario')?.value) || 0;
-      const diferencia = usuario - sistema;
-
-      fila.get('diferencia')?.setValue(diferencia, { emitEvent: false });
-      impTotal += sistema;
-      impDescuadre += diferencia;
-    });
-
+  // El descuadre del cierre es la diferencia del arqueo (contado - sistema). Si no cuadro,
+  // la observacion pasa a ser obligatoria.
+  private aplicarResultadoArqueo(): void {
+    const impTotal = this.detalles.controls.reduce(
+      (total, fila) => total + (Number(fila.get('importeSistema')?.value) || 0), 0);
     this.formulario.patchValue({
       impTotal,
-      impDescuadre,
-      descuadre: impDescuadre !== 0
-    }, { emitEvent: false });
+      impDescuadre: this.diferenciaGeneralCiega,
+      descuadre: this.diferenciaGeneralCiega !== 0
+    });
+
+    const observacion = this.formulario.get('observacion');
+    observacion?.setValidators(this.diferenciaGeneralCiega !== 0
+      ? [Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)]
+      : [Validators.maxLength(250)]);
+    observacion?.updateValueAndValidity();
   }
 
-  // El arqueo ciego solo cuenta dinero fisico: se identifica "Efectivo" por el
-  // nombre del medio de pago (mismo criterio que venta-pos, objPago.tipo === 'Efectivo').
-  private esFilaEfectivo(fila: AbstractControl): boolean {
-    return fila.get('nombreMediopago')?.value === 'Efectivo';
+  get requiereObservacion(): boolean {
+    return !this.isReadOnly && this.faseCierre === 'revelado' && this.diferenciaGeneralCiega !== 0;
+  }
+
+  tipoDescuadre(valor: number | null | undefined): string {
+    const num = Number(valor) || 0;
+    return num > 0 ? 'Sobrante' : num < 0 ? 'Faltante' : 'Cuadrado';
   }
 
   // Arqueo ciego persistido: el conteo de efectivo se guarda en el backend ANTES
@@ -242,6 +265,24 @@ export class FormCierreturnoComponent {
       return;
     }
 
+    // El arqueo no se puede deshacer y desde ese momento el turno queda bloqueado: se confirma antes.
+    this.dialog.open(ConfirmDialogComponent, {
+      width: '440px',
+      data: {
+        titulo: 'Iniciar el cierre del turno',
+        mensaje: 'Al comparar se registra el arqueo (no se puede repetir) y ya no se podrán registrar facturas POS, '
+          + 'notas crédito ni movimientos de caja en este turno. ¿Continuar?',
+        textoConfirmar: 'Comparar',
+        textoCancelar: 'Cancelar'
+      }
+    }).afterClosed().subscribe(confirmado => {
+      if (confirmado) {
+        this.registrarArqueo();
+      }
+    });
+  }
+
+  private registrarArqueo(): void {
     this.cierreService.registrarArqueo(this.idTurno, Number(this.totalContadoCiegoControl.value) || 0).subscribe({
       next: () => this.cargarResumen(this.idTurno),
       error: (err) => {
@@ -252,22 +293,6 @@ export class FormCierreturnoComponent {
         }
       }
     });
-  }
-
-  // Si el efectivo contado ya cuadro exacto contra el sistema, no tiene sentido
-  // dejar tocar cada medio de pago individualmente - permitirlo solo abre la
-  // puerta a que alguien introduzca un descuadre donde no lo habia. Se deja
-  // "Valor Contado" fijo en el valor del sistema y bloqueado. Si no cuadro, solo
-  // las filas de efectivo se pueden ajustar: lo demas (Nequi, transferencias)
-  // no se conto, asi que su "contado" siempre es el del sistema.
-  private aplicarBloqueoPostArqueo() {
-    this.detalles.controls.forEach((fila) => {
-      if (this.diferenciaGeneralCiega === 0 || !this.esFilaEfectivo(fila)) {
-        fila.get('valorUsuario')?.setValue(fila.get('importeSistema')?.value);
-        fila.get('valorUsuario')?.disable();
-      }
-    });
-    this.recalcularTotales();
   }
 
   // Muestra/oculta el detalle de facturas de una fila de concepto (nivel 2).
@@ -320,6 +345,7 @@ export class FormCierreturnoComponent {
           descuadre: data.descuadre,
           impDescuadre: data.impDescuadre
         });
+        this.efectivoContadoCierre = data.impArqueoCiego ?? null;
 
         const detallesArray = this.detalles;
         detallesArray.clear();
@@ -348,12 +374,15 @@ export class FormCierreturnoComponent {
     // Defensa extra ademas del *ngIf del boton: un Enter dentro del campo de
     // "Total Contado" (arqueo ciego) tambien dispara (ngSubmit) del <form>,
     // asi que sin este guard se podria cerrar el turno saltandose la revelacion.
-    if (this.faseCierre !== 'revelado') {
+    if (this.faseCierre !== 'revelado' || this.guardando) {
       return;
     }
 
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      if (this.formulario.get('observacion')?.invalid) {
+        this.notificacion.showError('El arqueo no cuadró: escribe una observación que explique la diferencia.');
+      }
       return;
     }
 
@@ -380,13 +409,15 @@ export class FormCierreturnoComponent {
       }))
     };
 
+    this.guardando = true;
     this.cierreService.save(jsonParaAPI).subscribe({
-      next: () => {
+      next: (data: { idTrans: number }) => {
         this.notificacion.showSuccess('Turno cerrado exitosamente.');
-        this.router.navigate(['/cierreturno']);
+        this.ofrecerTirilla(data.idTrans);
       },
       error: (err) => {
-        this.notificacion.showError(err.error?.message || 'No se pudo cerrar el turno.');
+        this.guardando = false;
+        this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo cerrar el turno.');
       }
     });
   }

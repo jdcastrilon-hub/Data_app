@@ -24,6 +24,8 @@ export class ComboArticuloComponent implements OnInit, ControlValueAccessor {
   // (mismo endpoint que ya usa articulo-autocomplet) - pensado para filtros de
   // Monitor, donde el usuario siempre trabaja con el codigo de barra en mano.
   porCodigoBarra = input<boolean>(false);
+  // true: no ofrece servicios (no mueven inventario ni llevan codigos de barra propios)
+  soloInventariables = input<boolean>(false);
 
   //salidas
   articuloSeleccionado = output<ArticuloSearch>();
@@ -46,8 +48,8 @@ export class ComboArticuloComponent implements OnInit, ControlValueAccessor {
       switchMap(value => {
         if (typeof value === 'string' && value.length > 2) {
           return this.porCodigoBarra()
-            ? this.articuloService.SearchCodigoBarra(value)
-            : this.articuloService.SearchArticulo(value);
+            ? this.articuloService.SearchCodigoBarra(value, false, this.soloInventariables())
+            : this.articuloService.SearchArticulo(value, this.soloInventariables());
         }
         return of([]);
       })

@@ -17,6 +17,16 @@ const DATA_POR_DEFECTO: ModalValturnoData = {
   ruta: '/turno/new'
 };
 
+// Turno en proceso de cierre (ya se comparo el arqueo): se usa en factura POS, nota credito y
+// movimiento de caja. La unica salida es terminar el cierre.
+export const MODAL_TURNO_EN_CIERRE: ModalValturnoData = {
+  titulo: 'Turno en proceso de cierre',
+  mensaje: 'Tu turno está en proceso de cierre: ya no puedes registrar ni modificar facturas POS, notas crédito '
+    + 'ni movimientos de caja. Termina el cierre del turno.',
+  textoBoton: 'Ir al cierre de turno',
+  ruta: '/cierreturno/new'
+};
+
 @Component({
   selector: 'modal-valturno',
   standalone: true,

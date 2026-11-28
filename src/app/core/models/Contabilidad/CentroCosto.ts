@@ -6,7 +6,7 @@ export class CentroCosto {
     codigo!: string;
     nombre!: string;
     idPadre?: number | null;
-    imputable?: boolean | null;
+    imputable!: boolean;
     idSucursal?: number | null;
     activo!: boolean;
     fechaMod?: Date;

@@ -9,10 +9,12 @@ import { CierreTurnoService } from 'src/app/core/services/Ventas/cierreturno.ser
 import { CierreListStateService } from 'src/app/core/services/Ventas/cierre-list-state.service';
 import { CierreListView } from 'src/app/core/interfaces/Comercial/CierreListView';
 import { FlexLayoutModule } from '@angular/flex-layout';
+import { CierreReporteService } from 'src/app/core/reports/Comercial/cierre-reporte.service';
+import { BotonImprimirComponent } from 'src/app/modules/resources/boton-imprimir/boton-imprimir.component';
 
 @Component({
   selector: 'app-cierreturno',
-  imports: [modules_depencias, RouterModule, FlexLayoutModule, ReactiveFormsModule],
+  imports: [modules_depencias, RouterModule, FlexLayoutModule, ReactiveFormsModule, BotonImprimirComponent],
   templateUrl: './cierreturno.component.html',
   styleUrl: './cierreturno.component.scss'
 })
@@ -36,8 +38,13 @@ export class CierreturnoComponent {
   constructor(
     private service: CierreTurnoService,
     private router: Router,
-    private listState: CierreListStateService
+    private listState: CierreListStateService,
+    private cierreReporte: CierreReporteService
   ) { }
+
+  // Reimpresion desde la lista: la tirilla sale marcada como copia
+  generarCopiaTirilla = (idTrans: number): Promise<string> =>
+    this.cierreReporte.generarUrl(idTrans, { copia: true });
 
   ngOnInit() {
     this.buscadorControl.setValue(this.listState.texto, { emitEvent: false });

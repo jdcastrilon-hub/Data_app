@@ -1,4 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
+import { PropositoCuenta } from 'src/app/core/utils/cuenta-propositos';
 import { ComboCuentaComponent } from 'src/app/modules/resources/combo-cuenta/combo-cuenta.component';
 import { modules_depencias } from '../../../dependencias/modules_depencias.module';
 import { FormArray, FormBuilder, FormGroup, FormsModule, NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -51,6 +52,12 @@ export class FormMotivoComponent {
   // Vuelve al listado. El filtro/pagina en el que se quedo la lista se restaura
   // desde MotivoListStateService (no desde el historial del navegador: se puede
   // llegar a este formulario desde cualquier otra pantalla, no solo desde la lista).
+  // El motivo positivo suma stock (sobrante, ingreso) y el negativo lo resta (faltante, gasto o costo)
+  get propositoCuenta(): PropositoCuenta {
+    const signo = Number(this.formulario?.get('signo')?.value);
+    return signo > 0 ? 'INGRESO' : signo < 0 ? 'GASTO_O_COSTO' : 'INGRESO_O_GASTO';
+  }
+
   volver(): void {
     this.router.navigate(['/motivosajuste']);
   }

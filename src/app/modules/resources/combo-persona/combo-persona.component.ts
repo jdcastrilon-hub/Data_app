@@ -3,9 +3,11 @@ import { ControlValueAccessor, FormBuilder, FormControl, FormsModule, NG_VALUE_A
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { PersonaSearch } from 'src/app/core/interfaces/Compras/PersonaSearch';
 import { PersonaService } from 'src/app/core/services/Compras/persona.service';
+import { ClientesService } from 'src/app/core/services/Ventas/clientes.service';
+import { ProveedorService } from 'src/app/core/services/Compras/proveedor.service';
 
 @Component({
   selector: 'combo-persona',
@@ -29,6 +31,11 @@ export class ComboPersonaComponent implements OnInit, ControlValueAccessor {
   //Parametros de entrada
   input_objeto = input<any>(null);
   editMode = input<boolean>(false);
+  /** Sin etiqueta flotante (para grillas): el texto de ayuda queda dentro del campo. */
+  sinEtiqueta = input<boolean>(false);
+  /** 'CLIENTE' o 'PROVEEDOR': la busqueda solo ofrece personas de ese tipo (ej. una cuenta contable que exige
+   *  un cliente). Con cualquier otro valor o sin el, busca entre todas las personas (uso normal). */
+  tipoTitular = input<string | null>(null);
   @Input() mostrarOpcionCrear = false;
 
   //salidas
@@ -51,7 +58,9 @@ export class ComboPersonaComponent implements OnInit, ControlValueAccessor {
   @ViewChild(MatAutocompleteTrigger) trigger!: MatAutocompleteTrigger;
 
   constructor(private fb: FormBuilder,
-    private personaservice: PersonaService) {
+    private personaservice: PersonaService,
+    private clienteservice: ClientesService,
+    private proveedorservice: ProveedorService) {
   }
 
   ngOnInit() {
@@ -68,11 +77,33 @@ export class ComboPersonaComponent implements OnInit, ControlValueAccessor {
       distinctUntilChanged(),
       switchMap(value => {
         if (typeof value === 'string' && value.length > 2) {
-          return this.personaservice.PersonaSearch(value);
+          return this.buscar(value);
         }
         return of([]);
       })
     ).subscribe(data => this.filteredOptions.set(data));
+  }
+
+  /** Busca segun el tipo pedido; clientes y proveedores se devuelven con la misma forma que una persona. */
+  private buscar(texto: string): Observable<PersonaSearch[]> {
+    switch (this.tipoTitular()) {
+      case 'CLIENTE':
+        return this.clienteservice.ClienteSearch(texto).pipe(
+          map(lista => lista.map(c => ({ idPersona: c.idPersona, codTit: c.codTit, nombreCompleto: c.nombreCompleto }))));
+      case 'PROVEEDOR':
+        return this.proveedorservice.ProveedorSearch(texto).pipe(
+          map(lista => lista.map(p => ({ idPersona: p.idPersona, codTit: p.codTit, nombreCompleto: p.nombreCompleto }))));
+      default:
+        return this.personaservice.PersonaSearch(texto);
+    }
+  }
+
+  get textoGuia(): string {
+    switch (this.tipoTitular()) {
+      case 'CLIENTE': return 'Cliente: documento o nombre';
+      case 'PROVEEDOR': return 'Proveedor: documento o nombre';
+      default: return 'Digite Documento o Nombre';
+    }
   }
 
   writeValue(obj: any): void {

@@ -55,15 +55,9 @@
                 </mat-form-field>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Permite asiento manual</mat-label>
-                    <mat-select formControlName="permiteManual">
-                        @for (o of opciones_permiteManual; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Permite asiento manual requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="permiteManual" color="primary">Permite asiento manual</mat-checkbox>
+                </section>
             </div>
             <div>
                 <section class="example-section">

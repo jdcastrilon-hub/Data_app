@@ -1,0 +1,28 @@
+<mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+    @if (conEtiqueta()) {
+    <mat-label>{{ config().titulo }}</mat-label>
+    }
+    <input #campo type="text" matInput [placeholder]="ayuda" [formControl]="busqueda" [matAutocomplete]="auto"
+        (focus)="alEnfocar()" (blur)="alSalir()">
+
+    @if (busqueda.value && !deshabilitado) {
+    <button mat-icon-button matSuffix type="button" (click)="limpiar($event)" aria-label="Quitar la selección">
+        <mat-icon>close</mat-icon>
+    </button>
+    }
+    @if (!deshabilitado) {
+    <button mat-icon-button matSuffix type="button" (click)="abrirGrilla('', $event)" aria-label="Ver todos en una grilla"
+        title="Ver todos en una grilla">
+        <mat-icon>search</mat-icon>
+    </button>
+    }
+</mat-form-field>
+
+<mat-autocomplete #auto="matAutocomplete" [displayWith]="mostrar" (optionSelected)="alElegir($event)">
+    @for (fila of opciones(); track config().id(fila)) {
+    <mat-option [value]="fila">{{ config().texto(fila) }}</mat-option>
+    }
+    <mat-option [value]="VER_TODO" class="ver-todo">
+        <mat-icon>search</mat-icon> Ver todos…
+    </mat-option>
+</mat-autocomplete>

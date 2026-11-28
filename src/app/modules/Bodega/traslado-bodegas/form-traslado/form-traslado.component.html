@@ -82,7 +82,7 @@
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i"
                                 class="celda-articulo">
                                 <div class="celda-articulo-container">
-                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false"
+                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloInventariables]="true"
                                         (articuloSeleccionado)="onArticuloChange($any($event), i)">
                                     </articulo-autocomplet>
 

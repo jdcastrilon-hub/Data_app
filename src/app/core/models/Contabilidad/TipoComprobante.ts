@@ -7,7 +7,7 @@ export class TipoComprobante {
     nombre!: string;
     origen!: string;
     documentoSistema?: string | null;
-    permiteManual?: boolean | null;
+    permiteManual!: boolean;
     activo!: boolean;
     fechaMod?: Date;
     logs!: Auditoria[];

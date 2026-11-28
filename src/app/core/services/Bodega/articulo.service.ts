@@ -32,13 +32,18 @@ export class ArticuloService {
     return this.http.get<boolean>(this.url + "manejaLotes");
   }
 
-  listPaginacion(page: number, size: number, texto?: string): Observable<PageResponse<ArticuloListView>> {
+  // manejaInventario: true lista los articulos que mueven inventario (Inventario), false los servicios
+  // (Comercial); sin valor, todos.
+  listPaginacion(page: number, size: number, texto?: string, manejaInventario?: boolean): Observable<PageResponse<ArticuloListView>> {
     let params = new HttpParams()
       .set('page', page.toString())//Pagina
       .set('size', size.toString())//Cantidad de registros a validar
 
     if (texto) {
       params = params.set('texto', texto);
+    }
+    if (manejaInventario !== undefined) {
+      params = params.set('maneja_inventario', String(manejaInventario));
     }
 
     return this.http.get<PageResponse<ArticuloListView>>(this.url + "pagination", { params });
@@ -76,15 +81,26 @@ export class ArticuloService {
 
   //Servicios adicionales
 
-  SearchCodigoBarra(query: string): Observable<ArticuloSearch[]> {
-    const params = new HttpParams()
+  SearchCodigoBarra(query: string, soloVendibles: boolean = false, soloInventariables: boolean = false): Observable<ArticuloSearch[]> {
+    let params = new HttpParams()
       .set('query', String(query));
+    // La venta (directa y POS) solo ofrece los articulos marcados "Se vende"
+    if (soloVendibles) {
+      params = params.set('solo_vendibles', 'true');
+    }
+    // Los documentos de stock (ajuste, traslado, compra) solo ofrecen articulos que mueven inventario (no servicios)
+    if (soloInventariables) {
+      params = params.set('solo_inventariables', 'true');
+    }
     return this.http.get<ArticuloSearch[]>(this.url + "searchCodigoBarra", { params });
   }
 
-  SearchArticulo(query: string): Observable<ArticuloSearch[]> {
-    const params = new HttpParams()
+  SearchArticulo(query: string, soloInventariables: boolean = false): Observable<ArticuloSearch[]> {
+    let params = new HttpParams()
       .set('query', String(query));
+    if (soloInventariables) {
+      params = params.set('solo_inventariables', 'true');
+    }
     return this.http.get<ArticuloSearch[]>(this.url + "searchCodigoStock", { params });
   }
   //buscar si existe el codigo de barra

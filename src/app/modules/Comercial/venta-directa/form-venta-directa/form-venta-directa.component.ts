@@ -1,3 +1,4 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, ElementRef, inject, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -54,7 +55,7 @@ const PAGO_MIXTO_SENTINEL: MedioPago = { id: -1, tipo: 'Pago Mixto' };
 
 @Component({
   selector: 'app-form-venta-directa',
-  imports: [modules_depencias, ReactiveFormsModule, FlexLayoutModule, FormsModule,
+  imports: [modules_depencias, MatTooltipModule, ReactiveFormsModule, FlexLayoutModule, FormsModule,
     RouterModule, ComboClienteComponent, MatDatepickerModule,
     MatCheckboxModule, ArticuloAutocompletComponent, ComboEstadostockComponent,
     ComboLoteComponent, FormMediopagoComponent],
@@ -264,6 +265,44 @@ export class FormVentaDirectaComponent implements OnDestroy {
   // desde el precio CON IVA (ver core/utils/calculo-linea-venta.ts).
   precioIncluyeIva = false;
 
+  // m_confcomercial.precio_cero_editable: con el interruptor apagado no se guarda una linea con precio $0.
+  precioCeroEditable = false;
+
+  // El precio de un SERVICIO se negocia en la venta: lo digitado esta en la convencion de la lista (con IVA
+  // si la lista lo incluye) y la linea guarda el neto. Subirlo es libre; bajarlo cuenta como descuento y
+  // lo limita el tope del rol (maxDescuento), sumado al % de descuento de la propia linea.
+  onPrecioEditado(index: number, valor: string): void {
+    const fila = this.detalles.at(index);
+    const digitado = Number(valor);
+    if (!fila || valor === '' || !isFinite(digitado) || digitado < 0) {
+      return;
+    }
+    const factor = 1 + (Number(fila.get('porc_tasa1')?.value) || 0) / 100;
+    fila.get('precio')?.setValue(this.precioIncluyeIva ? Math.round((digitado / factor) * 10000) / 10000 : digitado);
+  }
+
+  validarPrecio = (control: AbstractControl): ValidationErrors | null => {
+    const fila = control.parent;
+    if (!fila?.get('idArticulo')?.value) {
+      return null;
+    }
+    const precio = Number(control.value) || 0;
+    if (precio <= 0 && !this.precioCeroEditable) {
+      return { precioCero: true };
+    }
+    if (fila.get('manejaInventario')?.value === false && this.maxDescuentoServicio !== null) {
+      const lista = Number(fila.get('precioLista')?.value) || 0;
+      if (lista > 0 && precio < lista) {
+        const dcto = Number(fila.get('porc_dcto')?.value) || 0;
+        const efectivo = (1 - (precio * (1 - dcto / 100)) / lista) * 100;
+        if (efectivo > this.maxDescuentoServicio + 0.01) {
+          return { precioBajoMinimo: { max: this.maxDescuentoServicio, actual: Math.round(efectivo * 100) / 100 } };
+        }
+      }
+    }
+    return null;
+  };
+
   // Precio que ve el usuario en la columna "Precio": con IVA si la lista lo incluye.
   precioMostrado(fila: AbstractControl): number {
     const precio = Number(fila.get('precio')?.value) || 0;
@@ -275,6 +314,20 @@ export class FormVentaDirectaComponent implements OnDestroy {
   // Descuento maximo (%) que puede dar el usuario segun su rol; null = sin tope (superadmin
   // o aun sin cargar). Sin flujo de aprobacion: pasarse del maximo bloquea.
   maxDescuento: number | null = null;
+  // Tope para bajar el precio de un servicio: el configurado del rol, este activo o no.
+  maxDescuentoServicio: number | null = null;
+  // Rol inactivo o sin configurar en "Descuento por rol": el campo "Descuento" queda bloqueado.
+  descuentoBloqueado: boolean = false;
+
+  // Deja el selector "Descuento" deshabilitado. En una venta nueva queda en "No Aplica" (sin
+  // descuento); una venta ya guardada conserva lo que tenia.
+  private bloquearDescuento(): void {
+    this.descuentoBloqueado = true;
+    if (!this.isEditMode && !this.isReadOnly) {
+      this.SelecdctoControl.setValue(this.defaultdcto);
+    }
+    this.SelecdctoControl.disable({ emitEvent: false });
+  }
 
   validarDescuentoMaximo = (control: AbstractControl): ValidationErrors | null => {
     if (this.maxDescuento === null) {
@@ -315,6 +368,8 @@ export class FormVentaDirectaComponent implements OnDestroy {
     this.confService.getConfComercial().subscribe({
       next: (conf) => {
         this.precioIncluyeIva = !!conf.precioIncluyeIva;
+        this.precioCeroEditable = !!conf.precioCeroEditable;
+        this.detalles?.controls.forEach(f => f.get('precio')?.updateValueAndValidity({ emitEvent: false }));
         this.reimpresionPermitida = !!conf.reimpresionFacturaPermitida;
       },
       error: (err) => console.error('Error cargando la configuracion comercial', err)
@@ -338,7 +393,11 @@ export class FormVentaDirectaComponent implements OnDestroy {
 
     this.confService.getMiDescuento().subscribe({
       next: (d) => {
-        this.maxDescuento = d.ilimitado ? null : Number(d.maxDescuento ?? 0);
+        this.maxDescuento = d.ilimitado ? null : Number(d.maxDescuentoVenta ?? 0);
+        this.maxDescuentoServicio = d.ilimitado ? null : Number(d.maxDescuento ?? 0);
+        if (this.maxDescuento === 0) {
+          this.bloquearDescuento();
+        }
         // Sin emitir eventos: solo se recalcula el estado de validez, sin disparar recalculos.
         this.formulario.get('porcDescuento')?.updateValueAndValidity({ emitEvent: false });
         this.detalles.controls.forEach(f => f.get('porc_dcto')?.updateValueAndValidity({ emitEvent: false }));
@@ -759,6 +818,7 @@ export class FormVentaDirectaComponent implements OnDestroy {
             imp_dcto: det.importeDcto,
             idLote: det.idLote,
             manejaLote: Number(det.idLote) > 0,
+            manejaInventario: det.manejaInventario ?? true,
             neto: det.neto,
             importeTotal: det.importeTotal,
             valorImpuesto1: det.valorImpuesto1
@@ -852,9 +912,14 @@ Receptores
               stock: (fila.get('manejaLote')?.value && Number(fila.get('idLote')?.value) > 0 && fila.get('loteCantidad')?.value !== null)
                 ? fila.get('loteCantidad')?.value
                 : info.stock,
-              precio: info.precio,
+              // Un servicio con el precio negociado (distinto al de la lista) lo conserva al cambiar bodega o estado
+              precio: (fila.get('manejaInventario')?.value === false
+                && Number(fila.get('precio')?.value) !== Number(fila.get('precioLista')?.value))
+                ? fila.get('precio')?.value : info.precio,
+              precioLista: info.precio,
               idTasaimp1: info.idimpuesto,
-              porc_tasa1: info.porcentaje
+              porc_tasa1: info.porcentaje,
+              manejaInventario: info.manejaInventario ?? true
             });
             // El validador de stock vive en "cantidad" y lee "stock" de la misma
             // fila, pero Angular solo re-ejecuta un validador cuando el PROPIO
@@ -1144,6 +1209,8 @@ Receptores
     const precioCtrl = nuevoDetalle.get('precio');
     const cantidadCtrl = nuevoDetalle.get('cantidad');
     const dctoCtrl = nuevoDetalle.get('porc_dcto');
+    // El descuento de la linea se suma a la rebaja de precio de un servicio frente al tope del rol
+    dctoCtrl?.valueChanges.subscribe(() => nuevoDetalle.get('precio')?.updateValueAndValidity({ emitEvent: false }));
     const porc_IVA = nuevoDetalle.get('porc_tasa1');
     this.alertarDescuento(dctoCtrl);
 
@@ -1203,6 +1270,10 @@ Receptores
     const fila = control.parent;
     const idArticulo = fila?.get('idArticulo')?.value;
     if (!idArticulo) {
+      return null;
+    }
+    // Un servicio no mueve inventario: no tiene stock que validar
+    if (fila?.get('manejaInventario')?.value === false) {
       return null;
     }
     const stock = Number(fila?.get('stock')?.value) || 0;
@@ -1278,7 +1349,9 @@ Receptores
       idCodBarra: [data.idCodBarra, Validators.required],
       referencia: [data.nomArticulo],
       costoUnit: [0, [Validators.required, Validators.min(0)]],
-      precio: [0, [Validators.required, Validators.min(0)]],
+      precio: [0, [Validators.required, Validators.min(0), this.validarPrecio]],
+      // Solo de pantalla (no se envia): precio NETO de la lista, para medir cuanto se bajo el de un servicio
+      precioLista: [0],
       cantidad: [0, [this.validarCantidadPositiva, this.validarStockDisponible]],
       porc_dcto: [0, [Validators.required, Validators.min(0), this.validarDescuentoMaximo]],
       imp_dcto: 0,
@@ -1286,6 +1359,8 @@ Receptores
       // Solo indica si la celda "Lote" debe mostrar el combo (no se envia al
       // backend, ver enviarFormulario) - mismo patron que ajuste-stock.
       manejaLote: false,
+      // false = linea de servicio: no pide ni valida stock (no se envia al backend como dato propio)
+      manejaInventario: [true],
       // Solo de pantalla (no se envian): existencias del lote elegido y su semaforo de vencimiento.
       loteCantidad: [null],
       loteSemaforo: [null],
@@ -1375,6 +1450,7 @@ Receptores
               idCodBarra: articulo.idCodBarra,
               linea: index + 1,
               precio: stockData.precio,
+              precioLista: stockData.precio,
               stock: stockData.stock,
               idTasaimp1: stockData.impuesto,
               porc_tasa1: stockData.porcentaje,
@@ -1394,6 +1470,7 @@ Receptores
               // mismo patron que ajuste-stock.
               idLote: 0,
               manejaLote: articulo.manejaLote || false,
+              manejaInventario: stockData.manejaInventario ?? articulo.manejaInventario ?? true,
               search: articulo //articulo para bloquear la columna de search
             });
             fila.get('idLote')?.updateValueAndValidity();
@@ -1748,7 +1825,7 @@ Receptores
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
         // Desestructuración para quitar lo que no va al API
-        const { search, btoCrearCodBarra, loteCantidad, loteSemaforo, ...resto } = linea;
+        const { search, btoCrearCodBarra, loteCantidad, loteSemaforo, precioLista, ...resto } = linea;
         return resto;
       });
 

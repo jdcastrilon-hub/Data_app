@@ -25,22 +25,6 @@
   margin-top: 16px;
   border: 1px solid var(--nk-border);
 
-  input {
-    width: 100%;
-    height: 35px;
-    padding: 4px 8px;
-    font-size: 13px;
-    border: 1px solid var(--nk-border);
-    border-radius: 6px;
-    outline: none;
-    box-sizing: border-box;
-    background-color: var(--nk-input-bg);
-
-    &:focus {
-      border-color: var(--nk-focus);
-    }
-  }
-
   .mat-mdc-header-row {
     background-color: var(--nk-bg-subtle);
   }
@@ -50,13 +34,6 @@
     font-weight: bold;
   }
 
-  // "Valor Contado" (la unica columna editable) quedaba tan ancha como el resto
-  // de la tabla lo permitiera, ya que ningun otro campo restringia el ancho de
-  // esa columna - se limita a la mitad de lo que ocupaba antes.
-  .mat-column-valorUsuario {
-    width: 130px;
-    max-width: 130px;
-  }
 }
 
 .text-right {
@@ -71,6 +48,16 @@
 .valor-negativo {
   color: var(--nk-danger-text);
   font-weight: 500;
+}
+
+.aviso-descuadre {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--nk-warning-bg);
+  color: var(--nk-warning-text);
+  border: 1px solid var(--nk-warning-border);
 }
 
 .bloque-arqueo-ciego {

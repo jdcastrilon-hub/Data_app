@@ -1,0 +1,217 @@
+<form [formGroup]="formulario" (ngSubmit)="enviarFormulario()">
+    <mat-card appearance="raised">
+        <mat-card-header class="mat-header">
+            <mat-card-title class="titulo-con-boton">
+                <div class="titulo-izquierda">
+                    <button mat-icon-button color="primary" type="button" (click)="volver()">
+                        <mat-icon>list</mat-icon>
+                    </button>
+                    <span>{{titulo_form}}</span>
+                    @if (isEditMode && objeto.nroComprobante) {
+                    <span class="numero-titulo">{{ objeto.tipoComprobante }} {{ objeto.nroComprobante }}</span>
+                    }
+                </div>
+                @if (isEditMode) {
+                <div class="acciones-titulo">
+                    <boton-imprimir [idDocumento]="objeto.idTrans!" [generador]="generarReporte"></boton-imprimir>
+                    <button mat-icon-button color="primary" type="button" (click)="verHistorialAuditoria()"
+                        title="Ver historial de auditoría">
+                        <mat-icon>info</mat-icon>
+                    </button>
+                </div>
+                }
+            </mat-card-title>
+        </mat-card-header>
+        <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
+
+        @if (avisoSoloLectura) {
+        <div class="aviso aviso-lectura">{{ avisoSoloLectura }}</div>
+        }
+        @if (isReadOnly && objeto.reversadoPor && !avisoSoloLectura) {
+        <div class="aviso aviso-lectura">
+            Este comprobante fue anulado por {{ objeto.reversadoPor.tipoComprobante }} {{ objeto.reversadoPor.nroComprobante }}
+            ({{ objeto.reversadoPor.fecDoc | date: 'dd/MM/yyyy' }}).
+        </div>
+        }
+        @if (objeto.reversaDe) {
+        <div class="aviso">
+            Anulación de {{ objeto.reversaDe.tipoComprobante }} {{ objeto.reversaDe.nroComprobante }}.
+        </div>
+        }
+
+        @if (catalogosListos) {
+        <div class="bloque grid-campos">
+            <div>
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Tipo de comprobante</mat-label>
+                    <mat-select formControlName="idTipocomprobante">
+                        @for (t of tipos; track t.id) {
+                        <mat-option [value]="t.id">{{ t.codigo }} - {{ t.nombre }}</mat-option>
+                        }
+                    </mat-select>
+                    <mat-error>Tipo requerido</mat-error>
+                </mat-form-field>
+            </div>
+            <div>
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Fecha contable</mat-label>
+                    <input matInput [matDatepicker]="pickerFecha" [min]="minFecha" placeholder="dd/mm/yyyy"
+                        formControlName="fecDoc">
+                    <mat-datepicker-toggle matIconSuffix [for]="pickerFecha"></mat-datepicker-toggle>
+                    <mat-datepicker #pickerFecha></mat-datepicker>
+                    <mat-error>Fecha requerida (posterior al último período cerrado)</mat-error>
+                </mat-form-field>
+            </div>
+            <div class="campo-ancho">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Referencia</mat-label>
+                    <input matInput formControlName="referencia" maxlength="250"
+                        placeholder="Describe el asiento y, si aplica, el documento soporte">
+                    <mat-error>La referencia es obligatoria</mat-error>
+                </mat-form-field>
+            </div>
+        </div>
+
+        <div class="grilla-contenedor">
+            <table class="grilla" [style.min-width.px]="anchoGrilla">
+                <thead>
+                    <tr>
+                        <th class="col-n">#</th>
+                        <th class="col-cuenta">Cuenta</th>
+                        <th class="col-tercero">Tercero</th>
+                        <th class="col-dim">Centro de costo</th>
+                        <th class="col-dim">Negocio</th>
+                        @if (mostrarDocumento) {
+                        <th class="col-doc">Documento</th>
+                        <th class="col-venc">Vencimiento</th>
+                        }
+                        <th class="col-detalle">Detalle</th>
+                        <th class="col-valor">Débito</th>
+                        <th class="col-valor">Crédito</th>
+                        @if (!isReadOnly) {
+                        <th class="col-acc"></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (g of detalles.controls; track g; let i = $index) {
+                    <tr [formGroup]="g">
+                        <td class="col-n">{{ i + 1 }}</td>
+                        <td class="col-cuenta">
+                            <combo-cuenta formControlName="idCuenta" label="Cuenta" [cuentas]="cuentas" [sinEtiqueta]="true"></combo-cuenta>
+                        </td>
+                        <td class="col-tercero">
+                            @if (cuentaDe(g)?.exigeTercero) {
+                            <!-- El @for recrea el selector si la cuenta cambia a otro tipo de tercero -->
+                            @for (tipo of [cuentaDe(g)?.tipoTitular ?? null]; track tipo) {
+                            <campo-seleccion formControlName="persona" [config]="configTercero(tipo)"></campo-seleccion>
+                            }
+                            } @else {
+                            <span class="no-aplica">—</span>
+                            }
+                        </td>
+                        <td class="col-dim">
+                            @if (conf.usaCentroCosto) {
+                            <campo-seleccion formControlName="centroCosto" [config]="configCentroCosto"></campo-seleccion>
+                            } @else {
+                            <span class="no-aplica">—</span>
+                            }
+                        </td>
+                        <td class="col-dim">
+                            @if (conf.usaNegocio) {
+                            <campo-seleccion formControlName="negocio" [config]="configNegocio"></campo-seleccion>
+                            } @else {
+                            <span class="no-aplica">—</span>
+                            }
+                        </td>
+                        @if (mostrarDocumento) {
+                        <td class="col-doc">
+                            @if (cuentaDe(g)?.exigeDocumento) {
+                            <div class="doc-par">
+                                <mat-form-field class="form-field-compacto mat-form-field doc-tipo" appearance="outline">
+                                    <input matInput formControlName="documento" maxlength="16" placeholder="Propio">
+                                </mat-form-field>
+                                <mat-form-field class="form-field-compacto mat-form-field doc-nro" appearance="outline">
+                                    <input matInput type="number" formControlName="nroDocum" placeholder="Nº">
+                                </mat-form-field>
+                            </div>
+                            } @else {
+                            <span class="no-aplica">—</span>
+                            }
+                        </td>
+                        <td class="col-venc">
+                            @if (cuentaDe(g)?.exigeVencimiento) {
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <input matInput [matDatepicker]="pickerVenc" [min]="formulario.get('fecDoc')?.value"
+                                    placeholder="dd/mm/yyyy" formControlName="fecVenc">
+                                <mat-datepicker-toggle matIconSuffix [for]="pickerVenc"></mat-datepicker-toggle>
+                                <mat-datepicker #pickerVenc></mat-datepicker>
+                            </mat-form-field>
+                            } @else {
+                            <span class="no-aplica">—</span>
+                            }
+                        </td>
+                        }
+                        <td class="col-detalle">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <input matInput formControlName="detalle" maxlength="250" placeholder="Detalle (opcional)">
+                            </mat-form-field>
+                        </td>
+                        <td class="col-valor">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <input matInput class="importe" importe formControlName="debito" placeholder="0,00">
+                            </mat-form-field>
+                        </td>
+                        <td class="col-valor">
+                            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <input matInput class="importe" importe formControlName="credito" placeholder="0,00">
+                            </mat-form-field>
+                        </td>
+                        @if (!isReadOnly) {
+                        <td class="col-acc">
+                            <button mat-icon-button type="button" (click)="duplicarLinea(i)"
+                                matTooltip="Copiar esta línea: agrega una igual justo debajo" [disabled]="!cuentaDe(g)">
+                                <mat-icon>library_add</mat-icon>
+                            </button>
+                            <button mat-icon-button type="button" (click)="quitarLinea(i)" matTooltip="Quitar línea">
+                                <mat-icon>delete_outline</mat-icon>
+                            </button>
+                        </td>
+                        }
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pie-grilla">
+            <div class="totales">
+                <span>Total débitos: <b>{{ formatear(totalDebito) }}</b></span>
+                <span>Total créditos: <b>{{ formatear(totalCredito) }}</b></span>
+                <span class="diferencia" [class.cuadra]="cuadrado" [class.descuadre]="!cuadrado">
+                    Diferencia: <b>{{ formatear(diferencia) }}</b>
+                </span>
+            </div>
+            @if (!isReadOnly) {
+            <button mat-stroked-button type="button" (click)="cuadrar()" [disabled]="diferencia === 0"
+                matTooltip="Agrega una línea con la diferencia en la columna contraria">Cuadrar</button>
+            }
+        </div>
+        @if (!isReadOnly && !cuadrado) {
+        <div class="ayuda-cuadre">El asiento solo se puede guardar cuando la diferencia es 0.</div>
+        }
+        } @else {
+        <div class="cargando">Cargando…</div>
+        }
+
+        <br>
+        <mat-card-actions class="mat-accion-botones">
+            <button mat-raised-button color="primary" type="submit" *ngIf="!isReadOnly"
+                [disabled]="!catalogosListos || !cuadrado || guardando">Guardar</button>
+            <br>
+            <button mat-raised-button color="warn" type="button" *ngIf="!isReadOnly" (click)="volver()">Cancelar</button>
+        </mat-card-actions>
+
+    </mat-card>
+
+</form>

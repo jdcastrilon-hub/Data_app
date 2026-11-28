@@ -28,10 +28,8 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
-
-// Mismo codigo de menu que usa el guard de las rutas articulos/edit y
-// articulos-stock.component.ts para su propio boton de editar en la lista.
-const MENU_CODIGO = 'INV_ART';
+import { ConfcomercialService } from 'src/app/core/services/Ventas/confcomercial.service';
+import { ConfigPuertaArticulo, PuertaArticulo, PUERTAS_ARTICULO } from 'src/app/core/models/Bodega/PuertaArticulo';
 
 @Component({
   selector: 'form-articulo',
@@ -66,9 +64,20 @@ export class FormArticuloComponent {
   SelectCategoriaControl = new FormControl<Categoria | null>(null, Validators.required);
   SelectSubCategoriaControl = new FormControl<SubCategorias | null>(null, Validators.required);
 
+  // Puerta de entrada (Inventario o Servicios): sale del `data` de la ruta. Fija el tipo de producto (el
+  // selector no se muestra), el permiso, las rutas y los titulos.
+  puerta: PuertaArticulo = 'inventario';
+  config: ConfigPuertaArticulo = PUERTAS_ARTICULO.inventario;
+
   //Tipos de producto
   list_productos: TipoServicios[] = [];
   SelecProductoControl = new FormControl<TipoServicios | null>(null, Validators.required);
+
+  // El tipo de producto decide si el articulo mueve inventario. Un servicio (false) no lleva codigos de
+  // barra ni datos de stock: el formulario esconde esas secciones y el backend crea el codigo automatico.
+  get manejaInventario(): boolean {
+    return this.SelecProductoControl.value?.manejaInventario !== false;
+  }
 
   //Unidades
   list_unidades: Unidad[] = [];
@@ -99,7 +108,8 @@ export class FormArticuloComponent {
     private dialog: MatDialog,
     private permisosState: PermisosStateService,
     private confstockService: ConfstockService,
-    private grupoContableService: GrupoContableService
+    private grupoContableService: GrupoContableService,
+    private confcomercialService: ConfcomercialService
   ) {
     this.objeto = new Articulo();
   }
@@ -115,7 +125,7 @@ export class FormArticuloComponent {
   // desde ArticuloListStateService (no desde el historial del navegador: se puede
   // llegar a este formulario desde cualquier otra pantalla, no solo desde la lista).
   volver(): void {
-    this.router.navigate(['/articulos']);
+    this.router.navigate([this.config.rutaBase]);
   }
 
   // Lapiz junto al boton de auditoria (solo visible en modo vista, y solo si
@@ -123,13 +133,22 @@ export class FormArticuloComponent {
   // existente en vez de habilitar los campos in-place, para reutilizar el
   // guard de permisos y mantener la URL coherente con el modo del formulario.
   editarArticulo(): void {
-    this.router.navigate(['/articulos/edit', this.objeto.id_articulo]);
+    this.router.navigate([this.config.rutaBase, 'edit', this.objeto.id_articulo]);
   }
 
+  // m_confcomercial.precio_incluye_iva: el precio de un servicio se digita en la convencion de la lista de precios
+  precioIncluyeIva = false;
+
   ngOnInit(): void {
+    this.confcomercialService.getConfComercial().subscribe({
+      next: (conf) => this.precioIncluyeIva = !!conf.precioIncluyeIva,
+      error: (err) => console.error('Error cargando la configuracion comercial', err)
+    });
     console.log("form Articulo")
     console.log(this.objeto)
-    this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+    this.puerta = this.route.snapshot.data['puerta'] ?? 'inventario';
+    this.config = PUERTAS_ARTICULO[this.puerta];
+    this.puedeEditar = this.permisosState.tienePermiso(this.config.menuCodigo, 'EDITAR');
     this.grupoContableService.listCombo().subscribe(d => this.list_gruposContables = d);
     this.confstockService.getConfStock().subscribe({
       next: (conf) => this.empresaManejaLotes = conf.manejaLotes,
@@ -145,7 +164,11 @@ export class FormArticuloComponent {
       nomArticulo: [this.objeto.nomArticulo, Validators.required],
       idTipoService: [this.objeto.idTipoService, Validators.required],
       idNegocio: [this.objeto.idNegocio, Validators.required],
-      activoStock: [this.objeto.activoStock, Validators.required],
+      // En desuso: siempre false (el "Activo" del formulario es activoComercial)
+      activoStock: [false],
+      activoComercial: [this.objeto.activoComercial ?? true],
+      // Solo servicios: precio de venta en la lista general (vacio = precio por acuerdo, se define al vender)
+      precio: [null, [Validators.min(0)]],
       manejaLote: [this.objeto.manejaLote ?? false],
       stockMin: [this.objeto.stockMin],
       stockMax: [this.objeto.stockMax],
@@ -158,13 +181,16 @@ export class FormArticuloComponent {
       logs: this.fb.array([]),
     });
 
+    // Al cambiar el tipo se acomoda la seccion de codigos de barra (ver sincronizarCodigosConTipo)
+    this.SelecProductoControl.valueChanges.subscribe(() => this.sincronizarCodigosConTipo());
+
     // No se usa formulario.disable(): los inputs de texto usan [readonly] en la
     // plantilla (se ven normales, no apagados/grises). Los selects y el checkbox
     // son la excepción: HTML no tiene un "readonly" real para ellos, así que esos
     // controles sí se deshabilitan individualmente.
     this.isReadOnly = this.route.snapshot.url.some(segment => segment.path === 'view');
     if (this.isReadOnly) {
-      this.formulario.get('activoStock')?.disable();
+      this.formulario.get('activoComercial')?.disable();
       this.formulario.get('manejaLote')?.disable();
       this.SelectNegocioControl.disable();
       this.SelectCategoriaControl.disable();
@@ -184,14 +210,14 @@ export class FormArticuloComponent {
         console.log("Edicion")
         console.log(id)
         this.isEditMode = true;
-        this.titulo_form = this.isReadOnly ? "DETALLE ARTICULO" : "ACTUALIZACION DE ARTICULO"
+        this.titulo_form = this.isReadOnly ? this.config.tituloDetalle : this.config.tituloEdicion
         this.ModoEdicion(Number(id));
 
       } else {
         // Si no hay ID (p. ej., si usas esta misma ruta para crear), estamos en modo Nuevo
         console.log("Nuevo")
         this.isEditMode = false;
-        this.titulo_form = "REGISTRO DE ARTICULOS"
+        this.titulo_form = this.config.tituloNuevo
         //Carga Nefgocios
         this.cargarNegocios();
         //Carga unidades
@@ -222,13 +248,9 @@ export class FormArticuloComponent {
         }
       });
 
-      //Eventos de checbox activo Stock 
-      if (this.isEditMode) {
-        //Edicion
-        this.formulario.get('activoStock')?.setValue(this.objeto.activoStock);
-      } else {
-        //Nuevo
-        this.formulario.get('activoStock')?.setValue(true);
+      // Un articulo nuevo nace activo (en edicion el valor lo carga ModoEdicion)
+      if (!this.isEditMode) {
+        this.formulario.get('activoComercial')?.setValue(true);
       }
 
 
@@ -259,7 +281,8 @@ export class FormArticuloComponent {
         this.formulario.get('idunidad')?.patchValue(data.idunidad);
         this.formulario.get('idTipoService')?.patchValue(data.idTipoService);
         this.formulario.get('idImpuesto')?.patchValue(data.idImpuesto);
-        this.formulario.get('activoStock')?.patchValue(data.activoStock);
+        this.formulario.get('activoComercial')?.patchValue(data.activoComercial ?? true);
+        this.formulario.get('precio')?.patchValue(data.precio ?? null);
         this.formulario.get('manejaLote')?.patchValue(data.manejaLote);
         this.formulario.get('stockMin')?.patchValue(data.stockMin);
         this.formulario.get('stockMax')?.patchValue(data.stockMax);
@@ -391,14 +414,27 @@ export class FormArticuloComponent {
 
           if (objtipo) {
             this.SelecProductoControl.setValue(objtipo)
+            // El articulo es de la otra puerta (ej. un servicio abierto desde /articulos): se lleva a la suya
+            if ((objtipo.manejaInventario !== false) !== this.config.manejaInventario) {
+              const otra = PUERTAS_ARTICULO[this.puerta === 'inventario' ? 'servicio' : 'inventario'];
+              this.router.navigate([otra.rutaBase, this.isReadOnly ? 'view' : 'edit', this.objeto.id_articulo], { replaceUrl: true });
+            }
           }
 
         } else {
           const unicoregistro = this.list_negocios[0];
           this.SelectNegocioControl.setValue(unicoregistro);
 
-          const primeroproducto = this.list_productos[0];
-          this.SelecProductoControl.setValue(primeroproducto);
+          // El tipo lo fija la puerta: Inventario crea productos, Servicios crea servicios
+          const candidatos = this.list_productos.filter(t => (t.manejaInventario !== false) === this.config.manejaInventario);
+          const tipoNuevo = candidatos.find(t => t.codServicio === 'Producto') ?? candidatos[0];
+          if (tipoNuevo) {
+            this.SelecProductoControl.setValue(tipoNuevo);
+          } else {
+            this.notificacion.showError(this.config.manejaInventario
+              ? 'La empresa no tiene un tipo de producto que maneje inventario.'
+              : 'La empresa no tiene el tipo de producto Servicio.');
+          }
         }
 
         // Si la empresa solo maneja un negocio, se deja visible pero bloqueado
@@ -468,6 +504,17 @@ export class FormArticuloComponent {
     return this.formulario.get('codigosBarra') as FormArray;
   }
 
+  // Con un tipo que no maneja inventario (servicio) la seccion de codigos de barra se esconde y el FormArray
+  // se deshabilita para que sus "Codigo obligatorio" no bloqueen el guardado. No se borran las filas: si el
+  // usuario vuelve a un tipo con inventario recupera lo que habia. El backend ignora los codigos de un servicio.
+  private sincronizarCodigosConTipo(): void {
+    if (!this.manejaInventario) {
+      this.getCodigosBarra.disable({ emitEvent: false });
+    } else if (!this.isReadOnly) {
+      this.getCodigosBarra.enable({ emitEvent: false });
+    }
+  }
+
   //agregar lista de codigos de barra
   agregarCodigoBarra(data?: Partial<CodigosBarra>) {
     console.log("agregarCodigoBarra");
@@ -510,7 +557,6 @@ export class FormArticuloComponent {
 
     if (this.getCodigosBarra.length == 0) {
       this.agregarCodigoBarra();
-      this.formulario.get('activoStock')?.setValue(true);
     }
   }
 
@@ -624,7 +670,7 @@ export class FormArticuloComponent {
     this.formDirective.resetForm();
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
-    this.formulario.get('activoStock')?.setValue(true);
+    this.formulario.get('activoComercial')?.setValue(true);
 
   }
 

@@ -2,7 +2,7 @@ import { Component, ViewChild } from '@angular/core';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatDialog } from '@angular/material/dialog';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ArticuloListView } from 'src/app/core/interfaces/Bodega/ArticuloListView';
@@ -13,9 +13,7 @@ import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog/confirm-dialog.component';
 import { ModalLotesComponent } from './modal-lotes/modal-lotes.component';
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
-
-// Codigo del formulario en md_menu (matriz de permisos)
-const MENU_CODIGO = 'INV_ART';
+import { ConfigPuertaArticulo, PuertaArticulo, PUERTAS_ARTICULO } from 'src/app/core/models/Bodega/PuertaArticulo';
 
 @Component({
   selector: 'app-articulos-stock',
@@ -39,6 +37,10 @@ export class ArticulosStockComponent {
   pageSize: number = 15;
   pageSizeOptions: number[] = [5, 10, 25, 50];
 
+  // Puerta de entrada (Inventario o Servicios): sale del `data` de la ruta y fija el permiso, las rutas y los titulos
+  puerta: PuertaArticulo = 'inventario';
+  config: ConfigPuertaArticulo = PUERTAS_ARTICULO.inventario;
+
   // Segun los permisos del rol actual sobre este formulario
   puedeCrear = false;
   puedeEditar = false;
@@ -52,21 +54,26 @@ export class ArticulosStockComponent {
     private router: Router,
     private listState: ArticuloListStateService,
     private permisosState: PermisosStateService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit() {
+    this.puerta = this.route.snapshot.data['puerta'] ?? 'inventario';
+    this.config = PUERTAS_ARTICULO[this.puerta];
+
     this.permisosState.cargar().subscribe(() => {
-      this.puedeCrear = this.permisosState.tienePermiso(MENU_CODIGO, 'CREAR');
-      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
-      this.puedeEliminar = this.permisosState.tienePermiso(MENU_CODIGO, 'ELIMINAR');
+      this.puedeCrear = this.permisosState.tienePermiso(this.config.menuCodigo, 'CREAR');
+      this.puedeEditar = this.permisosState.tienePermiso(this.config.menuCodigo, 'EDITAR');
+      this.puedeEliminar = this.permisosState.tienePermiso(this.config.menuCodigo, 'ELIMINAR');
     });
 
     // Restaura el filtro/pagina donde haya quedado la ultima vez (sin importar si se
     // llega aqui desde "volver" en ver/editar/nuevo, o desde el menu directamente).
-    this.buscadorControl.setValue(this.listState.texto, { emitEvent: false });
-    this.paginaActual = this.listState.page;
-    this.pageSize = this.listState.size;
+    const estado = this.listState.de(this.puerta);
+    this.buscadorControl.setValue(estado.texto, { emitEvent: false });
+    this.paginaActual = estado.page;
+    this.pageSize = estado.size;
 
     this.cargarArticulosPaginadas();
 
@@ -85,12 +92,13 @@ export class ArticulosStockComponent {
     const texto = this.buscadorControl.value?.trim() || undefined;
 
     // Recuerda el estado actual para cuando se vuelva a esta lista mas adelante.
-    this.listState.texto = texto || '';
-    this.listState.page = this.paginaActual;
-    this.listState.size = this.pageSize;
+    const estado = this.listState.de(this.puerta);
+    estado.texto = texto || '';
+    estado.page = this.paginaActual;
+    estado.size = this.pageSize;
 
-    // Llama al servicio con los parámetros actuales
-    this.service.listPaginacion(this.paginaActual, this.pageSize, texto).subscribe(data => {
+    // Llama al servicio con los parámetros actuales (cada puerta lista solo su tipo de articulo)
+    this.service.listPaginacion(this.paginaActual, this.pageSize, texto, this.config.manejaInventario).subscribe(data => {
       // Mapea la respuesta Page
       this.list_articulos = data.content; //  Solo el contenido para la tabla
       this.totalRegistros = data.totalElements; //  El total de registros en el DB
@@ -113,12 +121,12 @@ export class ArticulosStockComponent {
     // Navega a '/categoria/edit/5' si el ID es 5
     console.log("Entro a editar");
     console.log(id);
-    this.router.navigate(['/articulos/edit', id]);
+    this.router.navigate([this.config.rutaBase, 'edit', id]);
 
   }
 
   visualizarArticulo(id: number): void {
-    this.router.navigate(['/articulos/view', id]);
+    this.router.navigate([this.config.rutaBase, 'view', id]);
   }
 
   abrirLotes(articulo: ArticuloListView): void {

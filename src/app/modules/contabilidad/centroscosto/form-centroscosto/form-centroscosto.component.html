@@ -50,15 +50,9 @@
                 </mat-form-field>
             </div>
             <div>
-                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
-                    <mat-label>Imputable (recibe movimiento)</mat-label>
-                    <mat-select formControlName="imputable">
-                        @for (o of opciones_imputable; track o.valor) {
-                        <mat-option [value]="o.valor">{{o.texto}}</mat-option>
-                        }
-                    </mat-select>
-                    <mat-error>Imputable (recibe movimiento) requerido</mat-error>
-                </mat-form-field>
+                <section class="example-section">
+                    <mat-checkbox formControlName="imputable" color="primary">Imputable (recibe movimiento)</mat-checkbox>
+                </section>
             </div>
             <div>
                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">

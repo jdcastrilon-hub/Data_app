@@ -6,7 +6,9 @@
         <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
         <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+            @if (puedeCrear) {
             <button mat-raised-button color="primary" routerLink="/cargaprecios/new">Nueva Carga</button>
+            }
             <div style="flex: 1; display: flex; justify-content: center;">
                 <mat-form-field class="form-field-compacto" appearance="outline"
                     style="width: 320px; margin-bottom: -1.25em;">

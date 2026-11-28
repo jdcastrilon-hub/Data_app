@@ -8,7 +8,7 @@ export class CuentaContable {
     idPadre?: number | null;
     tipo!: string;
     naturaleza!: string;
-    imputable?: boolean | null;
+    imputable!: boolean;
     idAuxiliar?: number | null;
     exigeCentroCosto?: boolean | null;
     exigeNegocio?: boolean | null;

@@ -10,6 +10,10 @@ export class Articulo {
     idsubCategoria!: number;
     idCategoria!: number;
     activoStock!: boolean;
+    // "Se vende": false = solo uso interno (insumo, materia prima); la busqueda de venta no lo ofrece
+    activoComercial?: boolean;
+    // Solo servicios: precio de venta en la lista general activa (vacio = precio por acuerdo)
+    precio?: number | null;
     manejaLote!: boolean;
     stockMin!: number;
     stockMax!: number;

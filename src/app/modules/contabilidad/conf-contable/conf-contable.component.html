@@ -12,7 +12,7 @@
 
         <mat-card-content class="mat-content">
 
-            <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+            <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" [(selectedIndex)]="tabActiva">
 
                 <mat-tab label="General">
                     <div class="contenido-tab">
@@ -21,7 +21,9 @@
                             <h3>Nivel de uso</h3>
                             <p class="ayuda-toggle">
                                 Es una guía de cuánto detalle lleva la contabilidad de esta empresa. Se puede subir de nivel
-                                más adelante sin perder información.
+                                más adelante sin perder información. Al elegir un nivel se ajustan los interruptores de
+                                «Dimensiones de análisis» (Básico: ninguno; Intermedio: centros de costo y negocios;
+                                Completo: los tres); después puedes cambiarlos a mano.
                             </p>
                             <div class="grid-campos">
                                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
@@ -32,9 +34,12 @@
                                         }
                                     </mat-select>
                                 </mat-form-field>
-                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
                                     <mat-label>Inicio de la contabilidad</mat-label>
-                                    <input matInput type="date" formControlName="fechaInicio">
+                                    <input matInput [matDatepicker]="pickerInicio" placeholder="dd/mm/yyyy"
+                                        formControlName="fechaInicio">
+                                    <mat-datepicker-toggle matIconSuffix [for]="pickerInicio"></mat-datepicker-toggle>
+                                    <mat-datepicker #pickerInicio></mat-datepicker>
                                 </mat-form-field>
                             </div>
                         </div>
@@ -84,9 +89,12 @@
                             <p class="ayuda-toggle ayuda-bloqueo">No tienes permiso para cambiar la fecha de cierre.</p>
                             }
                             <div class="grid-campos">
-                                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                                <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
                                     <mat-label>Cerrado hasta</mat-label>
-                                    <input matInput type="date" formControlName="cerradoHasta">
+                                    <input matInput [matDatepicker]="pickerCierre" placeholder="dd/mm/yyyy"
+                                        formControlName="cerradoHasta">
+                                    <mat-datepicker-toggle matIconSuffix [for]="pickerCierre"></mat-datepicker-toggle>
+                                    <mat-datepicker #pickerCierre></mat-datepicker>
                                     <mat-hint>Se ajusta al último día de ese mes. Déjalo vacío para reabrir todo.</mat-hint>
                                 </mat-form-field>
                             </div>
@@ -104,7 +112,7 @@
                                 esta cuenta.
                             </p>
                             <div class="grid-campos">
-                                <combo-cuenta formControlName="idCuentaRedondeo" label="Cuenta de redondeo"
+                                <combo-cuenta formControlName="idCuentaRedondeo" proposito="INGRESO_O_GASTO" label="Cuenta de redondeo"
                                     tipo="imputables"></combo-cuenta>
                                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                     <mat-label>Tolerancia</mat-label>
@@ -120,9 +128,9 @@
                                 Cuentas que usará el proceso anual que lleva ingresos y gastos a utilidades.
                             </p>
                             <div class="grid-campos">
-                                <combo-cuenta formControlName="idCuentaResultado" label="Resultado del ejercicio"
+                                <combo-cuenta formControlName="idCuentaResultado" proposito="PATRIMONIO" label="Resultado del ejercicio"
                                     tipo="imputables"></combo-cuenta>
-                                <combo-cuenta formControlName="idCuentaUtilidades" label="Utilidades acumuladas"
+                                <combo-cuenta formControlName="idCuentaUtilidades" proposito="PATRIMONIO" label="Utilidades acumuladas"
                                     tipo="imputables"></combo-cuenta>
                             </div>
                         </div>
@@ -175,7 +183,8 @@
         </mat-card-content>
 
         <mat-card-actions class="mat-accion-botones">
-            @if (puedeEditar) {
+            <!-- En la pestaña Plantilla no hay nada que guardar: la plantilla se aplica con su propio botón -->
+            @if (puedeEditar && tabActiva !== TAB_PLANTILLA) {
             <button mat-raised-button color="primary" type="button" (click)="guardar()">Guardar</button>
             }
         </mat-card-actions>

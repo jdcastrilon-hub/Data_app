@@ -8,6 +8,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
 import { VentaListStateService } from 'src/app/core/services/Ventas/venta-list-state.service';
 import { VentaListView } from 'src/app/core/interfaces/Comercial/VentaListView';
+import { PageResponseVentas, TurnoListado } from 'src/app/core/interfaces/Comercial/TurnoListado';
 import { FlexLayoutModule } from '@angular/flex-layout';
 
 @Component({
@@ -32,6 +33,10 @@ export class VentaPosComponent {
   paginaActual: number = 0;
   pageSize: number = 15;
   pageSizeOptions: number[] = [5, 10, 25, 50];
+
+  // El backend limita el listado al turno abierto del usuario; null = no tiene turno abierto.
+  turnoAbierto: TurnoListado | null = null;
+  cargado = false;
 
   constructor(
     private service: VentaServiceService,
@@ -64,6 +69,14 @@ export class VentaPosComponent {
     this.listState.size = this.pageSize;
 
     this.service.listPaginacion(this.paginaActual, this.pageSize, texto, 'VentaPOS').subscribe(data => {
+      // La pagina recordada puede no existir en el turno actual (turno nuevo): se vuelve a la primera.
+      if (!data.content.length && data.totalElements > 0 && this.paginaActual > 0) {
+        this.paginaActual = 0;
+        this.cargarVentasPaginadas();
+        return;
+      }
+      this.turnoAbierto = (data as PageResponseVentas).turnoAbierto ?? null;
+      this.cargado = true;
       this.lista_ventas = data.content;
       this.totalRegistros = data.totalElements;
       this.dataSource = new MatTableDataSource<VentaListView>(this.lista_ventas);

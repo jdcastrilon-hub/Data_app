@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { permisoGuard } from '../../core/guards/permiso.guard';
+import { cambiosSinGuardarGuard } from '../../core/guards/cambios-sin-guardar.guard';
 
 export const CONTABILIDAD_ROUTES: Routes = [
     { path: 'confcontable', loadComponent: () => import('./conf-contable/conf-contable.component').then(m => m.ConfContableComponent), title: 'Configuración contable' },
@@ -52,6 +53,16 @@ export const CONTABILIDAD_ROUTES: Routes = [
     {
         path: 'tiposcomprobante/edit/:id', loadComponent: () => import('./tiposcomprobante/form-tiposcomprobante/form-tiposcomprobante.component').then(m => m.FormTipoComprobanteComponent), title: 'Editar tipo de comprobante',
         canActivate: [permisoGuard], data: { menuCodigo: 'CON_TCOMP', accion: 'EDITAR' }
+    },
+    { path: 'comprobantescontables', loadComponent: () => import('./comprobantes/comprobantes.component').then(m => m.ComprobanteListComponent), title: 'Comprobantes contables' },
+    {
+        path: 'comprobantescontables/new', loadComponent: () => import('./comprobantes/form-comprobante/form-comprobante.component').then(m => m.FormComprobanteComponent), title: 'Nuevo comprobante',
+        canActivate: [permisoGuard], canDeactivate: [cambiosSinGuardarGuard], data: { menuCodigo: 'CON_COMP', accion: 'CREAR' }
+    },
+    { path: 'comprobantescontables/view/:id', loadComponent: () => import('./comprobantes/form-comprobante/form-comprobante.component').then(m => m.FormComprobanteComponent), title: 'Comprobante' },
+    {
+        path: 'comprobantescontables/edit/:id', loadComponent: () => import('./comprobantes/form-comprobante/form-comprobante.component').then(m => m.FormComprobanteComponent), title: 'Editar comprobante',
+        canActivate: [permisoGuard], canDeactivate: [cambiosSinGuardarGuard], data: { menuCodigo: 'CON_COMP', accion: 'EDITAR' }
     },
     { path: 'gruposcontables', loadComponent: () => import('./gruposcontables/gruposcontables.component').then(m => m.GrupoContableListComponent), title: 'Grupos contables' },
     {
