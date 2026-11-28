@@ -1,0 +1,209 @@
+:host {
+  display: block;
+  padding: 24px;
+}
+
+// Alineado a la izquierda, igual que la pantalla de inicio
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1000px;
+  margin: 0 auto 0 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--nk-text);
+  }
+}
+
+.volver {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: var(--nk-primary-accent);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.separador {
+  color: var(--nk-text-muted);
+}
+
+.aviso {
+  margin: 0;
+  color: var(--nk-text-secondary);
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nk-text-secondary);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.modulo-icono {
+  display: flex;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: var(--nk-primary-tint);
+  color: var(--nk-primary-accent);
+
+  mat-icon {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.tarjeta,
+.grupo {
+  border: 1px solid var(--nk-border);
+  border-radius: 10px;
+  background-color: var(--nk-panel-bg);
+  font-size: 0.9rem;
+  color: var(--nk-text);
+}
+
+.tarjeta {
+  position: relative;
+  display: flex;
+
+  &:hover {
+    border-color: var(--nk-primary-accent);
+  }
+}
+
+// Tarjeta alta: icono arriba y nombre debajo
+.abrir {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 112px;
+  padding: 16px 28px;
+  border-radius: 10px;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+}
+
+// Tarjeta baja: icono al lado del nombre
+.compacta .abrir {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 32px 10px 14px;
+  text-align: left;
+
+  .modulo-icono {
+    padding: 6px;
+
+    mat-icon {
+      font-size: 24px;
+      width: 24px;
+      height: 24px;
+    }
+  }
+}
+
+.nueva-pestana {
+  display: flex;
+  padding: 3px;
+  border-radius: 4px;
+  color: var(--nk-text-muted);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    color: var(--nk-primary-accent);
+    background-color: var(--nk-primary-tint);
+  }
+}
+
+.tarjeta > .nueva-pestana {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.grupo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grupo li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--nk-divider);
+}
+
+.enlace {
+  flex: 1;
+  padding: 7px 4px;
+  text-decoration: none;
+  color: var(--nk-primary-accent);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.volver:focus-visible,
+.abrir:focus-visible,
+.enlace:focus-visible,
+.nueva-pestana:focus-visible {
+  outline: 2px solid var(--nk-focus);
+  outline-offset: 1px;
+}

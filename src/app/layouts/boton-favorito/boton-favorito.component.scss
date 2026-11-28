@@ -1,0 +1,49 @@
+// Pestana tipo separador de libro, colgada del borde superior de la tarjeta
+:host {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  z-index: 20;
+}
+
+.marcador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  border: 1px solid var(--nk-border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  background-color: var(--nk-panel-bg);
+  color: var(--nk-text-muted);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    color: var(--nk-warning-text);
+    border-color: var(--nk-warning-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--nk-focus);
+    outline-offset: 1px;
+  }
+
+  &.marcado {
+    background-color: var(--nk-warning-bg);
+    border-color: var(--nk-warning-border);
+    color: var(--nk-warning-text);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: .6;
+  }
+}

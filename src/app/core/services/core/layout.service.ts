@@ -14,4 +14,13 @@ export class LayoutService {
     this.toggleMenuSource.next();
   }
 
+  private abrirModuloSource = new Subject<number>();
+
+  // id_menu del modulo que el menu lateral debe mostrar desplegado
+  abrirModulo$ = this.abrirModuloSource.asObservable();
+
+  abrirModulo(idMenu: number) {
+    this.abrirModuloSource.next(idMenu);
+  }
+
 }

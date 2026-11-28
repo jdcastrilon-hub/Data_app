@@ -1,0 +1,76 @@
+<main class="inicio">
+    <header class="saludo">
+        <img src="gato-nekoor.svg" alt="" width="84" height="84">
+        <div>
+            <h1>{{ saludo }}</h1>
+            <p>{{ contexto }}</p>
+        </div>
+    </header>
+
+    @if (favoritos$ | async; as favoritos) {
+    <section>
+        <div class="encabezado">
+            <h2>Accesos rápidos</h2>
+            <span class="contador">{{ favoritos.items.length }} de {{ favoritos.maximo }}</span>
+        </div>
+
+        @if (favoritos.items.length === 0) {
+        <p class="vacio">
+            Aún no tienes accesos rápidos. Marca la estrella en cualquier pantalla o usa Fijar acceso.
+        </p>
+        }
+
+        <div class="rejilla">
+            @for (favorito of favoritos.items; track favorito.idMenu + favorito.tipo) {
+            <div class="tarjeta">
+                <a class="abrir" [routerLink]="favorito.ruta">
+                    <mat-icon>{{ icono(favorito) }}</mat-icon>
+                    <span>{{ etiqueta(favorito) }}</span>
+                </a>
+                <button type="button" class="quitar" [disabled]="quitando" matTooltip="Quitar de accesos rápidos"
+                    [attr.aria-label]="'Quitar ' + etiqueta(favorito) + ' de accesos rápidos'"
+                    (click)="quitar(favorito)">
+                    <mat-icon>star</mat-icon>
+                </button>
+            </div>
+            }
+
+            @if (favoritos.items.length < favoritos.maximo) {
+            <button type="button" class="fijar" (click)="fijarAcceso()">
+                <mat-icon>add</mat-icon>
+                <span>Fijar acceso</span>
+            </button>
+            }
+        </div>
+
+        @if (favoritos.usados > favoritos.items.length) {
+        <p class="nota">
+            Hay accesos guardados que no se muestran porque ya no tienes permiso sobre esas pantallas.
+        </p>
+        }
+    </section>
+    }
+
+    @if (modulos$ | async; as modulos) {
+    <section>
+        <div class="encabezado">
+            <h2>Tus módulos</h2>
+        </div>
+
+        <div class="rejilla">
+            @for (modulo of modulos; track modulo.id_menu) {
+            <a class="modulo" [routerLink]="rutaDeModulo(modulo)">
+                <span class="modulo-icono">
+                    <mat-icon>{{ modulo.icono || 'folder' }}</mat-icon>
+                </span>
+                <span class="modulo-nombre">{{ modulo.nombre }}</span>
+            </a>
+            }
+        </div>
+
+        @if (modulos.length === 0) {
+        <p class="vacio">Todavía no tienes módulos asignados. Pide acceso al administrador.</p>
+        }
+    </section>
+    }
+</main>

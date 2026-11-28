@@ -1,0 +1,7 @@
+@if (vista$ | async; as vista) {
+<button type="button" class="marcador" [class.marcado]="vista.marcado" [disabled]="guardando"
+    [matTooltip]="vista.ayuda" matTooltipPosition="left" [attr.aria-label]="vista.ayuda"
+    [attr.aria-pressed]="vista.marcado" (click)="alternar(vista)">
+    <mat-icon>{{ vista.marcado ? 'star' : 'star_border' }}</mat-icon>
+</button>
+}

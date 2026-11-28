@@ -1,0 +1,202 @@
+:host {
+  display: block;
+  padding: 24px;
+}
+
+.inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1000px;
+  // Alineado a la izquierda, junto al menu: el espacio libre queda a la derecha
+  margin: 0 auto 0 0;
+}
+
+.saludo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  img {
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--nk-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--nk-text-secondary);
+  }
+}
+
+.encabezado {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--nk-text);
+  }
+}
+
+.contador,
+.vacio,
+.nota {
+  font-size: 0.85rem;
+  color: var(--nk-text-secondary);
+}
+
+.vacio {
+  margin: 0 0 12px;
+}
+
+.rejilla {
+  display: grid;
+  // 220px para que "ADMINISTRACION" quepa en una linea junto al icono
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+// Iconos de las tarjetas (la estrella de quitar conserva su tamano)
+.abrir mat-icon,
+.fijar mat-icon,
+.modulo-icono mat-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+}
+
+.tarjeta,
+.fijar {
+  min-height: 112px;
+  border-radius: 10px;
+}
+
+.tarjeta {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--nk-border);
+  background-color: var(--nk-panel-bg);
+
+  &:hover {
+    border-color: var(--nk-primary-accent);
+  }
+}
+
+.abrir,
+.fijar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.abrir {
+  flex: 1;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--nk-text);
+
+  mat-icon {
+    color: var(--nk-primary-accent);
+  }
+}
+
+.quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: var(--nk-warning-text);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background-color: var(--nk-warning-bg);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: .6;
+  }
+}
+
+.fijar {
+  border: 1px dashed var(--nk-text-muted);
+  background: transparent;
+  font-family: inherit;
+  color: var(--nk-text-secondary);
+
+  &:hover {
+    border-color: var(--nk-primary-accent);
+    color: var(--nk-primary-accent);
+  }
+}
+
+.modulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 1px solid var(--nk-border);
+  border-radius: 10px;
+  background-color: var(--nk-panel-bg);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  color: var(--nk-text);
+
+  &:hover {
+    border-color: var(--nk-primary-accent);
+  }
+}
+
+.modulo-icono {
+  display: flex;
+  flex-shrink: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: var(--nk-primary-tint);
+  color: var(--nk-primary-accent);
+}
+
+// Un nombre largo se parte en vez de salirse de la tarjeta
+.modulo-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.abrir:focus-visible,
+.quitar:focus-visible,
+.fijar:focus-visible,
+.modulo:focus-visible {
+  outline: 2px solid var(--nk-focus);
+  outline-offset: 1px;
+}

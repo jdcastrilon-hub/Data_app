@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Gato de Nekoor">
+  <title>Gato de Nekoor</title>
+  <circle cx="50" cy="52" r="46" fill="#EEF0FA"/>
+  <ellipse cx="48" cy="76" rx="23" ry="18" fill="#fff" stroke="#3F51B5" stroke-width="2.5"/>
+  <path d="M66 74 Q84 68 80 42" fill="none" stroke="#3F51B5" stroke-width="12" stroke-linecap="round"/>
+  <path d="M66 74 Q84 68 80 42" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/>
+  <path d="M76 42 l1 5 M81 41 l0 5" stroke="#3F51B5" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M28 36 L27 12 L45 25 Z M68 36 L69 12 L51 25 Z" fill="#fff" stroke="#3F51B5" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M31 27 L31 18 L38 23 Z M65 27 L65 18 L58 23 Z" fill="#C5CAE9"/>
+  <ellipse cx="48" cy="43" rx="23" ry="21" fill="#fff" stroke="#3F51B5" stroke-width="2.5"/>
+  <path d="M36 41 q4 -5 8 0 M52 41 q4 -5 8 0" fill="none" stroke="#283593" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M45.5 49 h5 l-2.5 3 Z" fill="#3F51B5"/>
+  <path d="M43 55 q2.5 3 5 0 q2.5 3 5 0" fill="none" stroke="#283593" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M33 49 h-10 M33 53 l-9 3 M63 49 h10 M63 53 l9 3" stroke="#9FA8DA" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M32 62 Q48 72 64 62" fill="none" stroke="#3F51B5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="48" cy="71" r="6" fill="#F2B33D" stroke="#B9801A" stroke-width="1.2"/>
+</svg>

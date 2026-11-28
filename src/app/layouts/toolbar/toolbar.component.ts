@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { LayoutService } from 'src/app/core/services/core/layout.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
@@ -17,7 +17,7 @@ import { DetalleUserEmpresa } from 'src/app/core/interfaces/Core/DetalleUserEmpr
 
 @Component({
   selector: 'toolbar',
-  imports: [MatToolbarModule, MatIconModule, MatMenuModule, MatDividerModule, MatButtonModule, MatDialogModule],
+  imports: [MatToolbarModule, MatIconModule, MatMenuModule, MatDividerModule, MatButtonModule, MatDialogModule, RouterLink],
   templateUrl: './toolbar.component.html',
   styleUrl: './toolbar.component.scss'
 })

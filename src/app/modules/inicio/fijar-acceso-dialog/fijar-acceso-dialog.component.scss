@@ -1,0 +1,52 @@
+.busqueda {
+  padding: 4px 24px 0;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+// Altura fija: el dialogo no salta de tamano al filtrar
+mat-dialog-content {
+  height: 50vh;
+}
+
+.resumen {
+  margin: 4px 0 8px;
+  font-size: 0.82rem;
+  color: var(--nk-text-secondary);
+
+  &.lleno {
+    color: var(--nk-warning-text);
+  }
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--nk-divider);
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+}
+
+.nombre {
+  color: var(--nk-text);
+}
+
+.ubicacion {
+  font-size: 0.75rem;
+  color: var(--nk-text-muted);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

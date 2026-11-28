@@ -24,6 +24,19 @@ export const routes: Routes = [
         component: MainLayoutComponent,
         canActivate: [authGuard],
         children: [
+            {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () => import('./modules/inicio/inicio.component').then(m => m.InicioComponent),
+                title: 'Inicio'
+            },
+            { path: 'inicio', pathMatch: 'full', redirectTo: '' },
+            {
+                path: 'inicio/:modulo',
+                loadComponent: () => import('./modules/inicio/modulo-detalle/modulo-detalle.component')
+                    .then(m => m.ModuloDetalleComponent),
+                title: 'Inicio'
+            },
             ...BODEGA_ROUTES,
             ...COMPRAS_ROUTES,
             ...COMERCIAL_ROUTES,

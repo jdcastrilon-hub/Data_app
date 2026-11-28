@@ -6,6 +6,11 @@
     width: 230px;
 }
 
+// Referencia para la estrella de accesos rapidos
+.content{
+    position: relative;
+}
+
 // El contenedor que realmente hace scroll es el interno de mat-sidenav
 // (mat-drawer-inner-container), no menutree - por eso el estilo va aca y no
 // en menutree.component.scss. ::ng-deep porque esa clase la genera Angular

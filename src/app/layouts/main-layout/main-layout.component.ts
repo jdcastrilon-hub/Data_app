@@ -4,10 +4,11 @@ import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MenutreeComponent } from '../menutree/menutree.component';
 import { RouterModule } from '@angular/router';
 import { LayoutService } from 'src/app/core/services/core/layout.service';
+import { BotonFavoritoComponent } from '../boton-favorito/boton-favorito.component';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [MatSidenavModule, ToolbarComponent, MenutreeComponent, RouterModule],
+  imports: [MatSidenavModule, ToolbarComponent, MenutreeComponent, RouterModule, BotonFavoritoComponent],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss'
 })

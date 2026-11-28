@@ -1,0 +1,65 @@
+<main class="detalle">
+    <nav class="cabecera" aria-label="Ruta">
+        <a class="volver" routerLink="/">
+            <mat-icon>arrow_back</mat-icon>
+            Inicio
+        </a>
+        @if (modulo) {
+        <span class="separador">/</span>
+        <span class="modulo-icono">
+            <mat-icon>{{ modulo.icono || 'folder' }}</mat-icon>
+        </span>
+        <h1>{{ modulo.nombre }}</h1>
+        }
+    </nav>
+
+    @if (!cargando && !modulo) {
+    <p class="aviso">No encontramos ese módulo o no tienes acceso a él.</p>
+    }
+
+    @for (seccion of secciones; track seccion.titulo) {
+    <section>
+        <h2>{{ seccion.titulo }}</h2>
+        <div class="rejilla">
+            @for (tarjeta of seccion.tarjetas; track tarjeta.idMenu) {
+            @if (tarjeta.tipo === 'pantalla') {
+            <div class="tarjeta" [class.compacta]="seccion.compacta">
+                <a class="abrir" [routerLink]="tarjeta.pantalla.ruta">
+                    <span class="modulo-icono">
+                        <mat-icon>{{ tarjeta.pantalla.icono }}</mat-icon>
+                    </span>
+                    <span>{{ tarjeta.pantalla.nombre }}</span>
+                </a>
+                <a class="nueva-pestana" [routerLink]="tarjeta.pantalla.ruta" target="_blank"
+                    matTooltip="Abrir en una pestaña nueva"
+                    [attr.aria-label]="'Abrir ' + tarjeta.pantalla.nombre + ' en una pestaña nueva'">
+                    <mat-icon>open_in_new</mat-icon>
+                </a>
+            </div>
+            } @else {
+            <div class="grupo">
+                <div class="grupo-titulo">
+                    <span class="modulo-icono">
+                        <mat-icon>{{ tarjeta.icono }}</mat-icon>
+                    </span>
+                    <span>{{ tarjeta.nombre }}</span>
+                </div>
+                <ul>
+                    @for (pantalla of tarjeta.pantallas; track pantalla.idMenu) {
+                    <li>
+                        <a class="enlace" [routerLink]="pantalla.ruta">{{ pantalla.nombre }}</a>
+                        <a class="nueva-pestana" [routerLink]="pantalla.ruta" target="_blank"
+                            matTooltip="Abrir en una pestaña nueva"
+                            [attr.aria-label]="'Abrir ' + pantalla.nombre + ' en una pestaña nueva'">
+                            <mat-icon>open_in_new</mat-icon>
+                        </a>
+                    </li>
+                    }
+                </ul>
+            </div>
+            }
+            }
+        </div>
+    </section>
+    }
+</main>

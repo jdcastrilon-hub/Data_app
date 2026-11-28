@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>Fijar acceso</h2>
+
+<div class="busqueda">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Buscar pantalla</mat-label>
+        <input matInput cdkFocusInitial [formControl]="buscador" autocomplete="off">
+        <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+</div>
+
+<mat-dialog-content>
+    @if (vista$ | async; as vista) {
+    <p class="resumen" [class.lleno]="vista.lleno">
+        {{ vista.usados }} de {{ vista.maximo }} usados@if (vista.lleno) {. Quita uno para agregar otro.}
+    </p>
+
+    @for (opcion of vista.opciones; track opcion.pantalla.idMenu) {
+    <div class="fila">
+        <div class="datos">
+            <span class="nombre">{{ opcion.pantalla.nombre }}</span>
+            <span class="ubicacion">{{ opcion.pantalla.ubicacion }}</span>
+        </div>
+        <div class="acciones">
+            <button mat-stroked-button type="button" [disabled]="opcion.listaFijada || vista.lleno || guardando"
+                (click)="fijar(opcion.pantalla, 'LISTA')">
+                @if (opcion.listaFijada) {
+                {{ opcion.pantalla.puedeNuevo ? 'Lista fijada' : 'Fijado' }}
+                } @else {
+                {{ opcion.pantalla.puedeNuevo ? 'Abrir lista' : 'Fijar' }}
+                }
+            </button>
+            @if (opcion.pantalla.puedeNuevo) {
+            <button mat-stroked-button type="button" [disabled]="opcion.nuevoFijado || vista.lleno || guardando"
+                (click)="fijar(opcion.pantalla, 'NUEVO')">
+                {{ opcion.nuevoFijado ? '«Nuevo» fijado' : 'Directo en «Nuevo»' }}
+            </button>
+            }
+        </div>
+    </div>
+    } @empty {
+    <p class="resumen">No hay pantallas que coincidan.</p>
+    }
+    }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cerrar</button>
+</mat-dialog-actions>
