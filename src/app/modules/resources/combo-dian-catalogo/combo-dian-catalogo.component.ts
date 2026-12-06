@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { DianService } from 'src/app/core/services/core/dian.service';
-import { DianCatalogoCombo, TipoCatalogoDian } from 'src/app/core/interfaces/core/DianCatalogoCombo';
+import { DianCatalogoCombo, TipoCatalogoDian } from 'src/app/core/interfaces/Core/DianCatalogoCombo';
 
 // Combo generico "Codigo DIAN": lista los valores de un tipo del catalogo DIAN y deja
 // el codigo elegido en el FormControl que le pasa el formulario padre (string o null).

@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { DianCatalogoCombo, TipoCatalogoDian } from '../../interfaces/core/DianCatalogoCombo';
+import { DianCatalogoCombo, TipoCatalogoDian } from '../../interfaces/Core/DianCatalogoCombo';
 
 @Injectable({
   providedIn: 'root'
