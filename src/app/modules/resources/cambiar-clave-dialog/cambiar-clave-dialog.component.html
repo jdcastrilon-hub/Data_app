@@ -1,0 +1,40 @@
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+
+    <h2 mat-dialog-title>Cambiar contraseña</h2>
+
+    <mat-dialog-content>
+        <mat-form-field class="form-field-compacto mat-form-field campo" appearance="outline">
+            <mat-label>Contraseña actual</mat-label>
+            <input matInput [type]="mostrar ? 'text' : 'password'" formControlName="claveActual"
+                autocomplete="current-password">
+            <mat-error>Escribe tu contraseña actual</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="form-field-compacto mat-form-field campo" appearance="outline">
+            <mat-label>Contraseña nueva</mat-label>
+            <input matInput [type]="mostrar ? 'text' : 'password'" formControlName="claveNueva"
+                autocomplete="new-password">
+            <mat-error>Mínimo {{ largoMinimo }} caracteres</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="form-field-compacto mat-form-field campo" appearance="outline">
+            <mat-label>Repite la contraseña nueva</mat-label>
+            <input matInput [type]="mostrar ? 'text' : 'password'" formControlName="confirmacion"
+                autocomplete="new-password">
+            <mat-error>
+                {{ formulario.controls.confirmacion.hasError('noCoincide') ? 'No coincide con la contraseña nueva' :
+                'Repite la contraseña nueva' }}
+            </mat-error>
+        </mat-form-field>
+
+        <mat-checkbox color="primary" [checked]="mostrar" (change)="mostrar = $event.checked">
+            Mostrar contraseñas
+        </mat-checkbox>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button mat-raised-button color="warn" type="button" mat-dialog-close>Cancelar</button>
+        <button mat-raised-button color="primary" type="submit" [disabled]="guardando">Guardar</button>
+    </mat-dialog-actions>
+
+</form>

@@ -1,5 +1,7 @@
 <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+    @if (puedeCrear) {
     <button mat-raised-button color="primary" routerLink="/sucursales/new">Nuevo</button>
+    }
     <div style="flex: 1; display: flex; justify-content: center;">
         <mat-form-field class="form-field-compacto" appearance="outline"
             style="width: 320px; margin-bottom: -1.25em;">
@@ -44,14 +46,18 @@
                         matTooltip="Visualizar" matTooltipPosition="above">
                         <mat-icon>description</mat-icon>
                     </button>
+                    @if (puedeEditar) {
                     <button mat-icon-button (click)="editarSucursal(element.id)"
                         matTooltip="Editar" matTooltipPosition="above">
                         <mat-icon>edit</mat-icon>
                     </button>
+                    }
+                    @if (puedeEliminar) {
                     <button mat-icon-button matSuffix (click)="eliminarSucursal(element.id)"
                         matTooltip="Eliminar" matTooltipPosition="above">
                         <mat-icon>close</mat-icon>
                     </button>
+                    }
                 </td>
             </ng-container>
 

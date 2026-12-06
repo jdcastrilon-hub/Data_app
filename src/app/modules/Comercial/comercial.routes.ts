@@ -67,7 +67,10 @@ export const COMERCIAL_ROUTES: Routes = [
     },
     { path: 'facturacionelectronica', loadComponent: () => import('./facturacion-electronica/facturacion-electronica.component').then(m => m.FacturacionElectronicaComponent), title: 'Facturación electrónica' },
     { path: 'monitorfacturacionelectronica', loadComponent: () => import('./monitor-facturacion-electronica/monitor-facturacion-electronica.component').then(m => m.MonitorFacturacionElectronicaComponent), title: 'Monitor de facturación electrónica' },
-    { path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Reportes de Ventas' },
+    {
+        path: 'monitoroperaciones', loadComponent: () => import('./monitoroperaciones/monitoroperaciones.component').then(m => m.MonitoroperacionesComponent), title: 'Reportes de Ventas',
+        canActivate: [permisoGuard], data: { menuCodigo: 'VEN_MON', accion: 'VER' }
+    },
     { path: 'listaprecios', loadComponent: () => import('./lista-precios/lista-precios.component').then(m => m.ListaPreciosComponent), title: 'Lista de Precios' },
     { path: 'listaprecios/new', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Nueva lista de precios' },
     { path: 'listaprecios/view/:id', loadComponent: () => import('./lista-precios/form-lista-precio/form-lista-precio.component').then(m => m.FormListaPrecioComponent), title: 'Lista de precios' },

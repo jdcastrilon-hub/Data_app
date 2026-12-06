@@ -259,7 +259,9 @@ $dark-theme: map.deep-merge($dark-base, (
   --mdc-radio-disabled-unselected-icon-opacity: 1;
 }
 
-.dark-theme input:disabled,
+// Sin casillas ni radios: Material pone encima un input nativo invisible y "opacity: 1" lo hacia visible
+// como un cuadro gris sobre cada casilla bloqueada.
+.dark-theme input:disabled:not([type="checkbox"]):not([type="radio"]),
 .dark-theme textarea:disabled {
   color: #C3C9D6;
   -webkit-text-fill-color: #C3C9D6;

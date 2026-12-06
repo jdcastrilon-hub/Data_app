@@ -36,14 +36,25 @@
 
                     <div class="bloque_interno">
                         <h4>Datos de acceso</h4>
+                        @if (esCompartido) {
+                        <p class="aviso">
+                            <mat-icon>info</mat-icon>
+                            <span>Este usuario pertenece a varias empresas. Aquí puedes cambiar su rol, sus sucursales y
+                                su acceso a esta empresa. Su clave la cambia su dueño.</span>
+                        </p>
+                        }
                         <div fxLayout="row" fxLayoutAlign="space-between stretch" fxLayoutGap="5px">
                             <div fxFlex="25">
                                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                     <mat-label>Usuario</mat-label>
-                                    <input matInput formControlName="usuario" [readonly]="isReadOnly">
+                                    <input matInput formControlName="usuario" [readonly]="isReadOnly || esCompartido">
+                                    @if (!isEditMode) {
+                                    <mat-hint>¿Ya existe en otra empresa? Usa «Agregar existente»</mat-hint>
+                                    }
                                     <mat-error>Usuario requerido</mat-error>
                                 </mat-form-field>
                             </div>
+                            @if (!esCompartido) {
                             <div fxFlex="25">
                                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                     <mat-label>{{ isEditMode ? 'Nueva clave (opcional)' : 'Clave' }}</mat-label>
@@ -52,17 +63,18 @@
                                     <mat-error>Clave requerida</mat-error>
                                 </mat-form-field>
                             </div>
+                            }
                             <div fxFlex="30">
                                 <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                     <mat-label>Nombre</mat-label>
-                                    <input matInput formControlName="nomUsuario" [readonly]="isReadOnly">
+                                    <input matInput formControlName="nomUsuario" [readonly]="isReadOnly || esCompartido">
                                     <mat-error>Nombre requerido</mat-error>
                                 </mat-form-field>
                             </div>
                             <div fxFlex="15">
                                 <section class="example-section">
                                     <mat-checkbox formControlName="activo" color="primary">
-                                        Activo
+                                        {{ esCompartido ? 'Acceso a esta empresa' : 'Activo' }}
                                     </mat-checkbox>
                                 </section>
                             </div>

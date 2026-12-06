@@ -1,0 +1,23 @@
+mat-dialog-content {
+  // Sin este aire el rotulo flotante del primer campo sale recortado
+  padding-top: 8px !important;
+}
+
+.ayuda {
+  margin: 0 0 16px;
+  color: var(--nk-text-soft);
+}
+
+.fila {
+  display: flex;
+  gap: 8px;
+
+  mat-form-field {
+    flex: 1;
+  }
+}
+
+.completo {
+  display: block;
+  width: 100%;
+}

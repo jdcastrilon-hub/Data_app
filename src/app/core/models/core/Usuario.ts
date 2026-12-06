@@ -18,4 +18,7 @@ export class Usuario {
     // no-superadmin por empresa.
     idRol?: number | null;
     sucursales!: number[];
+    // Solo lectura (detalle): con relacion en varias empresas la cuenta no se
+    // cambia desde una empresa (su persona SI es de esta empresa y se edita).
+    esCompartido?: boolean;
 }

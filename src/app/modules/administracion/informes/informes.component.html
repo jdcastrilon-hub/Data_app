@@ -1,0 +1,13 @@
+<mat-card-content class="mat-content">
+    <mat-button-toggle-group #grupo="matButtonToggleGroup" class="vistas" [value]="vista"
+        aria-label="Cómo asignar los informes" (change)="cambiarVista($event.value, grupo)">
+        <mat-button-toggle value="rol">Por rol</mat-button-toggle>
+        <mat-button-toggle value="usuario">Por usuario</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    @if (vista === 'rol') {
+    <app-informes-rol [puedeEditar]="puedeEditar"></app-informes-rol>
+    } @else {
+    <app-informes-usuario [puedeEditar]="puedeEditar"></app-informes-usuario>
+    }
+</mat-card-content>

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -15,6 +15,7 @@ import { MonitorstockService } from 'src/app/core/services/Bodega/monitorstock.s
 import { ModalHistorialCostoComponent } from 'src/app/modules/compras/monitorcompras/vistacostos/modal-historial-costo/modal-historial-costo.component';
 import { ModalHistorialPrecioComponent } from 'src/app/modules/Comercial/monitoroperaciones/vistaprecios/modal-historial-precio/modal-historial-precio.component';
 import { ModalMovimientosComponent } from '../../vistainventario/modal-movimientos/modal-movimientos.component';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 // Se guardan las columnas OCULTAS (no las visibles): asi una columna nueva aparece por defecto
 // y no queda escondida por una preferencia guardada antes de que existiera.
@@ -31,6 +32,13 @@ const COLUMNAS_ANTERIORES = ['negocio', 'bodega', 'categoria', 'subcategoria', '
   styleUrl: './vista-valoracion.component.scss'
 })
 export class VistaValoracionComponent {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  readonly puedeExportar = this.permisosInformes.puede('REP_VALORACION', 'EXPORTAR');
+  readonly puedeKardex = this.permisosInformes.puede('REP_VALORACION', 'KARDEX');
+  readonly puedeHistorialCosto = this.permisosInformes.puede('REP_VALORACION', 'HISTORIAL_COSTO');
+  readonly puedeHistorialPrecio = this.permisosInformes.puede('REP_VALORACION', 'HISTORIAL_PRECIO');
 
   @Input() datos: any[] = [];
   @Input() totalRegistros: number = 0;
@@ -121,7 +129,7 @@ export class VistaValoracionComponent {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', ...configurablesVisibles, 'acciones'];
+    this.displayedColumns = ['position', ...configurablesVisibles, ...(this.puedeKardex || this.puedeHistorialCosto || this.puedeHistorialPrecio ? ['acciones'] : [])];
   }
 
   ngOnChanges(changes: SimpleChanges): void {

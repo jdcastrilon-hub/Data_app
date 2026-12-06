@@ -7,7 +7,7 @@
     <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
     <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start"
-        [(selectedIndex)]="tabState.activeIndex">
+        [(selectedIndex)]="tabState.activeIndex" (selectedTabChange)="tabActiva = $event.tab.textLabel">
 
         <mat-tab label="Mi Empresa">
             <app-mi-empresa></app-mi-empresa>
@@ -32,6 +32,12 @@
         <mat-tab label="Permisos">
             <app-permisos></app-permisos>
         </mat-tab>
+
+        @if (puedeVerInformes) {
+        <mat-tab [label]="tabInformes">
+            <app-informes [puedeEditar]="puedeEditarInformes" [activa]="tabActiva === tabInformes"></app-informes>
+        </mat-tab>
+        }
 
         @if (puedeVerModulos) {
         <mat-tab label="Módulos">

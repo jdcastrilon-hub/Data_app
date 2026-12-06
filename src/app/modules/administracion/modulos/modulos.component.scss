@@ -15,11 +15,7 @@
     flex-direction: column;
 }
 
-.fila-modulo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 4px;
+.bloque-modulo {
     border-bottom: 1px solid var(--nk-divider);
 
     &:last-child {
@@ -27,6 +23,94 @@
     }
 }
 
+.fila-modulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 4px;
+}
+
+.plegar,
+.sin-plegar {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+}
+
+.plegar {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+
+    &:focus-visible {
+        outline: 2px solid var(--nk-focus);
+        outline-offset: 1px;
+    }
+}
+
+// Alinea el nombre con los que tienen flecha
+.sin-plegar {
+    padding-left: 32px;
+}
+
 .nombre-modulo {
     font-weight: 500;
+}
+
+.resumen {
+    font-size: 0.75rem;
+    color: var(--nk-text-secondary);
+}
+
+.candado {
+    color: var(--nk-text-muted);
+}
+
+.fila-informe {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 4px 6px 36px;
+    border-top: 1px solid var(--nk-divider);
+    font-size: 0.9rem;
+
+    .nombre-informe {
+        flex: 1;
+    }
+
+    &.atenuada {
+        color: var(--nk-text-muted);
+    }
+}
+
+.etiqueta {
+    padding: 1px 8px;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    background-color: var(--nk-warning-bg);
+    border: 1px solid var(--nk-warning-border);
+    color: var(--nk-warning-text);
+}
+
+.aviso-modulo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px 36px;
+    font-size: 0.78rem;
+    color: var(--nk-warning-text);
+
+    mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+    }
 }

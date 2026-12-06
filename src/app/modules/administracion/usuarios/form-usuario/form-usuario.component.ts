@@ -44,9 +44,15 @@ export class FormUsuarioComponent {
   titulo_form!: string;
   isEditMode: boolean = false;
   isReadOnly: boolean = false;
+  // Usuario de varias empresas: desde aqui solo cambian rol, sucursales y el acceso a esta empresa
+  esCompartido: boolean = false;
 
   // Mientras no se busque/elija una persona, el sub-formulario de persona permanece bloqueado
   estadoPersona: EstadoPersona = 'pendiente';
+
+  // Ultimo nombre armado desde la persona: el nombre de la cuenta lo sigue solo
+  // mientras coincida con el (ver onPersonaSubformChange)
+  private nombreDePersona = '';
 
   // Pickers de rol/sucursal - aprovecha el alta/edicion del usuario para
   // asignarlo de una vez, en vez de ir a Roles/Sucursales por separado despues.
@@ -141,6 +147,7 @@ export class FormUsuarioComponent {
     this.usuarioService.getUsuarioById(id).subscribe(
       (data: Usuario) => {
         this.objeto = data;
+        this.esCompartido = !!data.esCompartido;
 
         this.formulario.patchValue({
           idUsuario: data.idUsuario,
@@ -161,12 +168,13 @@ export class FormUsuarioComponent {
           nombreCompleto: data.persona.nombreCompleto
         } as PersonaSearch);
         this.formulario.get('searchPersona')?.disable();
-        // emitEvent:false: esto es una carga inicial, no una edicion real del
-        // usuario sobre los campos de la persona - sin esto, el patchValue de
-        // nombres/apellidos dispara PersonaComponent.actualizarResumen() ->
-        // onPersonaSubformChange(), que pisa el nomUsuario recien cargado
-        // (linea de arriba) con el nombre completo de la persona.
+        // emitEvent:false: es una carga inicial, no una edicion de la persona.
+        // No basta para proteger el nomUsuario: el sub-formulario tambien avisa
+        // al terminar de cargar sus listas. Por eso se registra aqui el nombre de
+        // la persona, para saber si la cuenta lo estaba siguiendo.
         this.personaGroup.patchValue(data.persona, { emitEvent: false });
+        this.nombreDePersona = PersonaComponent.nombreCompletoDe(
+          data.persona.nombres, data.persona.apellidos, data.persona.tipoPersona);
 
         this.cargarLogsExistentes(data.logs);
       },
@@ -261,9 +269,21 @@ export class FormUsuarioComponent {
 
   // Mientras se registra una persona NUEVA, o se corrigen los datos de la persona
   // ligada durante una edicion, reflejamos su nombre completo como nombre del usuario
-  // (solo mientras el usuario no lo haya escrito manualmente ya, igual que proveedores).
+  // (solo mientras el nombre de la cuenta este vacio o sea igual al de la persona:
+  // un nombre distinto, escrito a mano o ya guardado, no se toca).
   onPersonaSubformChange(resumen: PersonaResumen) {
+    const anterior = this.nombreDePersona;
+    this.nombreDePersona = resumen.nombreCompleto;
+
     if (this.estadoPersona !== 'nueva' && !this.isEditMode) {
+      return;
+    }
+    // En estos casos el nombre de la cuenta no se toca (el servidor rechazaria el guardado).
+    if (this.esCompartido) {
+      return;
+    }
+    const actual = (this.formulario.get('nomUsuario')?.value ?? '').trim();
+    if (actual && actual !== anterior) {
       return;
     }
     this.formulario.patchValue({
@@ -326,7 +346,7 @@ export class FormUsuarioComponent {
         },
         error: (err) => {
           console.error('Error al editar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo editar el usuario.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo editar el usuario.');
         }
       });
     } else {
@@ -337,7 +357,7 @@ export class FormUsuarioComponent {
         },
         error: (err) => {
           console.error('Error al guardar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo guardar el usuario.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo guardar el usuario.');
         }
       });
     }

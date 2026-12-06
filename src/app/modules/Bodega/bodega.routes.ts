@@ -90,5 +90,8 @@ export const BODEGA_ROUTES: Routes = [
     { path: 'cargastock', loadComponent: () => import('./cargastock/cargastock.component').then(m => m.CargastockComponent), title: 'Carga Masiva de Stock' },
     { path: 'cargastock/new', loadComponent: () => import('./cargastock/form-cargastock/form-cargastock.component').then(m => m.FormCargastockComponent), title: 'Nueva carga de stock' },
     { path: 'cargastock/view/:id', loadComponent: () => import('./cargastock/form-cargastock/form-cargastock.component').then(m => m.FormCargastockComponent), title: 'Carga de stock' },
-    { path: 'monitorstock', loadComponent: () => import('./monitorstock/monitorstock.component').then(m => m.MonitorstockComponent), title: 'Reportes de Stock' },
+    {
+        path: 'monitorstock', loadComponent: () => import('./monitorstock/monitorstock.component').then(m => m.MonitorstockComponent), title: 'Reportes de Stock',
+        canActivate: [permisoGuard], data: { menuCodigo: 'INV_MON', accion: 'VER' }
+    },
 ];

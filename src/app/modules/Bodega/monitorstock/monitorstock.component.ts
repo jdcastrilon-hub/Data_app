@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, FormsModule } from '@angular/forms';
@@ -19,16 +19,30 @@ import { FiltrosvencimientosComponent } from './vistavencimientos/filtrosvencimi
 import { VistaVencimientosComponent } from './vistavencimientos/vista-vencimientos/vista-vencimientos.component';
 import { LoteVencimiento } from 'src/app/core/interfaces/Bodega/LoteVencimiento';
 import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
+import { OpcionInforme, PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
+import { SinInformesComponent } from 'src/app/modules/resources/sin-informes/sin-informes.component';
+
+const INFORMES: OpcionInforme[] = [
+  { valor: 'inventario', codigo: 'REP_INVENTARIO', etiqueta: '📦 Inventario' },
+  { valor: 'valoracion', codigo: 'REP_VALORACION', etiqueta: '💰 Valoración de Inventario' },
+  { valor: 'stockminimo', codigo: 'REP_STOCK_MINIMO', etiqueta: '⚠️ Stock Mínimo' },
+  { valor: 'vencimientos', codigo: 'REP_VENCIMIENTOS', etiqueta: '⏳ Vencimientos Próximos' },
+];
 
 @Component({
   selector: 'app-monitorstock',
-  imports: [modules_depencias, RouterModule, FormsModule, FiltrostockComponent, KpistockComponent, VistaInventarioComponent,
+  imports: [SinInformesComponent, modules_depencias, RouterModule, FormsModule, FiltrostockComponent, KpistockComponent, VistaInventarioComponent,
     FiltrosvaloracionComponent, VistaValoracionComponent, FiltrosstockminimoComponent, VistaStockminimoComponent,
     FiltrosvencimientosComponent, VistaVencimientosComponent, PanelPlegableComponent],
   templateUrl: './monitorstock.component.html',
   styleUrl: './monitorstock.component.scss'
 })
 export class MonitorstockComponent {
+
+  private readonly permisosInformes = inject(PermisosInformesService);
+  // Solo los informes que el usuario puede ver
+  informes: OpcionInforme[] = [];
+  permisosCargados = false;
 
   //Datos generales de paginacion
   totalRegistros: number = 0;
@@ -44,7 +58,7 @@ export class MonitorstockComponent {
 
   obj_filtros!: MonitorStockFiltroInventario;
 
-  reporteSeleccionado = 'inventario';
+  reporteSeleccionado = '';
 
   // Esto simularía los datos que vendrán de tu API en FastAPI
   kpisData: any = {
@@ -70,7 +84,14 @@ export class MonitorstockComponent {
 
 
   ngOnInit(): void {
-    this.cargarFiltros();
+    this.permisosInformes.opcionesPermitidas(INFORMES).subscribe(opciones => {
+      this.informes = opciones;
+      this.reporteSeleccionado = opciones[0]?.valor ?? '';
+      this.permisosCargados = true;
+      if (opciones.length) {
+        this.cargarFiltros();
+      }
+    });
   }
 
   cargarFiltros() {

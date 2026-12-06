@@ -250,3 +250,8 @@
   padding: 24px 0;
   text-align: center;
 }
+
+// Sin permiso para ver las facturas la tarjeta no se puede abrir
+.tarjeta.sin-detalle {
+  cursor: default;
+}

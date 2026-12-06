@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { FormsModule } from '@angular/forms';
 import { MonitoroperacionesService } from 'src/app/core/services/Ventas/monitoroperaciones.service';
@@ -14,15 +14,28 @@ import { ReporteprecioComponent } from './vistaprecios/reporteprecios/reportepre
 import { PageEvent } from '@angular/material/paginator';
 import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
 import { VistaturnosComponent } from './vistaturnos/vistaturnos.component';
+import { OpcionInforme, PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
+import { SinInformesComponent } from 'src/app/modules/resources/sin-informes/sin-informes.component';
+
+const INFORMES: OpcionInforme[] = [
+  { valor: 'ventas', codigo: 'REP_VENTAS', etiqueta: '🧾 Ventas Realizadas' },
+  { valor: 'precios', codigo: 'REP_PRECIOS', etiqueta: '🏷️ Precios' },
+  { valor: 'turnos', codigo: 'REP_TURNOS', etiqueta: '🕒 Reporte de turnos' },
+];
 
 @Component({
   selector: 'app-monitoroperaciones',
-  imports: [modules_depencias, FormsModule, FiltrosventasComponent, KpiventasComponent, VistaventasrealizadasComponent,
+  imports: [SinInformesComponent, modules_depencias, FormsModule, FiltrosventasComponent, KpiventasComponent, VistaventasrealizadasComponent,
     FiltrosPreciosComponent, ReporteprecioComponent, PanelPlegableComponent, VistaturnosComponent],
   templateUrl: './monitoroperaciones.component.html',
   styleUrl: './monitoroperaciones.component.scss'
 })
 export class MonitoroperacionesComponent {
+
+  private readonly permisosInformes = inject(PermisosInformesService);
+  // Solo los informes que el usuario puede ver
+  informes: OpcionInforme[] = [];
+  permisosCargados = false;
 
   totalRegistros: number = 0;
   paginaActual: number = 0;
@@ -35,7 +48,7 @@ export class MonitoroperacionesComponent {
   lista_ventasrealizadas: MonitorDetalleVentasRealizadas[] = [];
   lista_precios: MonitorVentaReportePreciosDetalle[] = [];
 
-  reporteSeleccionado = 'ventas';
+  reporteSeleccionado = '';
 
   kpisData: any = {
     ventas: [],
@@ -45,7 +58,14 @@ export class MonitoroperacionesComponent {
   constructor(private service: MonitoroperacionesService) { }
 
   ngOnInit(): void {
-    this.cargarFiltros();
+    this.permisosInformes.opcionesPermitidas(INFORMES).subscribe(opciones => {
+      this.informes = opciones;
+      this.reporteSeleccionado = opciones[0]?.valor ?? '';
+      this.permisosCargados = true;
+      if (opciones.length) {
+        this.cargarFiltros();
+      }
+    });
   }
 
   cargarFiltros() {

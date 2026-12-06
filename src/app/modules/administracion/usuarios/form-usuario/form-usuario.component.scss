@@ -49,3 +49,12 @@
 ::ng-deep .mat-mdc-checkbox {
   --mat-checkbox-label-text-size: 16px;
 }
+
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--nk-text-soft);
+}

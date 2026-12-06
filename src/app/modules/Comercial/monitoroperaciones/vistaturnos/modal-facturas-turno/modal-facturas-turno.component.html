@@ -8,7 +8,7 @@
 </h2>
 
 <mat-dialog-content class="contenido">
-  <vistaventasrealizadas [datos]="facturas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
+  <vistaventasrealizadas [puedeVerFactura]="true" [datos]="facturas" [totalRegistros]="totalRegistros" [pageSize]="pageSize"
     (paginacion)="cambioPagina($event)" (reenviado)="cargar()"></vistaventasrealizadas>
 </mat-dialog-content>
 

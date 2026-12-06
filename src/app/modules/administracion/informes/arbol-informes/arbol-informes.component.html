@@ -1,0 +1,64 @@
+@for (monitor of monitores; track monitor.codigo) {
+<section class="monitor">
+    <div class="cabecera">
+        <button type="button" class="plegar" [attr.aria-expanded]="!plegado(monitor)" (click)="plegar(monitor)">
+            <mat-icon>{{ plegado(monitor) ? 'chevron_right' : 'expand_more' }}</mat-icon>
+            <span class="nombre">{{ monitor.nombre }}</span>
+            <span class="contador">{{ informesMarcados(monitor, seleccion) }} de {{ monitor.informes.length }}
+                {{ monitor.informes.length === 1 ? 'informe' : 'informes' }}</span>
+            @if (!monitor.moduloActivo) {
+            <span class="etiqueta">Módulo apagado</span>
+            }
+        </button>
+        @if (!soloLectura) {
+        <button mat-stroked-button type="button" class="consultas" (click)="consultas(monitor)"
+            matTooltip="Marca los informes y sus consultas, sin las acciones que modifican datos">
+            Marcar consultas
+        </button>
+        }
+    </div>
+
+    @if (!plegado(monitor)) {
+    @if (avisoAcceso(monitor); as aviso) {
+    <p class="aviso">
+        <mat-icon>warning_amber</mat-icon>
+        <span>{{ aviso }}</span>
+    </p>
+    }
+
+    @for (informe of monitor.informes; track informe.idReporte) {
+    <div class="fila">
+        <div class="informe">
+            @if (verDe(informe); as ver) {
+            <span class="casilla" [class.agregado]="marca(ver) === 'agregado'"
+                [class.quitado]="marca(ver) === 'quitado'" [matTooltip]="ayudaMarca(marca(ver))">
+                <mat-checkbox color="primary" [checked]="marcada(ver)" [disabled]="soloLectura"
+                    (change)="cambiar(informe, ver, $event.checked)">{{ informe.nombre }}</mat-checkbox>
+            </span>
+            } @else {
+            <span>{{ informe.nombre }}</span>
+            }
+            @if (informe.apagado) {
+            <span class="etiqueta">Apagado</span>
+            }
+        </div>
+        <div class="acciones">
+            @for (accion of otrasAcciones(informe); track accion.idAccion) {
+            <span class="casilla" [class.modifica]="accion.modifica && !marca(accion)"
+                [class.agregado]="marca(accion) === 'agregado'" [class.quitado]="marca(accion) === 'quitado'"
+                [matTooltip]="ayudaMarca(marca(accion))">
+                <mat-checkbox color="primary" [checked]="marcada(accion)" [disabled]="!habilitada(informe, accion)"
+                    (change)="cambiar(informe, accion, $event.checked)">
+                    @if (accion.modifica) {
+                    <mat-icon class="icono-modifica" aria-label="Modifica datos">warning_amber</mat-icon>
+                    }
+                    {{ accion.nombre }}
+                </mat-checkbox>
+            </span>
+            }
+        </div>
+    </div>
+    }
+    }
+</section>
+}

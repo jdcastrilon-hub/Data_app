@@ -1,0 +1,77 @@
+<div class="columnas">
+    <aside class="lista">
+        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Rol</mat-label>
+            <mat-select [formControl]="filtroRol">
+                <mat-option [value]="0">Todos los roles</mat-option>
+                @for (rol of roles; track rol.idRol) {
+                <mat-option [value]="rol.idRol">{{ rol.nombre }}</mat-option>
+                }
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field class="form-field-compacto mat-form-field" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Buscar usuario</mat-label>
+            <input matInput [formControl]="buscador" autocomplete="off">
+            <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <div class="usuarios">
+            @for (usuario of usuarios; track usuario.idUsuario) {
+            <button type="button" class="usuario" [class.activo]="usuario.idUsuario === idActivo"
+                [attr.aria-pressed]="usuario.idUsuario === idActivo" (click)="elegir(usuario)">
+                <span>{{ usuario.nombre }}</span>
+                <small>{{ usuario.nomRol || 'Sin rol' }} · {{ textoEstado[usuario.estado] }}</small>
+            </button>
+            } @empty {
+            @if (listaCargada) {
+            <p class="sin-seleccion">No hay usuarios que puedas editar.</p>
+            }
+            }
+        </div>
+    </aside>
+
+    <div class="detalle">
+        @if (cargando) {
+        <p class="sin-seleccion">Cargando informes...</p>
+        } @else if (!permisos) {
+        <p class="sin-seleccion">Selecciona un usuario para ver o ajustar sus informes.</p>
+        } @else {
+        <div class="titulo">
+            <div>
+                <span class="nombre">{{ permisos.nombre }}</span>
+                <span class="rol">{{ permisos.nomRol ? 'Rol: ' + permisos.nomRol : 'Sin rol' }}</span>
+            </div>
+            @if (puedeEditar) {
+            <button mat-stroked-button type="button" [disabled]="!permisos.nomRol || guardando"
+                (click)="restablecer()">
+                <mat-icon>restart_alt</mat-icon>
+                Restablecer a la plantilla
+            </button>
+            }
+        </div>
+
+        @if (permisos.nomRol) {
+        <p class="leyenda">
+            Comparado con su rol:
+            <span class="muestra agregado">agregado</span>
+            <span class="muestra quitado">quitado</span>
+        </p>
+        }
+
+        @if (permisos.monitores.length === 0) {
+        <p class="sin-seleccion">No tienes informes que puedas repartir.</p>
+        } @else {
+        <app-arbol-informes vista="usuario" [monitores]="permisos.monitores" [seleccion]="seleccion"
+            (seleccionChange)="seleccion = $event" [nombreRol]="permisos.nomRol"
+            [soloLectura]="!puedeEditar"></app-arbol-informes>
+
+        @if (puedeEditar) {
+        <div class="pie">
+            <button mat-raised-button color="primary" type="button" [disabled]="!sucio || guardando"
+                (click)="guardar()">Guardar</button>
+        </div>
+        }
+        }
+        }
+    </div>
+</div>

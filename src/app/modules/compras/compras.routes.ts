@@ -53,7 +53,10 @@ export const COMPRAS_ROUTES: Routes = [
         path: 'impuestos/edit/:id', loadComponent: () => import('./impuestos/form-impuesto/form-impuesto.component').then(m => m.FormImpuestoComponent), title: 'Editar impuesto',
         canActivate: [permisoGuard], data: { menuCodigo: 'COM_IMPUESTO', accion: 'EDITAR' }
     },
-    { path: 'monitorcompras', loadComponent: () => import('./monitorcompras/monitorcompras.component').then(m => m.MonitorcomprasComponent), title: 'Reportes de Compras' },
+    {
+        path: 'monitorcompras', loadComponent: () => import('./monitorcompras/monitorcompras.component').then(m => m.MonitorcomprasComponent), title: 'Reportes de Compras',
+        canActivate: [permisoGuard], data: { menuCodigo: 'COM_MON', accion: 'VER' }
+    },
     { path: 'confcompras', loadComponent: () => import('./confcompras/confcompras.component').then(m => m.ConfcomprasComponent), title: 'Configuración de Compras', canActivate: [permisoGuard], data: { menuCodigo: 'COM_CONF', accion: 'VER' } },
     { path: 'utilidadxcategoria', loadComponent: () => import('./categoriasxutilidad/categoriasxutilidad.component').then(m => m.CategoriasxutilidadComponent), title: 'Utilidad x Categoría' },
     {

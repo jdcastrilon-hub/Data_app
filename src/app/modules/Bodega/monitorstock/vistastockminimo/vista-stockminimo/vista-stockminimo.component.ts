@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,6 +11,7 @@ import { MatTable, MatTableDataSource, MatTableModule } from '@angular/material/
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { StockMinimoDisponible } from 'src/app/core/interfaces/Bodega/StockMinimoDisponible';
 import { MonitorstockService } from 'src/app/core/services/Bodega/monitorstock.service';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 const STORAGE_KEY_COLUMNAS = 'monitorstock_vistastockminimo_columnas';
 
@@ -22,6 +23,10 @@ const STORAGE_KEY_COLUMNAS = 'monitorstock_vistastockminimo_columnas';
   styleUrl: './vista-stockminimo.component.scss'
 })
 export class VistaStockminimoComponent {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  readonly puedeExportar = this.permisosInformes.puede('REP_STOCK_MINIMO', 'EXPORTAR');
 
   @Input() datos: any[] = [];
   @Input() totalRegistros: number = 0;

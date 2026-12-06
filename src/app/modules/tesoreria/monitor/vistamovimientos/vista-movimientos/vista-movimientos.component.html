@@ -1,5 +1,6 @@
 <div class="table-scroll-container">
     <div class="barra-acciones-tabla" fxLayout="row" fxLayoutAlign="end center">
+        @if (puedeExportar) {
         <button mat-icon-button matTooltip="Exportar a Excel" [disabled]="exportando || !datos.length" (click)="exportarExcel()" type="button">
             @if (exportando) {
             <mat-spinner diameter="20"></mat-spinner>
@@ -7,6 +8,7 @@
             <mat-icon>download</mat-icon>
             }
         </button>
+        }
         <button mat-icon-button matTooltip="Elegir columnas" [matMenuTriggerFor]="menuColumnas" type="button">
             <mat-icon>view_column</mat-icon>
         </button>

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { KpicomprasComponent } from './vistacompras/kpicompras/kpicompras.component';
@@ -13,16 +13,28 @@ import { FiltrosCostosComponent } from './vistacostos/filtros/filtros-costos.com
 import { MonitorCompraReporteCostosDetalle } from 'src/app/core/interfaces/Compras/MonitorCompraReporteCostosDetalle';
 import { ReportecostosComponent } from './vistacostos/reportecostos/reportecostos.component';
 import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
+import { OpcionInforme, PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
+import { SinInformesComponent } from 'src/app/modules/resources/sin-informes/sin-informes.component';
+
+const INFORMES: OpcionInforme[] = [
+  { valor: 'compras', codigo: 'REP_COMPRAS', etiqueta: '📦 Compras Realizadas' },
+  { valor: 'costos', codigo: 'REP_COSTOS', etiqueta: '🏷️ Costos' },
+];
 
 @Component({
   selector: 'app-monitorcompras',
-  imports: [modules_depencias, RouterModule, KpicomprasComponent, FormsModule, FiltroscomprasComponent, VistacomprasrealizadasComponent,
+  imports: [SinInformesComponent, modules_depencias, RouterModule, KpicomprasComponent, FormsModule, FiltroscomprasComponent, VistacomprasrealizadasComponent,
     FiltrosCostosComponent, ReportecostosComponent, PanelPlegableComponent
   ],
   templateUrl: './monitorcompras.component.html',
   styleUrl: './monitorcompras.component.scss'
 })
 export class MonitorcomprasComponent {
+
+  private readonly permisosInformes = inject(PermisosInformesService);
+  // Solo los informes que el usuario puede ver
+  informes: OpcionInforme[] = [];
+  permisosCargados = false;
 
   //Datos generales de paginacion
   totalRegistros: number = 0;
@@ -46,7 +58,7 @@ export class MonitorcomprasComponent {
   ) { }
 
 
-  reporteSeleccionado = 'compras';
+  reporteSeleccionado = '';
 
   // Esto simularía los datos que vendrán de tu API en FastAPI
   kpisData: any = {
@@ -57,7 +69,14 @@ export class MonitorcomprasComponent {
 
 
   ngOnInit(): void {
-    this.cargarFiltros();
+    this.permisosInformes.opcionesPermitidas(INFORMES).subscribe(opciones => {
+      this.informes = opciones;
+      this.reporteSeleccionado = opciones[0]?.valor ?? '';
+      this.permisosCargados = true;
+      if (opciones.length) {
+        this.cargarFiltros();
+      }
+    });
   }
 
   cargarFiltros() {

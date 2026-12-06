@@ -1,0 +1,129 @@
+.columnas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 230px;
+}
+
+.usuarios {
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.usuario {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: var(--nk-text);
+
+  small {
+    font-size: 0.72rem;
+    color: var(--nk-text-secondary);
+  }
+
+  &:hover {
+    background-color: var(--nk-bg-subtle);
+  }
+
+  &.activo {
+    background-color: var(--nk-primary-tint);
+    color: var(--nk-primary-accent);
+
+    small {
+      color: var(--nk-primary-accent);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--nk-focus);
+    outline-offset: -2px;
+  }
+}
+
+.detalle {
+  flex: 1;
+  min-width: 320px;
+  padding-left: 16px;
+  border-left: 1px solid var(--nk-divider);
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.nombre {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--nk-text);
+}
+
+.rol {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  background-color: var(--nk-bg-subtle);
+  color: var(--nk-text-secondary);
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 0.75rem;
+  color: var(--nk-text-secondary);
+}
+
+.muestra {
+  padding: 0 8px;
+  border: 1px solid;
+  border-radius: 8px;
+
+  &.agregado {
+    background-color: var(--nk-success-bg);
+    border-color: var(--nk-success-border);
+    color: var(--nk-success-text);
+  }
+
+  &.quitado {
+    background-color: var(--nk-danger-bg);
+    border-color: var(--nk-danger-border);
+    color: var(--nk-danger-text);
+  }
+}
+
+.sin-seleccion {
+  padding: 24px 0;
+  text-align: center;
+  font-style: italic;
+  color: var(--nk-text-hint);
+}
+
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}

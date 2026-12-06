@@ -1,5 +1,6 @@
 <div class="table-scroll-container">
     <div class="barra-acciones-tabla" fxLayout="row" fxLayoutAlign="end center">
+        @if (puedeExportar) {
         <button mat-icon-button matTooltip="Exportar a Excel" [disabled]="exportando || !datos.length" (click)="exportarExcel()" type="button">
             @if (exportando) {
             <mat-spinner diameter="20"></mat-spinner>
@@ -7,6 +8,7 @@
             <mat-icon>download</mat-icon>
             }
         </button>
+        }
         <button mat-icon-button matTooltip="Elegir columnas" [matMenuTriggerFor]="menuColumnas" type="button">
             <mat-icon>view_column</mat-icon>
         </button>
@@ -59,12 +61,16 @@
         <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let element; let i = index">
+                @if (puedeAjustar) {
                 <button class="btn-sin-fondo" mat-icon-button matTooltip="Editar costo" (click)="ModalcrearCodigoBarra(i)" type="button">
                     <mat-icon>edit</mat-icon>
                 </button>
+                }
+                @if (puedeHistorial) {
                 <button class="btn-sin-fondo" mat-icon-button matTooltip="Ver ajustes" (click)="abrirHistorial(i)" type="button">
                     <mat-icon>history</mat-icon>
                 </button>
+                }
             </td>
         </ng-container>
 

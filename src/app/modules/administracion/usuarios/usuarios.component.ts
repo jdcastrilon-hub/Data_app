@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
 import { modules_depencias } from 'src/app/modules/dependencias/modules_depencias.module';
 import { Router, RouterModule } from '@angular/router';
 import { MatTableDataSource } from '@angular/material/table';
@@ -9,6 +10,11 @@ import { UsuarioView } from 'src/app/core/interfaces/Core/UsuarioView';
 import { UsuariosService } from 'src/app/core/services/core/usuarios.service';
 import { UsuarioListStateService } from 'src/app/core/services/core/usuario-list-state.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
+import { MatDialog } from '@angular/material/dialog';
+import { ModalAsociarUsuarioComponent } from './modal-asociar-usuario/modal-asociar-usuario.component';
+
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'ADM_USR';
 
 @Component({
   selector: 'app-usuarios',
@@ -17,6 +23,10 @@ import { LoginService } from 'src/app/core/services/core/login.service';
   styleUrl: './usuarios.component.scss'
 })
 export class UsuariosComponent {
+
+  // Botones segun la matriz de permisos (el servidor tambien lo exige)
+  puedeCrear = false;
+  puedeEditar = false;
 
   //Paginador
   lista_usuarios: UsuarioView[] = [];
@@ -37,10 +47,17 @@ export class UsuariosComponent {
     private service: UsuariosService,
     private router: Router,
     private listState: UsuarioListStateService,
-    private loginService: LoginService
+    private loginService: LoginService,
+    private dialog: MatDialog,
+    private permisosState: PermisosStateService
   ) { }
 
   ngOnInit() {
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeCrear = this.permisosState.tienePermiso(MENU_CODIGO, 'CREAR');
+      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+    });
+
     // Restaura el filtro/pagina donde haya quedado la ultima vez.
     this.buscadorControl.setValue(this.listState.texto, { emitEvent: false });
     this.paginaActual = this.listState.page;
@@ -78,6 +95,16 @@ export class UsuariosComponent {
     this.paginaActual = event.pageIndex;
     this.pageSize = event.pageSize;
     this.cargarUsuariosPaginados();
+  }
+
+  // Asocia a esta empresa un usuario que ya existe en otra (usuario + documento de su persona)
+  asociarExistente(): void {
+    this.dialog.open(ModalAsociarUsuarioComponent, { width: '560px', maxWidth: '95vw' })
+      .afterClosed().subscribe(asociado => {
+        if (asociado) {
+          this.cargarUsuariosPaginados();
+        }
+      });
   }
 
   editarUsuario(id: number): void {

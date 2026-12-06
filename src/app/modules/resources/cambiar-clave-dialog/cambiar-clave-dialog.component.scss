@@ -1,0 +1,9 @@
+.campo {
+  display: block;
+  width: 100%;
+}
+
+// Sin este aire el rotulo flotante del primer campo sale recortado
+mat-dialog-content {
+  padding-top: 8px !important;
+}

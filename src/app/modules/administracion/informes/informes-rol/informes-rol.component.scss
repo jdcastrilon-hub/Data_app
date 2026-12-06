@@ -1,0 +1,38 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+
+  mat-form-field {
+    width: 280px;
+  }
+}
+
+.usuarios-rol {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--nk-text-secondary);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.sin-seleccion {
+  padding: 24px 0;
+  text-align: center;
+  font-style: italic;
+  color: var(--nk-text-hint);
+}
+
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}

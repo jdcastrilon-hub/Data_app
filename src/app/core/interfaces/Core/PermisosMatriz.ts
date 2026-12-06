@@ -25,6 +25,7 @@ export class FormularioMatriz {
 
 export class ModuloEmpresa {
     idModulo!: number;
+    codigo!: string;
     nombre!: string;
     activo!: boolean;
 }

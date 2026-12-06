@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>Aplicar cambios a usuarios</h2>
+
+<mat-dialog-content>
+    <p class="nota">Plantilla del rol {{ data.nombreRol }}:</p>
+    @for (linea of data.agregados; track linea) {
+    <p class="cambio agregado"><mat-icon aria-label="Agregado">add</mat-icon>{{ linea }}</p>
+    }
+    @for (linea of data.quitados; track linea) {
+    <p class="cambio quitado"><mat-icon aria-label="Quitado">remove</mat-icon>{{ linea }}</p>
+    }
+
+    <p class="nota separada">Solo se aplican estos cambios. Los demás ajustes de cada usuario se conservan.</p>
+
+    <mat-checkbox color="primary" class="todos" [checked]="todos"
+        [indeterminate]="!todos && elegidos.size > 0" (change)="elegirTodos($event.checked)">
+        Todos
+    </mat-checkbox>
+    <div class="usuarios">
+        @for (usuario of data.usuarios; track usuario.idUsuario) {
+        <mat-checkbox color="primary" [checked]="elegidos.has(usuario.idUsuario)"
+            (change)="elegir(usuario.idUsuario, $event.checked)">{{ usuario.nombre }}</mat-checkbox>
+        }
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancelar</button>
+    <button mat-raised-button color="primary" type="button" (click)="guardar()">
+        {{ elegidos.size > 0 ? 'Guardar y aplicar a ' + elegidos.size : 'Guardar sin aplicar' }}
+    </button>
+</mat-dialog-actions>

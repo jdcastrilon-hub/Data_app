@@ -256,7 +256,7 @@ export class FormSucursalComponent {
         },
         error: (err) => {
           console.error('Error al editar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo editar la sucursal.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo editar la sucursal.');
         }
       });
     } else {
@@ -267,7 +267,7 @@ export class FormSucursalComponent {
         },
         error: (err) => {
           console.error('Error al guardar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo guardar la sucursal.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo guardar la sucursal.');
         }
       });
     }

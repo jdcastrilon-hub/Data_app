@@ -1,0 +1,36 @@
+<div class="filtros">
+    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rol</mat-label>
+        <mat-select [formControl]="rolControl">
+            @for (rol of roles; track rol.idRol) {
+            <mat-option [value]="rol.idRol">{{ rol.nombre }}</mat-option>
+            }
+        </mat-select>
+    </mat-form-field>
+    @if (rolActual; as rol) {
+    <span class="usuarios-rol">
+        <mat-icon>person</mat-icon>
+        {{ rol.usuarios }} {{ rol.usuarios === 1 ? 'usuario' : 'usuarios' }} con este rol
+    </span>
+    }
+</div>
+
+@if (cargando) {
+<p class="sin-seleccion">Cargando plantilla...</p>
+} @else if (!plantilla) {
+<p class="sin-seleccion">Selecciona un rol para ver o editar los informes que reciben sus usuarios.</p>
+} @else if (plantilla.monitores.length === 0) {
+<p class="sin-seleccion">No tienes informes que puedas repartir.</p>
+} @else {
+<app-arbol-informes vista="rol" [monitores]="plantilla.monitores" [seleccion]="seleccion"
+    (seleccionChange)="seleccion = $event" [nombreRol]="plantilla.nombre"
+    [soloLectura]="!puedeEditar || !plantilla.puedeEditar"></app-arbol-informes>
+
+@if (puedeEditar && plantilla.puedeEditar) {
+<div class="pie">
+    <button mat-raised-button color="primary" type="button" [disabled]="!sucio || guardando" (click)="guardar()">
+        Guardar plantilla
+    </button>
+</div>
+}
+}

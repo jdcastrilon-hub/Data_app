@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -14,6 +14,7 @@ import { ContratoPrestamoMonitor } from 'src/app/core/interfaces/Prestamos/Contr
 import { MonitorprestamosService } from 'src/app/core/services/Prestamos/monitorprestamos.service';
 import { ModalKardexCuotasComponent, ModalKardexCuotasData } from '../modal-kardex-cuotas/modal-kardex-cuotas.component';
 import { FormPrestamoComponent, FormPrestamoDialogData } from 'src/app/modules/prestamos/form-prestamo/form-prestamo.component';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 const STORAGE_KEY_COLUMNAS = 'monitorprestamos_vistacontratos_columnas';
 
@@ -26,6 +27,12 @@ const STORAGE_KEY_COLUMNAS = 'monitorprestamos_vistacontratos_columnas';
   styleUrl: './vista-contratos.component.scss'
 })
 export class VistaContratosComponent implements OnInit, OnChanges {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  readonly puedeExportar = this.permisosInformes.puede('REP_CONTRATOS', 'EXPORTAR');
+  readonly puedeVerPrestamo = this.permisosInformes.puede('REP_CONTRATOS', 'VER_PRESTAMO');
+  readonly puedeVerCuotas = this.permisosInformes.puede('REP_CONTRATOS', 'VER_CUOTAS');
 
   @Input() datos: ContratoPrestamoMonitor[] = [];
   @Input() totalRegistros: number = 0;
@@ -88,7 +95,7 @@ export class VistaContratosComponent implements OnInit, OnChanges {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', 'nroDocum', ...configurablesVisibles, 'saldo', 'acciones'];
+    this.displayedColumns = ['position', 'nroDocum', ...configurablesVisibles, 'saldo', ...(this.puedeVerPrestamo || this.puedeVerCuotas ? ['acciones'] : [])];
   }
 
   ngOnChanges(changes: SimpleChanges): void {

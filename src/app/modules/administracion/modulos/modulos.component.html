@@ -1,9 +1,8 @@
 <mat-card-content class="mat-content">
 
     <p class="descripcion">
-        Activa o desactiva módulos completos del sistema para tu empresa. Un
-        módulo desactivado deja de estar disponible para todos los usuarios,
-        sin importar su rol.
+        Apaga módulos o informes para tu empresa. No se borran permisos: al encenderlos vuelven como estaban.
+        El superadministrador sigue viendo lo apagado.
     </p>
 
     @if (cargando) {
@@ -11,13 +10,52 @@
     } @else {
     <div class="lista-modulos">
         @for (modulo of modulos; track modulo.idModulo) {
-        <div class="fila-modulo">
-            <span class="nombre-modulo">{{modulo.nombre}}</span>
-            <mat-slide-toggle
-                [checked]="modulo.activo"
-                (change)="onToggle(modulo, $event.checked)"
-                color="primary">
-            </mat-slide-toggle>
+        <div class="bloque-modulo">
+            <div class="fila-modulo">
+                @if (modulo.informes.length > 0) {
+                <button type="button" class="plegar" [attr.aria-expanded]="modulo.abierto"
+                    (click)="modulo.abierto = !modulo.abierto">
+                    <mat-icon>{{ modulo.abierto ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                    <span class="nombre-modulo">{{modulo.nombre}}</span>
+                    <span class="resumen">{{ resumen(modulo) }}</span>
+                </button>
+                } @else {
+                <div class="sin-plegar">
+                    <span class="nombre-modulo">{{modulo.nombre}}</span>
+                    <span class="resumen">{{ resumen(modulo) }}</span>
+                </div>
+                }
+
+                @if (modulo.codigo === moduloFijo) {
+                <mat-icon class="candado" matTooltip="Administración no se puede apagar"
+                    aria-label="Administración no se puede apagar">lock</mat-icon>
+                } @else {
+                <mat-slide-toggle [checked]="modulo.activo" (change)="onToggle(modulo, $event.checked)"
+                    [attr.aria-label]="'Módulo ' + modulo.nombre" color="primary">
+                </mat-slide-toggle>
+                }
+            </div>
+
+            @if (modulo.abierto && modulo.informes.length > 0) {
+            @if (!modulo.activo) {
+            <p class="aviso-modulo">
+                <mat-icon>info</mat-icon>
+                Módulo apagado. Sus informes conservan su estado.
+            </p>
+            }
+            @for (informe of modulo.informes; track informe.idReporte) {
+            <div class="fila-informe" [class.atenuada]="!modulo.activo">
+                <span class="nombre-informe">{{ informe.nombre }}</span>
+                @if (!informe.activo) {
+                <span class="etiqueta">Apagado</span>
+                }
+                <mat-slide-toggle [checked]="informe.activo" [disabled]="!modulo.activo"
+                    (change)="onToggleInforme(informe, $event.checked)"
+                    [attr.aria-label]="'Informe ' + informe.nombre" color="primary">
+                </mat-slide-toggle>
+            </div>
+            }
+            }
         </div>
         }
     </div>

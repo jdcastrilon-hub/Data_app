@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,18 +10,29 @@ import { MonitortesoreriaService } from 'src/app/core/services/Tesoreria/monitor
 import { FiltrosTesoreria } from 'src/app/core/interfaces/Tesoreria/FiltrosTesoreria';
 import { MovimientoTesoreria } from 'src/app/core/interfaces/Tesoreria/MovimientoTesoreria';
 import { PanelPlegableComponent } from 'src/app/modules/resources/panel-plegable/panel-plegable.component';
+import { OpcionInforme, PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
+import { SinInformesComponent } from 'src/app/modules/resources/sin-informes/sin-informes.component';
+
+const INFORMES: OpcionInforme[] = [
+  { valor: 'movimientos', codigo: 'REP_MOV_TESORERIA', etiqueta: '💰 Movimientos y Saldo' },
+];
 
 @Component({
   selector: 'app-monitortesoreria',
-  imports: [modules_depencias, RouterModule, FormsModule, KpitesoreriaComponent, FiltrosmovimientosComponent, VistaMovimientosComponent, PanelPlegableComponent],
+  imports: [SinInformesComponent, modules_depencias, RouterModule, FormsModule, KpitesoreriaComponent, FiltrosmovimientosComponent, VistaMovimientosComponent, PanelPlegableComponent],
   templateUrl: './monitortesoreria.component.html',
   styleUrl: './monitortesoreria.component.scss'
 })
 export class MonitortesoreriaComponent {
 
+  private readonly permisosInformes = inject(PermisosInformesService);
+  // Solo los informes que el usuario puede ver
+  informes: OpcionInforme[] = [];
+  permisosCargados = false;
+
   // Un solo "Tipo de Informe" por ahora (Movimientos y Saldo) - el selector
   // queda listo para sumar reportes despues, mismo patron que monitorcompras.
-  reporteSeleccionado = 'movimientos';
+  reporteSeleccionado = '';
 
   totalRegistros: number = 0;
   paginaActual: number = 0;
@@ -36,7 +47,14 @@ export class MonitortesoreriaComponent {
   constructor(private service: MonitortesoreriaService) { }
 
   ngOnInit(): void {
-    this.cargarFiltros();
+    this.permisosInformes.opcionesPermitidas(INFORMES).subscribe(opciones => {
+      this.informes = opciones;
+      this.reporteSeleccionado = opciones[0]?.valor ?? '';
+      this.permisosCargados = true;
+      if (opciones.length) {
+        this.cargarFiltros();
+      }
+    });
   }
 
   cargarFiltros() {

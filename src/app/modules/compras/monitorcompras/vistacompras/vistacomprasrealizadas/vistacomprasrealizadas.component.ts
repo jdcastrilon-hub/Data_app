@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -14,6 +14,7 @@ import { monitorDetalleComprasRealizadas } from 'src/app/core/interfaces/Compras
 import { MonitorcomprasService } from 'src/app/core/services/Compras/monitorcompras.service';
 import { FormCompraDirectaComponent, FormCompraDirectaDialogData } from 'src/app/modules/compras/compra-directa/form-compra-directa/form-compra-directa.component';
 import { ModalDetalleDevolucionComponent } from '../modal-detalle-devolucion/modal-detalle-devolucion.component';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 const STORAGE_KEY_COLUMNAS = 'monitorcompras_vistacompras_columnas';
 
@@ -25,6 +26,12 @@ const STORAGE_KEY_COLUMNAS = 'monitorcompras_vistacompras_columnas';
   styleUrl: './vistacomprasrealizadas.component.scss'
 })
 export class VistacomprasrealizadasComponent implements OnChanges {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  readonly puedeExportar = this.permisosInformes.puede('REP_COMPRAS', 'EXPORTAR');
+  readonly puedeVerDetalle = this.permisosInformes.puede('REP_COMPRAS', 'DETALLE');
+  readonly puedeVerDevoluciones = this.permisosInformes.puede('REP_COMPRAS', 'DEVOLUCIONES');
 
   // Aquí recibimos la información del padre
   @Input() datos: any[] = [];
@@ -88,7 +95,7 @@ export class VistacomprasrealizadasComponent implements OnChanges {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', ...configurablesVisibles, 'acciones'];
+    this.displayedColumns = ['position', ...configurablesVisibles, ...(this.puedeVerDetalle || this.puedeVerDevoluciones ? ['acciones'] : [])];
   }
 
   ngOnChanges(changes: SimpleChanges): void {

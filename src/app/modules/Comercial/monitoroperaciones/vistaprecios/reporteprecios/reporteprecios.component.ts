@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -15,6 +15,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatDialog } from '@angular/material/dialog';
 import { AjustePrecio } from 'src/app/core/models/Ventas/AjustePrecio';
 import { MonitoroperacionesService } from 'src/app/core/services/Ventas/monitoroperaciones.service';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 const STORAGE_KEY_COLUMNAS = 'monitoroperaciones_vistaprecios_columnas';
 
@@ -25,6 +26,12 @@ const STORAGE_KEY_COLUMNAS = 'monitoroperaciones_vistaprecios_columnas';
   styleUrl: './reporteprecios.component.scss'
 })
 export class ReporteprecioComponent {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  readonly puedeExportar = this.permisosInformes.puede('REP_PRECIOS', 'EXPORTAR');
+  readonly puedeAjustar = this.permisosInformes.puede('REP_PRECIOS', 'AJUSTAR_PRECIO');
+  readonly puedeHistorial = this.permisosInformes.puede('REP_PRECIOS', 'HISTORIAL');
 
   @Input() datos: any[] = [];
   @Input() totalRegistros: number = 0;
@@ -85,7 +92,7 @@ export class ReporteprecioComponent {
     const configurablesVisibles = this.columnasConfigurables
       .map(c => c.clave)
       .filter(clave => this.columnasVisibles.has(clave));
-    this.displayedColumns = ['position', ...configurablesVisibles, 'acciones'];
+    this.displayedColumns = ['position', ...configurablesVisibles, ...(this.puedeAjustar || this.puedeHistorial ? ['acciones'] : [])];
   }
 
   ngOnChanges(changes: SimpleChanges): void {

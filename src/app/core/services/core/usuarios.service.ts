@@ -82,6 +82,31 @@ export class UsuariosService {
     return this.http.get<MiPerfil>(this.url + "mi-perfil", { params });
   }
 
+  // Asocia a la empresa activa un usuario que ya existe en otra: se identifica
+  // con su usuario y el documento de su persona.
+  asociar(objecto: { usuario: string; documento: string; idRol: number | null; sucursales: number[] }): Observable<unknown> {
+    return this.http.post<ApiResponse>(this.url + "asociar", objecto).pipe(
+      map((response: ApiResponse) => {
+        if (response.status !== 'success') {
+          throw new Error(response.message || 'Error desconocido al asociar el usuario.');
+        }
+        return response.data;
+      })
+    );
+  }
+
+  // Cambio de la propia clave - el usuario sale del token.
+  cambiarMiClave(claveActual: string, claveNueva: string): Observable<unknown> {
+    return this.http.put<ApiResponse>(this.url + "mi-clave", { claveActual, claveNueva }).pipe(
+      map((response: ApiResponse) => {
+        if (response.status !== 'success') {
+          throw new Error(response.message || 'Error desconocido al cambiar la contraseña.');
+        }
+        return response.data;
+      })
+    );
+  }
+
   updateMiPerfil(objecto: any): Observable<any> {
     return this.http.put<ApiResponse>(this.url + "mi-perfil", objecto).pipe(
       map((response: ApiResponse) => {

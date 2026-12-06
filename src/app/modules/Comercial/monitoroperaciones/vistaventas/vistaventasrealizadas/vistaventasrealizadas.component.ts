@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +19,7 @@ import { ChipEstadoDianComponent } from 'src/app/modules/Comercial/resources/chi
 import { FormVentaDialogData } from 'src/app/core/interfaces/Comercial/FormVentaDialogData';
 import { FormVentaDirectaComponent } from 'src/app/modules/Comercial/venta-directa/form-venta-directa/form-venta-directa.component';
 import { FormVentaposComponent } from 'src/app/modules/Comercial/venta-pos/venta-pos/form-ventapos/form-ventapos.component';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 const STORAGE_KEY_COLUMNAS = 'monitoroperaciones_vistaventas_columnas';
 const STORAGE_KEY_DIAN_INCLUIDA = 'monitoroperaciones_vistaventas_dian_incluida';
@@ -31,6 +32,11 @@ const STORAGE_KEY_DIAN_INCLUIDA = 'monitoroperaciones_vistaventas_dian_incluida'
   styleUrl: './vistaventasrealizadas.component.scss'
 })
 export class VistaventasrealizadasComponent implements OnChanges {
+
+  // El servidor valida igual: esto solo oculta lo que el usuario no puede usar
+  private readonly permisosInformes = inject(PermisosInformesService);
+  // Dentro del reporte de turnos lo decide el permiso de ese reporte, por eso se puede indicar desde fuera
+  @Input() puedeVerFactura = this.permisosInformes.puede('REP_VENTAS', 'VER_FACTURA');
 
   @Input() datos: any[] = [];
   @Input() totalRegistros: number = 0;
@@ -152,7 +158,8 @@ export class VistaventasrealizadasComponent implements OnChanges {
   // El Excel lleva todas las ventas de los filtros consultados (no solo la pagina visible).
   // Solo aplica cuando el listado viene del informe con filtros (no en el detalle de un turno).
   get puedeExportar(): boolean {
-    return !!this.filtrosActuales && this.totalRegistros > 0;
+    return this.permisosInformes.puede('REP_VENTAS', 'EXPORTAR')
+      && !!this.filtrosActuales && this.totalRegistros > 0;
   }
 
   exportarExcel(): void {

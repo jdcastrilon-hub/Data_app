@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
 import { modules_depencias } from 'src/app/modules/dependencias/modules_depencias.module';
 import { Router, RouterModule } from '@angular/router';
 import { MatTableDataSource } from '@angular/material/table';
@@ -12,6 +13,9 @@ import { RolListStateService } from 'src/app/core/services/core/rol-list-state.s
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog/confirm-dialog.component';
 
+// Codigo del formulario en md_menu (matriz de permisos)
+const MENU_CODIGO = 'ADM_ROL';
+
 @Component({
   selector: 'app-roles',
   imports: [modules_depencias, RouterModule, ReactiveFormsModule],
@@ -19,6 +23,11 @@ import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog
   styleUrl: './roles.component.scss'
 })
 export class RolesComponent {
+
+  // Botones segun la matriz de permisos (el servidor tambien lo exige)
+  puedeCrear = false;
+  puedeEditar = false;
+  puedeEliminar = false;
 
   //Paginador
   lista_roles: RolView[] = [];
@@ -40,10 +49,17 @@ export class RolesComponent {
     private notificacion: NotificacionesService,
     private router: Router,
     private listState: RolListStateService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private permisosState: PermisosStateService
   ) { }
 
   ngOnInit() {
+    this.permisosState.cargar().subscribe(() => {
+      this.puedeCrear = this.permisosState.tienePermiso(MENU_CODIGO, 'CREAR');
+      this.puedeEditar = this.permisosState.tienePermiso(MENU_CODIGO, 'EDITAR');
+      this.puedeEliminar = this.permisosState.tienePermiso(MENU_CODIGO, 'ELIMINAR');
+    });
+
     this.buscadorControl.setValue(this.listState.texto, { emitEvent: false });
     this.paginaActual = this.listState.page;
     this.pageSize = this.listState.size;

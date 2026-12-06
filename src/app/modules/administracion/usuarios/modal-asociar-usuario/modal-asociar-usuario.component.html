@@ -1,0 +1,51 @@
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+
+    <h2 mat-dialog-title>Agregar usuario existente</h2>
+
+    <mat-dialog-content>
+        <p class="ayuda">
+            Para un usuario que ya existe en otra empresa. Escribe su usuario y el documento de su persona; su clave y
+            sus datos no se modifican.
+        </p>
+
+        <div class="fila">
+            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                <mat-label>Usuario</mat-label>
+                <input matInput formControlName="usuario" autocomplete="off">
+                <mat-error>Usuario requerido</mat-error>
+            </mat-form-field>
+
+            <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                <mat-label>Documento</mat-label>
+                <input matInput formControlName="documento" autocomplete="off">
+                <mat-error>Documento requerido</mat-error>
+            </mat-form-field>
+        </div>
+
+        <mat-form-field class="form-field-compacto mat-form-field completo" appearance="outline">
+            <mat-label>Rol</mat-label>
+            <mat-select formControlName="idRol">
+                @for (rol of list_roles; track rol.idRol) {
+                <mat-option [value]="rol.idRol">{{ rol.nombre }}</mat-option>
+                }
+            </mat-select>
+            <mat-error>Rol requerido</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="form-field-compacto mat-form-field completo" appearance="outline">
+            <mat-label>Sucursal</mat-label>
+            <mat-select formControlName="sucursales" multiple>
+                @for (sucursal of list_sucursales; track sucursal.id) {
+                <mat-option [value]="sucursal.id">{{ sucursal.nomSucursal }}</mat-option>
+                }
+            </mat-select>
+            <mat-error>Sucursal requerida</mat-error>
+        </mat-form-field>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+        <button mat-raised-button color="warn" type="button" [mat-dialog-close]="false">Cancelar</button>
+        <button mat-raised-button color="primary" type="submit" [disabled]="guardando">Agregar</button>
+    </mat-dialog-actions>
+
+</form>

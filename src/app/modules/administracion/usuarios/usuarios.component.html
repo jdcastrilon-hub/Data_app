@@ -1,5 +1,11 @@
 <mat-card-actions class="mat-accion" style="display: flex; align-items: center;">
+    @if (puedeCrear) {
     <button mat-raised-button color="primary" routerLink="/usuarios/new">Nuevo</button>
+    <button mat-stroked-button color="primary" type="button" (click)="asociarExistente()"
+        matTooltip="Asociar a esta empresa un usuario que ya existe en otra" style="margin-left: 8px;">
+        Agregar existente
+    </button>
+    }
     <div style="flex: 1; display: flex; justify-content: center;">
         <mat-form-field class="form-field-compacto" appearance="outline"
             style="width: 320px; margin-bottom: -1.25em;">
@@ -44,10 +50,12 @@
                         matTooltip="Visualizar" matTooltipPosition="above">
                         <mat-icon>description</mat-icon>
                     </button>
+                    @if (puedeEditar) {
                     <button mat-icon-button (click)="editarUsuario(element.idUsuario)"
                         matTooltip="Editar" matTooltipPosition="above">
                         <mat-icon>edit</mat-icon>
                     </button>
+                    }
                 </td>
             </ng-container>
 

@@ -72,8 +72,10 @@
 
 <ng-template #tarjetas let-lista="lista">
   @for (t of lista; track trackTurno($index, t)) {
-  <div class="tarjeta" [class.tarjeta-advertencia]="t.diaAnterior" role="button" tabindex="0"
-    (click)="abrirDetalle(t)" (keydown.enter)="abrirDetalle(t)" matTooltip="Ver las facturas de este turno">
+  <div class="tarjeta" [class.tarjeta-advertencia]="t.diaAnterior" [class.sin-detalle]="!puedeVerFacturas"
+    [attr.role]="puedeVerFacturas ? 'button' : null" [attr.tabindex]="puedeVerFacturas ? 0 : null"
+    (click)="abrirDetalle(t)" (keydown.enter)="abrirDetalle(t)"
+    [matTooltip]="puedeVerFacturas ? 'Ver las facturas de este turno' : ''">
     <div class="tarjeta-cabecera">
       <div>
         <b>{{ tituloTurno(t) }}</b>

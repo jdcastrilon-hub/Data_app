@@ -126,6 +126,15 @@ export class PersonaComponent implements OnInit, OnChanges {
     });
   }
 
+  // Como se arma el nombre completo (y el que reciben los padres en personaChange):
+  // una persona juridica usa solo la razon social (campo nombres).
+  static nombreCompletoDe(nombres: string | null | undefined, apellidos: string | null | undefined,
+    tipoPersona: string | null | undefined): string {
+    return tipoPersona === TIPO_PERSONA_JURIDICA
+      ? (nombres ?? '').trim()
+      : `${nombres ?? ''} ${apellidos ?? ''}`.trim();
+  }
+
   // Convierte el valor crudo del FormGroup de persona al formato que espera el API.
   static aPayload(raw: any): any {
     return {
@@ -279,7 +288,8 @@ export class PersonaComponent implements OnInit, OnChanges {
   private actualizarResumen(): void {
     const nombres = this.group.get('nombres')?.value ?? '';
     const apellidos = this.group.get('apellidos')?.value ?? '';
-    const nombreCompleto = this.esJuridica ? nombres.trim() : `${nombres} ${apellidos}`.trim();
+    const nombreCompleto = PersonaComponent.nombreCompletoDe(
+      nombres, apellidos, this.group.get('tipoPersona')?.value);
 
     this.group.get('nombreCompleto')?.setValue(nombreCompleto, { emitEvent: false });
 

@@ -164,7 +164,7 @@ export class FormNegocioComponent {
         },
         error: (err) => {
           console.error('Error al editar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo editar el negocio.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo editar el negocio.');
         }
       });
     } else {
@@ -175,7 +175,7 @@ export class FormNegocioComponent {
         },
         error: (err) => {
           console.error('Error al guardar:', err);
-          this.notificacion.showError(err.error?.message || 'No se pudo guardar el negocio.');
+          this.notificacion.showError(err.error?.detail || err.error?.message || 'No se pudo guardar el negocio.');
         }
       });
     }

@@ -4,24 +4,29 @@
     <mat-card-header class="mat-header">
       <mat-card-title>INFORME DE STOCK</mat-card-title>
       <button mat-icon-button color="primary" type="button" (click)="panel.toggle()"
+        [style.display]="informes.length ? null : 'none'"
         [title]="panel.visible ? 'Ocultar filtros e indicadores' : 'Mostrar filtros e indicadores'">
         <mat-icon>{{ panel.visible ? 'expand_less' : 'expand_more' }}</mat-icon>
       </button>
 
-      <span class="spacer"></span> <mat-form-field appearance="outline" class="select-inline">
+      <span class="spacer"></span> @if (informes.length) {
+      <mat-form-field appearance="outline" class="select-inline">
         <mat-label>Tipo de Informe</mat-label>
         <mat-select [(value)]="reporteSeleccionado">
-          <mat-option value="inventario">📦 Inventario</mat-option>
-          <mat-option value="valoracion">💰 Valoración de Inventario</mat-option>
-          <mat-option value="stockminimo">⚠️ Stock Mínimo</mat-option>
-          <mat-option value="vencimientos">⏳ Vencimientos Próximos</mat-option>
+          @for (informe of informes; track informe.valor) {
+          <mat-option [value]="informe.valor">{{ informe.etiqueta }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
+      }
     </mat-card-header>
 
     <div class="divider"></div>
     <mat-card-content class="mat-content">
-      <panel-plegable #panel [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
+      @if (permisosCargados && !informes.length) {
+      <app-sin-informes></app-sin-informes>
+      }
+      <panel-plegable #panel [style.display]="informes.length ? null : 'none'" [detalle]="totalRegistros ? (totalRegistros + ' registros') : ''">
         <div class="kpi-grid" *ngIf="currentKpis.length">
           <kpistock *ngFor="let kpi of currentKpis" [titulo]="kpi.titulo" [valor]="kpi.valor" [icono]="kpi.icono"
             [color]="kpi.color">

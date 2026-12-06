@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -13,6 +13,7 @@ import { SucursalXCajas } from 'src/app/core/interfaces/Comercial/SucursalXCajas
 import { MonitoroperacionesService } from 'src/app/core/services/Ventas/monitoroperaciones.service';
 import { KpiventasComponent } from '../vistaventas/kpiventas/kpiventas.component';
 import { ModalFacturasTurnoComponent } from './modal-facturas-turno/modal-facturas-turno.component';
+import { PermisosInformesService } from 'src/app/core/services/core/permisos-informes.service';
 
 // El tablero se vuelve a consultar solo: es una foto del dia en curso.
 const REFRESCO_MS = 60_000;
@@ -28,6 +29,8 @@ interface KpiTarjeta { titulo: string; valor: string; icono: string; color: stri
   styleUrl: './vistaturnos.component.scss'
 })
 export class VistaturnosComponent implements OnInit, OnDestroy {
+
+  readonly puedeVerFacturas = inject(PermisosInformesService).puede('REP_TURNOS', 'VER_FACTURAS');
 
   // Sucursales de la empresa (las trae el monitor con los filtros generales)
   @Input() sucursales: SucursalXCajas[] = [];
@@ -146,6 +149,9 @@ export class VistaturnosComponent implements OnInit, OnDestroy {
   }
 
   abrirDetalle(turno: TurnoTablero): void {
+    if (!this.puedeVerFacturas) {
+      return;
+    }
     this.dialog.open(ModalFacturasTurnoComponent, {
       width: '1300px', maxWidth: '95vw', maxHeight: '90vh', autoFocus: false,
       data: { turno, titulo: this.tituloTurno(turno) }
