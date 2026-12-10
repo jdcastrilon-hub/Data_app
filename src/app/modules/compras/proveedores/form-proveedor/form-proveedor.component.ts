@@ -333,6 +333,8 @@ export class FormProveedorComponent {
     //reset grilla de logs
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
+    // resetForm() deja en null los controles: se restauran sus valores iniciales.
+    this.formulario.patchValue({ idPersona: 0, responsableIva: false, activo: false });
   }
 
 }

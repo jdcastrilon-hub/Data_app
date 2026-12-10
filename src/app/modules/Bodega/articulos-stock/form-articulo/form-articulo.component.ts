@@ -670,8 +670,14 @@ export class FormArticuloComponent {
     this.formDirective.resetForm();
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
+    // resetForm() deja en null los demas controles: se restauran los valores
+    // iniciales y las filas de codigos de barra se reemplazan por una nueva.
+    this.formulario.get('activoStock')?.setValue(false);
     this.formulario.get('activoComercial')?.setValue(true);
-
+    this.formulario.get('manejaLote')?.setValue(false);
+    this.getCodigosBarra.clear();
+    this.agregarCodigoBarra();
+    this.sincronizarCodigosConTipo();
   }
 
 }

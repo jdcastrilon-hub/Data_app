@@ -267,7 +267,7 @@ export class FormConceptoComponent {
     this.dataSourceUsuarios.data = [];
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
-    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), signo: 1, status: true });
+    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), signo: 1, status: true, aplicaLimit: false });
     this.aplicarLogicaLimite(false);
   }
 

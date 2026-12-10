@@ -316,7 +316,7 @@ export class FormListaPrecioComponent {
     this.dataSourceUsuarios.data = [];
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
-    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), activo: true });
+    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), esGeneral: false, activo: true });
   }
 
 }

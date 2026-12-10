@@ -198,7 +198,8 @@ export class FormMotivoDevolucionVentaComponent {
   resetCampos(): void {
     this.objeto = new MotivoDevolucionVenta();
     this.formDirective.resetForm();
-    this.formulario.get('activo')?.patchValue(true);
+    // resetForm() deja en null los controles: se restauran sus valores iniciales.
+    this.formulario.patchValue({ devuelveDinero: false, afectaStock: true, activo: true });
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();

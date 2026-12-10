@@ -345,7 +345,7 @@ export class FormClienteComponent {
     this.personaGroup.reset(PersonaComponent.crearFormGroup().getRawValue());
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
-    this.formulario.patchValue({ activo: true });
+    this.formulario.patchValue({ idPersona: 0, activo: true });
   }
 
 }

@@ -198,6 +198,8 @@ export class FormUnidadComponent {
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
+    // resetForm() deja en null los controles: se restauran sus valores iniciales.
+    this.formulario.patchValue({ esPaquete: 'N', convertUnidad: 0 });
   }
 
   // Muestra en un dialogo el historial de auditoria del registro actual

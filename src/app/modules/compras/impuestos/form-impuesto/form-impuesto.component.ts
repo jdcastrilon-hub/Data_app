@@ -273,10 +273,12 @@ export class FormImpuestoComponent {
   // Limpia el formulario y el FormGroup para dejarlo listo para un nuevo registro
   resetCampos(): void {
     this.objeto = new Impuesto();
-    this.formDirective.resetForm(); // limpia valores + estado submitted/touched (incluye exenta/impMinimo, que vuelven a su default fijo)
+    this.formDirective.resetForm(); // limpia valores + estado submitted/touched
 
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
+    // resetForm() deja en null los controles: se restauran sus valores iniciales.
+    this.formulario.patchValue({ exenta: 'N', excluido: false, impMinimo: 0, conceptoRetencion: '' });
   }
 
   // Método para agregar el log al FormArray

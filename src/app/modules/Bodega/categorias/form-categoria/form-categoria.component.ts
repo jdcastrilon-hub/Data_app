@@ -277,6 +277,10 @@ export class FormCategoriaComponent {
           this.formDirective.resetForm();
           const logsArray = this.formulario.get('logs') as FormArray;
           logsArray.clear();
+          // resetForm() deja en null las filas existentes (no las quita): se
+          // reemplazan por una fila nueva con sus valores por defecto.
+          this.subCategorias.clear();
+          this.agregarSubCategoria();
           this.formulario.get('estado')?.setValue(true);
           this.formulario.get('idEmpresa')?.patchValue(this.loginService.getIdEmpresaActual());
 

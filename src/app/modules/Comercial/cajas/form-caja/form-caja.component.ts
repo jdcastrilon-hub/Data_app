@@ -465,7 +465,8 @@ export class FormCajaComponent {
     this.dataSourceUsuarios.data = [];
     const logsArray = this.formulario.get('logs') as FormArray;
     logsArray.clear();
-    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual() });
+    // resetForm() deja en null los controles: se restauran sus valores iniciales.
+    this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), cajaPos: false, status: true });
   }
 
 }
