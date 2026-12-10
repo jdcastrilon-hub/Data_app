@@ -2,7 +2,7 @@
 
 <mat-sidenav-container class="container">
 
-    <mat-sidenav #sidenav mode="side" opened>
+    <mat-sidenav #sidenav [mode]="pantallaPequena ? 'over' : 'side'" [opened]="!pantallaPequena">
 
         <menutree></menutree>
 

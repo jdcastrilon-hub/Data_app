@@ -166,3 +166,23 @@
 .new-tab-icon:hover{
     color: var(--nk-menu-newtab-hover);
 }
+
+/* Celular y tablet: filas mas altas para tocar con el dedo. "Abrir en otra pestaña"
+   se oculta: es muy pequeño y se toca sin querer. */
+@media (max-width: 959.98px){
+    .mat-tree-node{
+        min-height: 44px;
+    }
+
+    .node-content{
+        height: 44px;
+    }
+
+    .node-text{
+        font-size: 14px;
+    }
+
+    .new-tab-icon{
+        display: none;
+    }
+}

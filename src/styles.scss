@@ -226,3 +226,127 @@ body {
 .form-field-compacto button[matSuffix] .mat-icon {
     color: #f44336 !important; /* Rojo */
 }
+
+/* Celular: menos margen interno en los paneles de los formularios, para ganar ancho.
+   El prefijo "body .mat-mdc-card" le gana al .bloque que define cada componente. */
+@media (max-width: 599.98px) {
+    body .mat-mdc-card .bloque {
+        padding: 12px 8px 0 8px;
+    }
+}
+
+/* =====================================================================
+   CAMPOS EN PANTALLAS PEQUEÑAS (estandar para todos los formularios)
+   PC (960 px o mas): como lo define cada plantilla.
+   Tablet (600 a 959): dos campos por linea. Celular (hasta 599): uno.
+   Solo cambia los contenedores de fxLayout que tienen campos o selectores:
+   las filas de solo botones o textos quedan igual. Los !important son para
+   ganarle a los estilos en linea que pone flex-layout.
+   ===================================================================== */
+@media (max-width: 959.98px) {
+    [fxlayout]:has(mat-form-field, mat-checkbox, mat-slide-toggle, mat-radio-group, mat-button-toggle-group) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 8px;
+        margin-right: 0 !important;
+
+        > * {
+            min-width: 0 !important;
+            max-width: none !important;
+            max-height: none !important;
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+            padding-right: 0 !important;
+        }
+    }
+
+    /* Venta directa y POS: el pie (datos de facturacion y totales) pasa a una columna */
+    .main-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 12px !important;
+    }
+}
+
+@media (max-width: 599.98px) {
+    [fxlayout]:has(mat-form-field, mat-checkbox, mat-slide-toggle, mat-radio-group, mat-button-toggle-group) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Listas: el buscador baja a su propia linea y ocupa todo el ancho */
+    mat-card-actions:has(mat-form-field) {
+        flex-wrap: wrap;
+        row-gap: 8px;
+
+        > div:has(> mat-form-field) {
+            flex: 1 1 100% !important;
+        }
+
+        mat-form-field {
+            width: 100% !important;
+        }
+    }
+
+    /* Monitores: el selector "Tipo de Informe" baja a su propia linea */
+    .mat-mdc-card-header:has(.select-inline) {
+        flex-wrap: wrap;
+
+        .select-inline {
+            width: 100% !important;
+        }
+    }
+
+    /* Barras de filtros propias (anchos fijos en cada componente) */
+    .filtros mat-form-field,
+    .filtros-dif mat-form-field,
+    .barra-filtros mat-form-field {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* Rejillas de contabilidad: una sola columna, sin campos que ocupen dos */
+    body .mat-mdc-card .grid-campos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body .grid-campos .campo-ancho {
+        grid-column: auto;
+    }
+}
+
+/* =====================================================================
+   TABLAS EN PANTALLAS PEQUEÑAS (menos de 960 px)
+   Se desplaza de lado solo la tabla, no la pantalla, y las columnas no se
+   aplastan: cada una mide lo que necesita su contenido. Una tabla nueva debe
+   ir dentro de alguno de estos contenedores (o de un mat-dialog-content).
+   ===================================================================== */
+@media (max-width: 959.98px) {
+    .table-scroll-container,
+    .tabla-scroll,
+    .tabla-scroll-errores,
+    .container-tabla,
+    .tabla-contenedor,
+    .grilla-contenedor,
+    .contenedor-detalle-concepto,
+    .tabla-movil {
+        max-width: 100%;
+        overflow-x: auto !important;
+    }
+
+    .mat-mdc-table {
+        .mat-mdc-header-cell,
+        .mat-mdc-cell,
+        .mat-mdc-footer-cell {
+            white-space: nowrap;
+        }
+
+        /* Campos que se digitan dentro de la tabla */
+        .mat-mdc-cell input:not([type=checkbox]):not([type=radio]),
+        .mat-mdc-cell select {
+            min-width: 80px;
+        }
+
+        .mat-mdc-cell mat-form-field {
+            min-width: 110px;
+        }
+    }
+}

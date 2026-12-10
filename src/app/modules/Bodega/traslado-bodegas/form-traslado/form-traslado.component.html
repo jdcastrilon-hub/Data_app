@@ -75,69 +75,71 @@
                     </div>
 
 
-                    <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
-                        formArrayName="detalles">
-                        <ng-container matColumnDef="id">
-                            <th mat-header-cell *matHeaderCellDef>Artículo</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i"
-                                class="celda-articulo">
-                                <div class="celda-articulo-container">
-                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloInventariables]="true"
-                                        (articuloSeleccionado)="onArticuloChange($any($event), i)">
-                                    </articulo-autocomplet>
+                    <div class="tabla-movil">
+                        <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
+                            formArrayName="detalles">
+                            <ng-container matColumnDef="id">
+                                <th mat-header-cell *matHeaderCellDef>Artículo</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i"
+                                    class="celda-articulo">
+                                    <div class="celda-articulo-container">
+                                        <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloInventariables]="true"
+                                            (articuloSeleccionado)="onArticuloChange($any($event), i)">
+                                        </articulo-autocomplet>
 
-                                    <button mat-icon-button color="warn" type="button" *ngIf="!isReadOnly"
-                                        (click)="eliminarLineaDetalles(i)">
-                                        <mat-icon>delete_outline</mat-icon>
-                                    </button>
-                                </div>
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="ubicacion">
-                            <th mat-header-cell *matHeaderCellDef>Ubicacion</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <span>
-                                    {{ row.get('idUbicacion')?.value }}
-                                </span>
-                                <input type="hidden" formControlName="idUbicacion">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="Lote">
-                            <th mat-header-cell *matHeaderCellDef>Lote</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <span>
-                                    {{ row.get('idLote')?.value }}
-                                </span>
-                                <input type="hidden" formControlName="idLote">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="stock">
-                            <th mat-header-cell *matHeaderCellDef>Stock</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <span>
-                                    {{ row.get('cantDisp')?.value }}
-                                </span>
-                                <input type="hidden" formControlName="cantDisp">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="cantidad">
-                            <th mat-header-cell *matHeaderCellDef>Cantidad</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <input matInput formControlName="cantidad" placeholder="Nombre" />
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
-                                    La cantidad es obligatoria.
-                                </mat-error>
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('min')">
-                                    La cantidad debe ser mayor a 0.
-                                </mat-error>
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('stockInsuficiente')">
-                                    No hay stock suficiente en la bodega origen.
-                                </mat-error>
-                            </td>
-                        </ng-container>
-                        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-                    </table>
+                                        <button mat-icon-button color="warn" type="button" *ngIf="!isReadOnly"
+                                            (click)="eliminarLineaDetalles(i)">
+                                            <mat-icon>delete_outline</mat-icon>
+                                        </button>
+                                    </div>
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="ubicacion">
+                                <th mat-header-cell *matHeaderCellDef>Ubicacion</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <span>
+                                        {{ row.get('idUbicacion')?.value }}
+                                    </span>
+                                    <input type="hidden" formControlName="idUbicacion">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="Lote">
+                                <th mat-header-cell *matHeaderCellDef>Lote</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <span>
+                                        {{ row.get('idLote')?.value }}
+                                    </span>
+                                    <input type="hidden" formControlName="idLote">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="stock">
+                                <th mat-header-cell *matHeaderCellDef>Stock</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <span>
+                                        {{ row.get('cantDisp')?.value }}
+                                    </span>
+                                    <input type="hidden" formControlName="cantDisp">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="cantidad">
+                                <th mat-header-cell *matHeaderCellDef>Cantidad</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <input matInput formControlName="cantidad" placeholder="Nombre" />
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
+                                        La cantidad es obligatoria.
+                                    </mat-error>
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('min')">
+                                        La cantidad debe ser mayor a 0.
+                                    </mat-error>
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('stockInsuficiente')">
+                                        No hay stock suficiente en la bodega origen.
+                                    </mat-error>
+                                </td>
+                            </ng-container>
+                            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+                        </table>
+                    </div>
                 </div>
             </mat-tab>
 

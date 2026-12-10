@@ -76,82 +76,84 @@
                     </div>
 
 
-                    <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
-                        formArrayName="detalles">
-                        <ng-container matColumnDef="position">
-                            <th mat-header-cell *matHeaderCellDef>#</th>
-                            <td mat-cell *matCellDef="let element; let i = index">
-                                {{ i + 1 }}
-                            </td>
-                            <td mat-footer-cell *matFooterCellDef></td>
-                        </ng-container>
-                        <ng-container matColumnDef="articulo">
-                            <th mat-header-cell *matHeaderCellDef>Articulo</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <div class="celda-articulo-container">
-                                    <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloInventariables]="true"
-                                        (articuloSeleccionado)="onArticuloChange($event, i)">
-                                    </articulo-autocomplet>
+                    <div class="tabla-movil">
+                        <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
+                            formArrayName="detalles">
+                            <ng-container matColumnDef="position">
+                                <th mat-header-cell *matHeaderCellDef>#</th>
+                                <td mat-cell *matCellDef="let element; let i = index">
+                                    {{ i + 1 }}
+                                </td>
+                                <td mat-footer-cell *matFooterCellDef></td>
+                            </ng-container>
+                            <ng-container matColumnDef="articulo">
+                                <th mat-header-cell *matHeaderCellDef>Articulo</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <div class="celda-articulo-container">
+                                        <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloInventariables]="true"
+                                            (articuloSeleccionado)="onArticuloChange($event, i)">
+                                        </articulo-autocomplet>
 
-                                    <button mat-icon-button color="warn" type="button" *ngIf="!isReadOnly"
-                                        (click)="eliminarLineaDetalles(i)" matTooltip="Quitar artículo"
-                                        matTooltipPosition="above">
-                                        <mat-icon>close</mat-icon>
-                                    </button>
-                                </div>
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="ubicacion">
-                            <th mat-header-cell *matHeaderCellDef>Ubicacion</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <span>
-                                    {{ row.get('idUbicacion')?.value }}
-                                </span>
-                                <input type="hidden" formControlName="idUbicacion">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="Lote">
-                            <th mat-header-cell *matHeaderCellDef>Lote</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                @if (row.get('manejaLote')?.value) {
-                                <combo-lote [idArticulo]="row.get('idArticulo')?.value" [idLoteActual]="row.get('idLote')?.value"
-                                    (loteSeleccionado)="onLoteChange($event, i)"></combo-lote>
-                                <mat-error *ngIf="row.get('idLote')?.hasError('loteRequerido') && row.get('idLote')?.touched">
-                                    Debe seleccionar un lote
-                                </mat-error>
-                                } @else {
-                                <span>-</span>
-                                }
-                                <input type="hidden" formControlName="idLote">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="stock">
-                            <th mat-header-cell *matHeaderCellDef>Stock</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <span>
-                                    {{ row.get('cantDisp')?.value }}
-                                </span>
-                                <input type="hidden" formControlName="cantDisp">
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="cantidad">
-                            <th mat-header-cell *matHeaderCellDef>Cantidad</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <input #inputCantidad matInput formControlName="cantidad" placeholder="Nombre"  [readonly]="isReadOnly"/>
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
-                                    La cantidad es obligatoria.
-                                </mat-error>
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('min')">
-                                    La cantidad debe ser mayor a 0.
-                                </mat-error>
-                                <mat-error *ngIf="row.get('cantidad')?.hasError('stockInsuficiente')">
-                                    No hay stock suficiente para esta salida.
-                                </mat-error>
-                            </td>
-                        </ng-container>
-                        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
-                    </table>
+                                        <button mat-icon-button color="warn" type="button" *ngIf="!isReadOnly"
+                                            (click)="eliminarLineaDetalles(i)" matTooltip="Quitar artículo"
+                                            matTooltipPosition="above">
+                                            <mat-icon>close</mat-icon>
+                                        </button>
+                                    </div>
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="ubicacion">
+                                <th mat-header-cell *matHeaderCellDef>Ubicacion</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <span>
+                                        {{ row.get('idUbicacion')?.value }}
+                                    </span>
+                                    <input type="hidden" formControlName="idUbicacion">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="Lote">
+                                <th mat-header-cell *matHeaderCellDef>Lote</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    @if (row.get('manejaLote')?.value) {
+                                    <combo-lote [idArticulo]="row.get('idArticulo')?.value" [idLoteActual]="row.get('idLote')?.value"
+                                        (loteSeleccionado)="onLoteChange($event, i)"></combo-lote>
+                                    <mat-error *ngIf="row.get('idLote')?.hasError('loteRequerido') && row.get('idLote')?.touched">
+                                        Debe seleccionar un lote
+                                    </mat-error>
+                                    } @else {
+                                    <span>-</span>
+                                    }
+                                    <input type="hidden" formControlName="idLote">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="stock">
+                                <th mat-header-cell *matHeaderCellDef>Stock</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <span>
+                                        {{ row.get('cantDisp')?.value }}
+                                    </span>
+                                    <input type="hidden" formControlName="cantDisp">
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="cantidad">
+                                <th mat-header-cell *matHeaderCellDef>Cantidad</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <input #inputCantidad matInput formControlName="cantidad" placeholder="Nombre"  [readonly]="isReadOnly"/>
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
+                                        La cantidad es obligatoria.
+                                    </mat-error>
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('min')">
+                                        La cantidad debe ser mayor a 0.
+                                    </mat-error>
+                                    <mat-error *ngIf="row.get('cantidad')?.hasError('stockInsuficiente')">
+                                        No hay stock suficiente para esta salida.
+                                    </mat-error>
+                                </td>
+                            </ng-container>
+                            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+                        </table>
+                    </div>
 
                 </div>
 

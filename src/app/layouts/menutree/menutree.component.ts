@@ -90,6 +90,7 @@ export class MenutreeComponent {
       return;
     }
     this.router.navigate([node.ruta]);
+    this.layoutService.opcionElegida();
 
   }
 

@@ -16,26 +16,28 @@
 
         <mat-tab label="Resumen">
             <div class="pestana">
-                <table class="ficha">
-                    <tr><th>Número fiscal</th><td>{{ detalle.numero || '—' }}</td></tr>
-                    <tr><th>Referencia</th><td>{{ detalle.referencia }}</td></tr>
-                    <tr><th>Proveedor</th><td>{{ detalle.proveedor || '—' }}</td></tr>
-                    <tr><th>Intentos</th><td>{{ detalle.intentos }}</td></tr>
-                    <tr><th>Creada</th><td>{{ detalle.creadaEn | date:'dd/MM/yyyy HH:mm:ss' }}</td></tr>
-                    <tr><th>Validada</th><td>{{ detalle.validadaEn ? (detalle.validadaEn | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td></tr>
-                    <tr><th>Total en Nekoor</th><td>{{ detalle.totalNekoor | currency:'COP':'symbol-narrow':'1.2-2' }}</td></tr>
-                    <tr><th>Total del proveedor</th><td>{{ detalle.totalProveedor != null ? (detalle.totalProveedor | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
-                    <tr><th>Diferencia de totales</th>
-                        <td [class.error]="detalle.diferenciaTotal != null && +detalle.diferenciaTotal !== 0">
-                            {{ detalle.diferenciaTotal != null ? (detalle.diferenciaTotal | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
-                    <tr><th>Resolución</th><td>{{ detalle.resolucion || '—' }}</td></tr>
-                    @if (detalle.mensaje) {
-                    <tr><th>Último error</th><td class="error">{{ detalle.mensaje }}</td></tr>
-                    }
-                    @if (detalle.cufe) {
-                    <tr><th>CUFE</th><td class="cufe">{{ detalle.cufe }}</td></tr>
-                    }
-                </table>
+                <div class="tabla-movil">
+                    <table class="ficha">
+                        <tr><th>Número fiscal</th><td>{{ detalle.numero || '—' }}</td></tr>
+                        <tr><th>Referencia</th><td>{{ detalle.referencia }}</td></tr>
+                        <tr><th>Proveedor</th><td>{{ detalle.proveedor || '—' }}</td></tr>
+                        <tr><th>Intentos</th><td>{{ detalle.intentos }}</td></tr>
+                        <tr><th>Creada</th><td>{{ detalle.creadaEn | date:'dd/MM/yyyy HH:mm:ss' }}</td></tr>
+                        <tr><th>Validada</th><td>{{ detalle.validadaEn ? (detalle.validadaEn | date:'dd/MM/yyyy HH:mm:ss') : '—' }}</td></tr>
+                        <tr><th>Total en Nekoor</th><td>{{ detalle.totalNekoor | currency:'COP':'symbol-narrow':'1.2-2' }}</td></tr>
+                        <tr><th>Total del proveedor</th><td>{{ detalle.totalProveedor != null ? (detalle.totalProveedor | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
+                        <tr><th>Diferencia de totales</th>
+                            <td [class.error]="detalle.diferenciaTotal != null && +detalle.diferenciaTotal !== 0">
+                                {{ detalle.diferenciaTotal != null ? (detalle.diferenciaTotal | currency:'COP':'symbol-narrow':'1.2-2') : '—' }}</td></tr>
+                        <tr><th>Resolución</th><td>{{ detalle.resolucion || '—' }}</td></tr>
+                        @if (detalle.mensaje) {
+                        <tr><th>Último error</th><td class="error">{{ detalle.mensaje }}</td></tr>
+                        }
+                        @if (detalle.cufe) {
+                        <tr><th>CUFE</th><td class="cufe">{{ detalle.cufe }}</td></tr>
+                        }
+                    </table>
+                </div>
                 <div class="enlaces">
                     @if (detalle.publicUrl) {
                     <a mat-stroked-button [href]="detalle.publicUrl" target="_blank" rel="noopener">

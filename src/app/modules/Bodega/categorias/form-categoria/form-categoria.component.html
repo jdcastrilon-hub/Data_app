@@ -50,46 +50,48 @@
                     <p>Lista de Subcategorías</p>
                     <div style="height: 1px; background-color: var(--nk-border); margin: 1px 0;"></div>
 
-                    <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
-                        formArrayName="subCategorias">
-                        @if (isEditMode) {
-                        <ng-container matColumnDef="id">
-                            <th mat-header-cell *matHeaderCellDef>SubCategoria</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                @if (row.get('codSubCategoria')?.value) {
-                                <input matInput formControlName="codSubCategoria" readonly />
-                                } @else {
-                                <span class="codigo-pendiente">Se asigna al guardar</span>
-                                }
-                            </td>
-                        </ng-container>
-                        }
-                        <ng-container matColumnDef="name">
-                            <th mat-header-cell *matHeaderCellDef>Descripcion</th>
-                            <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
-                                <input matInput formControlName="nomSubCategoria" placeholder="Nombre" [readonly]="isReadOnly" />
-                                <mat-error
-                                    *ngIf="row.get('nomSubCategoria')?.hasError('required') && (row.get('nomSubCategoria')?.touched || row.get('nomSubCategoria')?.dirty)">
-                                    Nombre SubCategoria Obligatorio
-                                </mat-error>
-                            </td>
-                        </ng-container>
-                        <ng-container matColumnDef="actions">
-                            <th mat-header-cell *matHeaderCellDef> Acciones </th>
-                            <td mat-cell *matCellDef="let row; let i = index">
-                                @if (!isReadOnly) {
-                                <button mat-icon-button color="primary" type="button" (click)="agregarSubCategoria()">
-                                    <mat-icon>add</mat-icon>
-                                </button>
-                                <button mat-icon-button color="primary" type="button" (click)="eliminarSubCategoria(i)">
-                                    <mat-icon>remove</mat-icon>
-                                </button>
-                                }
-                            </td>
-                        </ng-container>
-                        <tr mat-header-row *matHeaderRowDef="columnasSubcategorias"></tr>
-                        <tr mat-row *matRowDef="let row; columns: columnasSubcategorias;"></tr>
-                    </table>
+                    <div class="tabla-movil">
+                        <table mat-table [dataSource]="dataSource" class="mat-elevation-z8 tabla-compacta"
+                            formArrayName="subCategorias">
+                            @if (isEditMode) {
+                            <ng-container matColumnDef="id">
+                                <th mat-header-cell *matHeaderCellDef>SubCategoria</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    @if (row.get('codSubCategoria')?.value) {
+                                    <input matInput formControlName="codSubCategoria" readonly />
+                                    } @else {
+                                    <span class="codigo-pendiente">Se asigna al guardar</span>
+                                    }
+                                </td>
+                            </ng-container>
+                            }
+                            <ng-container matColumnDef="name">
+                                <th mat-header-cell *matHeaderCellDef>Descripcion</th>
+                                <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
+                                    <input matInput formControlName="nomSubCategoria" placeholder="Nombre" [readonly]="isReadOnly" />
+                                    <mat-error
+                                        *ngIf="row.get('nomSubCategoria')?.hasError('required') && (row.get('nomSubCategoria')?.touched || row.get('nomSubCategoria')?.dirty)">
+                                        Nombre SubCategoria Obligatorio
+                                    </mat-error>
+                                </td>
+                            </ng-container>
+                            <ng-container matColumnDef="actions">
+                                <th mat-header-cell *matHeaderCellDef> Acciones </th>
+                                <td mat-cell *matCellDef="let row; let i = index">
+                                    @if (!isReadOnly) {
+                                    <button mat-icon-button color="primary" type="button" (click)="agregarSubCategoria()">
+                                        <mat-icon>add</mat-icon>
+                                    </button>
+                                    <button mat-icon-button color="primary" type="button" (click)="eliminarSubCategoria(i)">
+                                        <mat-icon>remove</mat-icon>
+                                    </button>
+                                    }
+                                </td>
+                            </ng-container>
+                            <tr mat-header-row *matHeaderRowDef="columnasSubcategorias"></tr>
+                            <tr mat-row *matRowDef="let row; columns: columnasSubcategorias;"></tr>
+                        </table>
+                    </div>
                 </div>
             </mat-tab>
 

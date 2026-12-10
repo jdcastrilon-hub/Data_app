@@ -1,5 +1,7 @@
 .container{
     height: calc(100vh - 35px);
+    // dvh descuenta la barra del navegador del celular (vh no); si no se soporta queda el de arriba
+    height: calc(100dvh - 35px);
 }
 
 .mat-sidenav{
@@ -44,4 +46,10 @@
 .contenido{
     padding:20px;
     box-sizing:border-box;
+}
+
+@media (max-width: 959.98px){
+    .mat-sidenav{
+        width: min(280px, 85vw);
+    }
 }

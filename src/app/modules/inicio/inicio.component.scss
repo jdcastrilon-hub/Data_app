@@ -200,3 +200,9 @@
   outline: 2px solid var(--nk-focus);
   outline-offset: 1px;
 }
+
+@media (max-width: 599.98px) {
+  :host {
+    padding: 12px;
+  }
+}

@@ -595,3 +595,9 @@ mat-cell input {
   border-left: 1px solid var(--nk-border);
 }
 
+// Celular: columna de articulo mas angosta, para que se alcance a ver la cantidad
+@media (max-width: 599.98px) {
+  .mat-column-id {
+    min-width: 240px;
+  }
+}

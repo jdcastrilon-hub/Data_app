@@ -239,3 +239,11 @@
   gap: 8px;
   padding: 8px 16px 16px 16px;
 }
+
+// Celular: los dos pasos bajan debajo del titulo
+@media (max-width: 599.98px) {
+  .titulo-con-boton,
+  .indicador-pasos {
+    flex-wrap: wrap;
+  }
+}
