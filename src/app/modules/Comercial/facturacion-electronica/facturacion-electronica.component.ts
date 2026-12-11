@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { modules_depencias } from '../../dependencias/modules_depencias.module';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
+import { ConfirmDialogComponent } from 'src/app/modules/resources/confirm-dialog/confirm-dialog.component';
 import { ConfFacturacionElectronica } from 'src/app/core/models/Ventas/ConfFacturacionElectronica';
 import { ProveedorFE } from 'src/app/core/interfaces/Comercial/ProveedorFE';
 import { FacturacionElectronicaService } from 'src/app/core/services/Ventas/facturacion-electronica.service';
@@ -132,6 +133,40 @@ export class FacturacionElectronicaComponent {
 
   get credencialesIncompletas(): boolean {
     return this.credencialesGroup.hasError('credencialesIncompletas');
+  }
+
+  // Apagar una facturacion electronica que esta activa tiene consecuencias: se explican y se confirman.
+  // Si no confirma, el interruptor vuelve a quedar encendido. El cambio se aplica al guardar.
+  alCambiarActivo(encendido: boolean): void {
+    if (encendido || !this.objeto.activo) {
+      return;
+    }
+    const pendientes = this.objeto.pendientesEnvio ?? 0;
+    const lineas = [
+      'Al guardar con la facturación electrónica apagada:',
+      '',
+      '• Las ventas nuevas NO se envían a la DIAN: no tendrán CUFE ni código QR, y el cliente no recibe la factura por correo.',
+      '• Se numeran con la resolución que tenga asignada el documento de venta.',
+      ...(pendientes > 0
+        ? [`• Hay ${pendientes === 1 ? '1 factura electrónica sin enviar, que queda detenida' : `${pendientes} facturas electrónicas sin enviar, que quedan detenidas`} hasta que la actives de nuevo.`]
+        : []),
+      '',
+      'Si tu empresa está obligada a facturar electrónicamente, vender sin factura electrónica incumple la norma tributaria y puede acarrear sanciones, incluido el cierre del establecimiento.'
+    ];
+    this.dialog.open(ConfirmDialogComponent, {
+      width: '520px',
+      disableClose: true,
+      data: {
+        titulo: 'Vas a apagar la facturación electrónica',
+        mensaje: lineas.join('\n'),
+        textoConfirmar: 'Sí, apagar',
+        textoCancelar: 'Dejarla encendida'
+      }
+    }).afterClosed().subscribe(confirmado => {
+      if (!confirmado) {
+        this.formulario.get('activo')?.setValue(true);
+      }
+    });
   }
 
   cargarConfiguracion(): void {

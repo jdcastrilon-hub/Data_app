@@ -106,7 +106,8 @@
                             deben estar guardadas las credenciales.
                         </span>
                     </div>
-                    <mat-slide-toggle formControlName="activo" color="primary"></mat-slide-toggle>
+                    <mat-slide-toggle formControlName="activo" color="primary"
+                        (change)="alCambiarActivo($event.checked)"></mat-slide-toggle>
                 </div>
                 <div class="fila-toggle">
                     <div class="texto-toggle">

@@ -13,5 +13,7 @@ export class ConfFacturacionElectronica {
     credencialesConfiguradas: boolean = false;
     usuarioCredencial: string | null = null;
     proveedor: ProveedorFE | null = null;
+    // Facturas electronicas que aun no acepta la DIAN (solo lectura)
+    pendientesEnvio: number = 0;
     logs: Auditoria[] = [];
 }
