@@ -91,7 +91,8 @@ export class FormCajaComponent {
       id: [this.objeto.id],
       idEmp: [this.objeto.idEmp],
       idSucursal: [this.objeto.idSucursal, Validators.required],
-      codCaja: [this.objeto.codCaja, Validators.required],
+      // Lo genera el sistema al crear: no se pide, solo se muestra al editar/ver.
+      codCaja: [this.objeto.codCaja],
       nomCaja: [this.objeto.nomCaja, Validators.required],
       cajaPos: [this.objeto.cajaPos ?? false],
       horasTurno: [this.objeto.horasTurno ?? null],
@@ -467,6 +468,9 @@ export class FormCajaComponent {
     logsArray.clear();
     // resetForm() deja en null los controles: se restauran sus valores iniciales.
     this.formulario.patchValue({ idEmp: this.loginService.getIdEmpresaActual(), cajaPos: false, status: true });
+    // El combo de sucursal es un control aparte y conserva lo elegido: se vuelve a seleccionar para que
+    // idSucursal, la bodega y el documento regresen al formulario (resetForm() los dejo en null).
+    this.SelectSucursalControl.setValue(this.SelectSucursalControl.value);
   }
 
 }

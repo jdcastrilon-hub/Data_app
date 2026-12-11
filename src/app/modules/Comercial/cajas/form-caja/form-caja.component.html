@@ -38,15 +38,16 @@
                             </mat-form-field>
                         </div>
 
+                        @if (isEditMode) {
                         <div fxFlex="15">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Codigo</mat-label>
-                                <input matInput formControlName="codCaja">
-                                <mat-error>Codigo requerido</mat-error>
+                                <input matInput formControlName="codCaja" readonly>
                             </mat-form-field>
                         </div>
+                        }
 
-                        <div fxFlex="30">
+                        <div [fxFlex]="isEditMode ? 30 : 45">
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Nombre</mat-label>
                                 <input matInput formControlName="nomCaja">
