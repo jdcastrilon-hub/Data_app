@@ -30,6 +30,7 @@ import { TasaImpuestoService } from 'src/app/core/services/impuestos/tasa-impues
 import { ConfcomercialService } from 'src/app/core/services/Ventas/confcomercial.service';
 import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
 import { calcularLineaConIva, precioConIvaDesdeNeto } from 'src/app/core/utils/calculo-linea-venta';
+import { fechaIsoLocal, fechaParaApi } from 'src/app/core/utils/fecha-dmy';
 import { calcularPagoMixto, esMedioEfectivo } from 'src/app/core/utils/pago-mixto';
 import { CONF_LOTES_POR_DEFECTO, ConfLotes, SemaforoLote, fondoSemaforo } from 'src/app/core/utils/semaforo-lote';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
@@ -82,6 +83,9 @@ export class FormVentaDirectaComponent implements OnDestroy {
   // en rojo los campos obligatorios sin llenar (combo-cliente, ver mostrarError).
   intentoGuardar: boolean = false;
   guardando: boolean = false; // hay un guardado en curso (evita el doble clic)
+  // Dia (aaaa-mm-dd) con el que se armo la pantalla. Al aceptar, las fechas que el usuario no cambio
+  // (siguen en ese dia) se actualizan a la fecha actual del PC; una fecha elegida a proposito se respeta.
+  private diaPantalla: string = fechaIsoLocal(new Date());
 
 
   @ViewChild('formDirective') formDirective!: NgForm;
@@ -1815,12 +1819,25 @@ Receptores
     // entradas de log para una sola transaccion real.
     this.agregarLogAuditoria();
 
+    // Una venta nueva lleva la fecha del PC en el momento de aceptar: quien empieza a las 11:58 pm y
+    // termina a las 12:05 am factura con la de hoy. Solo se cambian las fechas que siguen en el dia con
+    // el que se abrio la pantalla; una fecha escogida a proposito (ej. una venta de ayer) se respeta.
+    if (!this.isEditMode) {
+      const ahora = new Date();
+      for (const campo of ['fecDoc', 'fecVenc']) {
+        const control = this.formulario.get(campo);
+        if (control?.value instanceof Date && fechaIsoLocal(control.value) === this.diaPantalla) {
+          control.setValue(ahora);
+        }
+      }
+    }
+
     // 1. Obtenemos todo el valor del formulario
     const dataCompleta = this.formulario.getRawValue();
 
     // 2. Limpiamos solo el arreglo de detalles
     // Usamos .map para recorrer cada línea y quitar 'search' y lo que no necesites
-    // Se valida que solo se envien las lineas que tiene datos 
+    // Se valida que solo se envien las lineas que tiene datos
     const detallesLimpios = dataCompleta.detalles
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
@@ -1832,6 +1849,9 @@ Receptores
     // 3. Creamos el objeto final que se enviará a la API
     const jsonParaAPI = {
       ...dataCompleta,        // Copiamos todo lo del formulario (idTrans, idEmp, etc.)
+      // Solo el dia local (aaaa-mm-dd): un Date viajaria en UTC y pasadas las 7 pm cambiaria de dia.
+      fecDoc: fechaParaApi(dataCompleta.fecDoc),
+      fecVenc: fechaParaApi(dataCompleta.fecVenc),
       detalles: detallesLimpios, // Reemplazamos los detalles originales por los limpios
       detallesPago,
       searchCliente: undefined // Si también quieres quitar el buscador de proveedor
@@ -1945,6 +1965,7 @@ Receptores
     // resetForm() sin argumentos deja fecDoc/fecVenc en blanco (no vuelve al valor
     // inicial de la construccion del formulario) - se reponen a la fecha de hoy.
     const hoy = new Date();
+    this.diaPantalla = fechaIsoLocal(hoy);
     this.formulario.patchValue({ fecDoc: hoy, fecVenc: hoy });
 
     // porcDescuento (control deshabilitado por defecto) tambien queda en null tras

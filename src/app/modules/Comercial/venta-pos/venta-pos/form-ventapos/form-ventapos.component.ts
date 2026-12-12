@@ -20,6 +20,7 @@ import { CambiosSinGuardarService } from 'src/app/core/services/core/cambios-sin
 import { ConfcomercialService } from 'src/app/core/services/Ventas/confcomercial.service';
 import { ArticuloService } from 'src/app/core/services/Bodega/articulo.service';
 import { calcularLineaConIva, precioConIvaDesdeNeto } from 'src/app/core/utils/calculo-linea-venta';
+import { fechaParaApi } from 'src/app/core/utils/fecha-dmy';
 import { calcularPagoMixto, esMedioEfectivo } from 'src/app/core/utils/pago-mixto';
 import { CONF_LOTES_POR_DEFECTO, ConfLotes, SemaforoLote, fondoSemaforo } from 'src/app/core/utils/semaforo-lote';
 import { VentaServiceService } from 'src/app/core/services/Ventas/venta-service.service';
@@ -1592,12 +1593,19 @@ Receptores
     console.log(this.formulario.getRawValue());
     console.log("Paso Json");
 
+    // La fecha de una venta nueva es la del PC en el momento de aceptar, no la de cuando se abrio la
+    // pantalla: quien empieza a las 11:58 pm y termina a las 12:05 am factura con la fecha de hoy.
+    if (!this.isEditMode) {
+      const ahora = new Date();
+      this.formulario.patchValue({ fecDoc: ahora, fecVenc: ahora });
+    }
+
     // 1. Obtenemos todo el valor del formulario
     const dataCompleta = this.formulario.getRawValue();
 
     // 2. Limpiamos solo el arreglo de detalles
     // Usamos .map para recorrer cada línea y quitar 'search' y lo que no necesites
-    // Se valida que solo se envien las lineas que tiene datos 
+    // Se valida que solo se envien las lineas que tiene datos
     const detallesLimpios = dataCompleta.detalles
       .filter((det: any) => det.idArticulo !== 0 && det.idArticulo !== null)
       .map((linea: any) => {
@@ -1609,6 +1617,9 @@ Receptores
     // 3. Creamos el objeto final que se enviará a la API
     const jsonParaAPI = {
       ...dataCompleta,        // Copiamos todo lo del formulario (idTrans, idEmp, etc.)
+      // Solo el dia local (aaaa-mm-dd): un Date viajaria en UTC y pasadas las 7 pm cambiaria de dia.
+      fecDoc: fechaParaApi(dataCompleta.fecDoc),
+      fecVenc: fechaParaApi(dataCompleta.fecVenc),
       detalles: detallesLimpios, // Reemplazamos los detalles originales por los limpios
       detallesPago,
       searchCliente: undefined // Si también quieres quitar el buscador de proveedor
