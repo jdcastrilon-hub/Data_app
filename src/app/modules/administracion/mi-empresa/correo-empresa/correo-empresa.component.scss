@@ -1,0 +1,123 @@
+.bloque_correo {
+  border: 1px solid var(--nk-border);
+  border-radius: 8px;
+  padding: 0 16px 16px 16px;
+  margin-top: 8px;
+
+  h4 {
+    margin-bottom: 4px;
+  }
+}
+
+.ayuda {
+  font-size: 12px;
+  color: var(--nk-text-hint);
+  margin: 2px 0 8px 0;
+}
+
+.cargando {
+  color: var(--nk-text-hint);
+  font-style: italic;
+}
+
+.interruptor {
+  margin: 4px 0 12px 0;
+}
+
+// Datos del servidor propio: apartados del resto para que se vea que son opcionales
+.servidor {
+  border-left: 3px solid var(--nk-primary-accent);
+  padding-left: 12px;
+  margin-bottom: 8px;
+}
+
+// Las cajas de aviso comparten forma: icono + texto
+.origen,
+.estado,
+.resultado {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--nk-border);
+  background: var(--nk-bg-subtle);
+  color: var(--nk-text);
+  font-size: 13px;
+  margin: 8px 0;
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .detalle {
+    display: block;
+    margin-top: 2px;
+    color: var(--nk-text-muted);
+    word-break: break-word;
+  }
+}
+
+.advertencia,
+.estado.sin-verificar {
+  background: var(--nk-warning-bg);
+  border-color: var(--nk-warning-border);
+  color: var(--nk-warning-text);
+}
+
+.estado.verificado,
+.resultado.ok {
+  background: var(--nk-success-bg);
+  border-color: var(--nk-success-border);
+  color: var(--nk-success-text);
+}
+
+.resultado.fallo {
+  background: var(--nk-danger-bg);
+  border-color: var(--nk-danger-border);
+  color: var(--nk-danger-text);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.prueba {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nk-divider);
+}
+
+// Campo y boton en una fila: se alinean por ARRIBA (no por el centro, que incluiria el espacio reservado a la
+// pista/error bajo el campo) y el boton tiene la altura del campo compacto (densidad -3 = 44 px)
+.fila-prueba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+
+  button {
+    height: 44px;
+  }
+}
+
+.campo-prueba {
+  width: 320px;
+  max-width: 100%;
+}
+
+@media (max-width: 599px) {
+  .bloque_correo {
+    padding: 0 12px 12px 12px;
+  }
+
+  .prueba button {
+    width: 100%;
+  }
+}

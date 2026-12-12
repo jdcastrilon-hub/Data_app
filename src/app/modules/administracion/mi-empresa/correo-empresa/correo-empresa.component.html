@@ -1,0 +1,176 @@
+<div class="bloque_correo" (keydown.enter)="evitarEnvioDelFormulario($event)">
+    <h4>Correo de la empresa</h4>
+    <p class="ayuda">
+        Cómo salen los correos del sistema en nombre de su empresa. Si no configura su propio servidor, se envían por el
+        correo estándar de Nekoor, con el nombre de su empresa y las respuestas a su correo.
+    </p>
+
+    @if (cargando) {
+    <p class="cargando">Cargando correo de la empresa...</p>
+    } @else {
+    <div [formGroup]="formulario">
+        <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+            <div fxFlex="40" fxFlex.lt-md="100%">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Nombre que ve quien recibe</mat-label>
+                    <input matInput formControlName="nombreVisible" maxlength="60" [placeholder]="datos?.nombreEmpresa ?? ''">
+                    <mat-hint>Si lo deja vacío se usa el nombre de la empresa</mat-hint>
+                </mat-form-field>
+            </div>
+            <div fxFlex="40" fxFlex.lt-md="100%">
+                <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                    <mat-label>Correo de respuestas</mat-label>
+                    <input matInput formControlName="correoRespuesta" type="email" [placeholder]="datos?.correoEmpresa ?? ''">
+                    <mat-hint>Aquí llegan las respuestas. Si lo deja vacío se usa el correo de la empresa</mat-hint>
+                    <mat-error>Correo no válido</mat-error>
+                </mat-form-field>
+            </div>
+        </div>
+
+        <div class="interruptor">
+            <mat-slide-toggle formControlName="usarPropio" color="primary">Usar mi propio servidor de correo</mat-slide-toggle>
+        </div>
+
+        @if (propio) {
+        <div class="servidor">
+            <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                <div fxFlex="40" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Servidor (SMTP)</mat-label>
+                        <input matInput formControlName="host" placeholder="smtp.suempresa.com" autocomplete="off">
+                        <mat-hint>Nombre completo del servidor de salida</mat-hint>
+                        <mat-error>El servidor es obligatorio</mat-error>
+                    </mat-form-field>
+                </div>
+                <div fxFlex="20" fxFlex.lt-md="50%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Puerto</mat-label>
+                        <mat-select formControlName="puerto">
+                            @for (p of puertos; track p) {
+                            <mat-option [value]="p">{{p}}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+                <div fxFlex="20" fxFlex.lt-md="50%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Seguridad</mat-label>
+                        <mat-select formControlName="seguridad">
+                            <mat-option value="SSL">SSL</mat-option>
+                            <mat-option value="STARTTLS">STARTTLS</mat-option>
+                        </mat-select>
+                        <mat-hint>465 = SSL · 587 = STARTTLS</mat-hint>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                <div fxFlex="40" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Usuario</mat-label>
+                        <input matInput formControlName="usuario" autocomplete="off">
+                        <mat-error>El usuario es obligatorio</mat-error>
+                    </mat-form-field>
+                </div>
+                <div fxFlex="40" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Clave</mat-label>
+                        <input matInput formControlName="clave" [type]="verClave ? 'text' : 'password'" autocomplete="new-password"
+                            [placeholder]="datos?.tieneClave ? 'Guardada: déjela vacía para conservarla' : ''">
+                        <button mat-icon-button matSuffix type="button" (click)="verClave = !verClave"
+                            [attr.aria-label]="verClave ? 'Ocultar la clave' : 'Mostrar la clave'">
+                            <mat-icon>{{ verClave ? 'visibility_off' : 'visibility' }}</mat-icon>
+                        </button>
+                        <mat-hint>Se guarda cifrada y no se vuelve a mostrar</mat-hint>
+                        <mat-error>La clave es obligatoria</mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                <div fxFlex="40" fxFlex.lt-md="100%">
+                    <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
+                        <mat-label>Correo desde el que se envía</mat-label>
+                        <input matInput formControlName="remitente" type="email" autocomplete="off">
+                        <mat-hint>Normalmente es la misma cuenta del usuario</mat-hint>
+                        <mat-error>Escriba un correo válido</mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <p class="ayuda">
+                Si usa Gmail, Outlook u otro servicio con verificación en dos pasos, normalmente necesita una
+                «contraseña de aplicación» en lugar de la clave habitual de la cuenta.
+            </p>
+        </div>
+        }
+
+        <div class="origen" [class.advertencia]="!propio && datos && !datos.estandarConfigurado">
+            @if (!propio && datos && !datos.estandarConfigurado) {
+            <mat-icon>warning</mat-icon>
+            <span>El correo estándar de Nekoor todavía no está configurado. Configure su propio servidor o comuníquese con soporte.</span>
+            } @else {
+            <mat-icon>mail</mat-icon>
+            <span>
+                Los correos saldrán desde <b>{{ remitenteMostrado || 'su cuenta de correo' }}</b>
+                con el nombre «{{ nombreMostrado }}». Las respuestas llegarán a <b>{{ respuestasA }}</b>.
+            </span>
+            }
+        </div>
+
+        @if (datos?.usarPropio) {
+        <div class="estado" [class.verificado]="!!datos?.verificadoEn" [class.sin-verificar]="!datos?.verificadoEn">
+            @if (datos?.verificadoEn) {
+            <mat-icon>verified</mat-icon>
+            <span>Servidor propio verificado el {{ datos?.verificadoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+            } @else {
+            <mat-icon>help</mat-icon>
+            <span>
+                Servidor propio sin verificar: haga una prueba.
+                @if (datos?.ultimoError) { <span class="detalle">Último error: {{ datos?.ultimoError }}</span> }
+            </span>
+            }
+        </div>
+        }
+
+        @if (puedeEditar) {
+        @if (sinGuardar) {
+        <div class="acciones">
+            <button mat-raised-button color="primary" type="button" [disabled]="guardando" (click)="guardar()">
+                {{ guardando ? 'Guardando...' : 'Guardar correo' }}
+            </button>
+            <button mat-raised-button color="warn" type="button" [disabled]="guardando" (click)="cancelar()">Cancelar</button>
+        </div>
+        }
+
+        <div class="prueba">
+            <div class="fila-prueba">
+                <mat-form-field class="form-field-compacto mat-form-field campo-prueba" appearance="outline">
+                    <mat-label>Enviar prueba a</mat-label>
+                    <input matInput [formControl]="destinoPrueba" type="email" placeholder="nombre@correo.com"
+                        (keydown.enter)="probar(); $event.preventDefault()">
+                    <mat-error>Escriba un correo válido</mat-error>
+                </mat-form-field>
+                <button mat-stroked-button color="primary" type="button" [disabled]="!puedeProbar" (click)="probar()">
+                    <mat-icon>send</mat-icon>
+                    {{ probando ? 'Enviando...' : 'Probar correo' }}
+                </button>
+            </div>
+            @if (sinGuardar) {
+            <p class="ayuda">Guarde los cambios para probar: la prueba usa la configuración guardada.</p>
+            } @else if (sinOrigenParaProbar) {
+            <p class="ayuda">No hay con qué probar: el correo estándar no está configurado y no usa servidor propio.</p>
+            } @else {
+            <p class="ayuda">
+                Se enviará un mensaje de prueba {{ datos?.usarPropio ? 'por su servidor de correo' : 'por el correo estándar de Nekoor' }}.
+                Un correo «enviado» significa que el servidor lo aceptó; si no lo ve, revise la carpeta de spam.
+            </p>
+            }
+            @if (resultado) {
+            <div class="resultado" [class.ok]="resultado.ok" [class.fallo]="!resultado.ok" role="status">
+                <mat-icon>{{ resultado.ok ? 'check_circle' : 'error' }}</mat-icon>
+                <span>{{ resultado.mensaje }}</span>
+            </div>
+            }
+        </div>
+        }
+    </div>
+    }
+</div>

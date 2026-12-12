@@ -123,6 +123,11 @@
             </div>
             <br />
 
+            <div class="bloque_interno">
+                <app-correo-empresa [puedeEditar]="puedeEditar"></app-correo-empresa>
+            </div>
+            <br />
+
             @if (!isReadOnly) {
             <mat-card-actions class="mat-accion-botones">
                 <button mat-raised-button color="primary" type="submit">Guardar</button>

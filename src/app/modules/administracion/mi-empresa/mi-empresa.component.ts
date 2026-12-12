@@ -14,13 +14,14 @@ import { NotificacionesService } from 'src/app/core/services/core/notificaciones
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
 import { AuditoriaDialogComponent } from 'src/app/modules/resources/auditoria-dialog/auditoria-dialog.component';
 import { LogoEmpresaComponent } from './logo-empresa/logo-empresa.component';
+import { CorreoEmpresaComponent } from './correo-empresa/correo-empresa.component';
 
 // Codigo del formulario en md_menu (matriz de permisos)
 const MENU_CODIGO = 'ADM_EMP';
 
 @Component({
   selector: 'app-mi-empresa',
-  imports: [modules_depencias, ReactiveFormsModule, FormsModule, FlexLayoutModule, MatCheckboxModule, LogoEmpresaComponent],
+  imports: [modules_depencias, ReactiveFormsModule, FormsModule, FlexLayoutModule, MatCheckboxModule, LogoEmpresaComponent, CorreoEmpresaComponent],
   templateUrl: './mi-empresa.component.html',
   styleUrl: './mi-empresa.component.scss'
 })
