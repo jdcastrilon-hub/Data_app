@@ -19,9 +19,9 @@ export class NotificacionesService {
     });
   }
 
-  showWarning(message: string): void {
+  showWarning(message: string, duracionMs: number = 6000): void {
     this.snackBar.open(message, 'Entendido', {
-      duration: 6000,
+      duration: duracionMs,
       horizontalPosition: 'right',
       verticalPosition: 'top',
       panelClass: ['warning-snackbar']

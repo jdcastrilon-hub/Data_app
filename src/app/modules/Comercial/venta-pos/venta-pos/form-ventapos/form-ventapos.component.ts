@@ -31,7 +31,7 @@ import { VentaDisponible } from 'src/app/core/interfaces/Comercial/VentaDisponib
 import { ArticuloSearch } from 'src/app/core/models/Bodega/ArticuloSearch';
 import { ComboLoteComponent } from 'src/app/modules/resources/combo-lote/combo-lote.component';
 import { LoteDisponible } from 'src/app/core/interfaces/Bodega/LoteDisponible';
-import { combineLatest, of, startWith } from 'rxjs';
+import { combineLatest, interval, of, startWith, Subscription } from 'rxjs';
 import { AbrirturnoService } from 'src/app/core/services/Ventas/abrirturno.service';
 import { ValidacionAbrirTurno } from 'src/app/core/interfaces/Comercial/ValidacionAbrirTurno';
 import { ModalValturnoComponent } from 'src/app/modules/resources/modal-valturno/modal-valturno.component';
@@ -44,6 +44,12 @@ import { MediospagoService } from 'src/app/core/services/Ventas/mediospago.servi
 // Sentinel de UI, nunca se manda al backend como id_mediopago real - solo
 // activa la grilla de lineas de pago (form-mediopago) cuando se selecciona.
 const PAGO_MIXTO_SENTINEL: MedioPago = { id: -1, tipo: 'Pago Mixto' };
+
+// Vigilancia del limite de horas del turno (m_cajas.horas_turno): cada cuanto se le pregunta al servidor
+// y con cuanta anticipacion se avisa que el turno esta por vencer.
+const INTERVALO_REVISION_TURNO_MS = 60_000;
+const MINUTOS_AVISO_VENCE_TURNO = 30;
+const DURACION_AVISO_VENCE_TURNO_MS = 20_000;
 
 
 @Component({
@@ -769,6 +775,10 @@ Receptores
             this.SelecmediosControl.setValue(primermedio);
           }
 
+          // Aviso previo del vencimiento y revision periodica mientras la pantalla siga abierta
+          this.avisarSiVenceElTurno(data);
+          this.iniciarVigilanciaTurno(usuario);
+
         } else {
           console.log("Caja no abierta")
           this.bloquearPantalla();
@@ -815,6 +825,65 @@ Receptores
         ruta: '/cierreturno/new'
       }
     });
+  }
+
+  // --- Vencimiento del turno por horas (m_cajas.horas_turno) ---
+  // validarTurno() solo mira el turno al abrir la pantalla. Aqui se le vuelve a preguntar al servidor cada
+  // minuto: avisa una sola vez cuando faltan 30 minutos o menos y, si el turno ya se vencio (o entro en
+  // cierre) con la pantalla abierta, la bloquea igual que al cargarla.
+  private vigiaTurno?: Subscription;
+  private avisoVenceTurnoMostrado = false;
+
+  private iniciarVigilanciaTurno(usuario: string): void {
+    this.detenerVigilanciaTurno();
+    this.vigiaTurno = interval(INTERVALO_REVISION_TURNO_MS).subscribe(() => {
+      this.turnoService.ValidacionTurno(usuario).subscribe({
+        next: (data) => this.revisarTurno(data),
+        error: (err) => console.error('Error revisando el turno', err)
+      });
+    });
+  }
+
+  private detenerVigilanciaTurno(): void {
+    this.vigiaTurno?.unsubscribe();
+    this.vigiaTurno = undefined;
+  }
+
+  private revisarTurno(data: ValidacionAbrirTurno): void {
+    if (!data.tieneturno) {
+      return;
+    }
+    if (data.enCierre) {
+      this.detenerVigilanciaTurno();
+      this.bloquearPantallaEnCierre();
+      return;
+    }
+    if (data.turnoVencido) {
+      this.detenerVigilanciaTurno();
+      this.bloquearPantallaVencido(data.horasTranscurridas, data.horasLimite);
+      return;
+    }
+    this.avisarSiVenceElTurno(data);
+  }
+
+  /** Minutos que le quedan al turno, o null si la caja no tiene limite de horas. */
+  private minutosRestantesTurno(data: ValidacionAbrirTurno): number | null {
+    if (data.horasLimite == null || data.horasTranscurridas == null) {
+      return null;
+    }
+    return Math.round((data.horasLimite - data.horasTranscurridas) * 60);
+  }
+
+  private avisarSiVenceElTurno(data: ValidacionAbrirTurno): void {
+    const minutos = this.minutosRestantesTurno(data);
+    if (minutos === null || minutos > MINUTOS_AVISO_VENCE_TURNO || this.avisoVenceTurnoMostrado) {
+      return;
+    }
+    this.avisoVenceTurnoMostrado = true;
+    this.notificacion.showWarning(
+      `Tu turno vence en unos ${Math.max(minutos, 1)} minutos (límite de ${data.horasLimite} horas para esta caja). `
+      + 'Ve cerrándolo para no quedar bloqueado.',
+      DURACION_AVISO_VENCE_TURNO_MS);
   }
 
   aplicarDescuentoGeneral(): void {
@@ -1407,6 +1476,7 @@ Receptores
   }
 
   ngOnDestroy(): void {
+    this.detenerVigilanciaTurno();
     this.retirarAvisoCambios?.();
   }
 
