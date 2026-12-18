@@ -1,6 +1,9 @@
-import { Component } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { AvatarService } from 'src/app/core/services/core/avatar.service';
+import { urlAvatar } from 'src/app/core/utils/avatares';
 import { LayoutService } from 'src/app/core/services/core/layout.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +23,7 @@ import { IndicadorConexionComponent } from './indicador-conexion/indicador-conex
 @Component({
   selector: 'toolbar',
   imports: [MatToolbarModule, MatIconModule, MatMenuModule, MatDividerModule, MatButtonModule, MatDialogModule, RouterLink,
-    IndicadorConexionComponent],
+    IndicadorConexionComponent, AsyncPipe],
   templateUrl: './toolbar.component.html',
   styleUrl: './toolbar.component.scss'
 })
@@ -28,6 +31,10 @@ export class ToolbarComponent {
 
   user!: DetalleUser;
   empresa!: DetalleUserEmpresa;
+
+  private avatarService = inject(AvatarService);
+  readonly avatar$ = this.avatarService.avatar$;
+  readonly urlAvatar = urlAvatar;
 
   constructor(
     private layoutService: LayoutService,
@@ -43,6 +50,7 @@ export class ToolbarComponent {
   ngOnInit() {
     this.user = this.loginService.getUsuarioActual() ?? new DetalleUser();
     this.empresa = this.loginService.getEmpresaActual() ?? new DetalleUserEmpresa();
+    this.avatarService.cargar();
   }
 
   toggleMenu() {

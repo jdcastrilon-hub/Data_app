@@ -28,8 +28,13 @@
 
         <button mat-button class="user-button" [matMenuTriggerFor]="menuUsuario">
 
+            <!-- La inicial se mantiene hasta que el usuario escoja un gato (desde el inicio) -->
             <div class="avatar">
+                @if (avatar$ | async; as avatar) {
+                <img [src]="urlAvatar(avatar)" alt="" width="30" height="30">
+                } @else {
                 {{user.nombre.charAt(0)}}
+                }
             </div>
 
             <span class="user-name">

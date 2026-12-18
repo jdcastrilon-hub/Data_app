@@ -17,8 +17,31 @@
   align-items: center;
   gap: 16px;
 
-  img {
+  .gato {
+    position: relative;
     flex-shrink: 0;
+    display: flex;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+
+    // Lapiz en la esquina: avisa que el gato se puede cambiar
+    mat-icon {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--nk-border);
+      border-radius: 50%;
+      background: var(--nk-panel-bg);
+      color: var(--nk-text-secondary);
+      font-size: 14px;
+      line-height: 22px;
+      text-align: center;
+    }
   }
 
   h1 {

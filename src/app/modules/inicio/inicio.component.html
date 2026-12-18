@@ -1,6 +1,9 @@
 <main class="inicio">
     <header class="saludo">
-        <img src="gato-nekoor.svg" alt="" width="84" height="84">
+        <button type="button" class="gato" matTooltip="Cambiar mi gato" aria-label="Cambiar mi gato" (click)="cambiarGato()">
+            <img [src]="urlAvatar(avatar$ | async)" alt="" width="84" height="84">
+            <mat-icon aria-hidden="true">edit</mat-icon>
+        </button>
         <div>
             <h1>{{ saludo }}</h1>
             <p>{{ contexto }}</p>
