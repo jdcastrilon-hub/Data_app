@@ -45,6 +45,12 @@ export class ArticuloAutocompletComponent implements OnInit, ControlValueAccesso
   @Input() soloInventariables = false;
   @Input() mostrarOpcionCrear = false;
   @Output() crearNuevo = new EventEmitter<string>();
+  // Modo pistola (POS): un Enter con un codigo escrito no espera a la lista; se entrega el codigo
+  // tal cual para que la pantalla lo busque exacto, y el campo queda libre para la siguiente lectura.
+  @Input() modoPistola = false;
+  @Output() codigoLeido = new EventEmitter<string>();
+
+  @ViewChild('inputInterno') inputInterno?: ElementRef<HTMLInputElement>;
 
   //Para referenciar el autoCompletar
   @ViewChild(MatAutocompleteTrigger) trigger!: MatAutocompleteTrigger;
@@ -81,6 +87,34 @@ export class ArticuloAutocompletComponent implements OnInit, ControlValueAccesso
         return of([]);
       })
     ).subscribe(data => this.filteredOptions.set(data));
+  }
+
+  onEnter(): void {
+    const valor: unknown = this.searchControl.value;
+    // Un objeto es un articulo ya escogido; con una opcion resaltada (flechas) manda la lista.
+    if (!this.modoPistola || this.searchControl.disabled || typeof valor !== 'string' || this.trigger?.activeOption) {
+      return;
+    }
+    const codigo = valor.trim();
+    // Solo lo que parece un codigo (sin espacios y con algun digito); un nombre sigue buscandose en la lista.
+    if (!/^[A-Za-z0-9._/-]+$/.test(codigo) || !/\d/.test(codigo)) {
+      return;
+    }
+    this.searchControl.setValue('');
+    this.filteredOptions.set([]);
+    this.cerrarPanel();
+    this.codigoLeido.emit(codigo);
+  }
+
+  enfocar(): void {
+    this.inputInterno?.nativeElement.focus();
+  }
+
+  // Muestra opciones ya resueltas (ej. un codigo de barras repetido) para que se escoja una.
+  mostrarOpciones(opciones: ArticuloSearch[]): void {
+    this.filteredOptions.set(opciones);
+    this.enfocar();
+    setTimeout(() => this.trigger?.openPanel());
   }
 
   onSelected(event: MatAutocompleteSelectedEvent) {

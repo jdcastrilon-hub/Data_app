@@ -1,3 +1,4 @@
+import { ArticuloVentaPorCodigo } from 'src/app/core/interfaces/Comercial/ArticuloVentaPorCodigo';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from 'src/environments/environment';
@@ -30,6 +31,15 @@ export class ServiciosiniService {
       .set('idEstado', idEstado)
       .set('idProveedor', 0);
     return this.http.get<stkDisponibleCompra[]>(this.url + "compraDisponiblexBodega", { params });
+  }
+
+  // Lectura con pistola: articulo por codigo de barras exacto, con precio y stock en la misma llamada.
+  ventaPorCodigoBarra(codigo: string, idBodega: number, idEstado: number): Observable<ArticuloVentaPorCodigo[]> {
+    const params = new HttpParams()
+      .set('codigo', codigo)
+      .set('idBodega', idBodega)
+      .set('idEstado', idEstado);
+    return this.http.get<ArticuloVentaPorCodigo[]>(this.url + "ventaPorCodigoBarra", { params });
   }
 
   stkVentaDisponible(idArticulo: number, idCodBarra: number, idBodega: number, idEstado: number, idLista: number = 0): Observable<stkDisponibleVenta[]> {

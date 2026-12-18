@@ -1,4 +1,4 @@
-<input #inputInterno matInput type="text" placeholder="Código o Nombre" [formControl]="searchControl" [matAutocomplete]="autoArticulo"
+<input #inputInterno matInput type="text" placeholder="Código o Nombre" [formControl]="searchControl" [matAutocomplete]="autoArticulo" (keydown.enter)="onEnter()"
     [matAutocompleteDisabled]="searchControl.disabled" 
     class="input-tabla">
 

@@ -89,6 +89,7 @@
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <div class="celda-articulo-container">
                                     <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloVendibles]="true"
+                                        [modoPistola]="true" (codigoLeido)="onCodigoLeido($event)"
                                         (articuloSeleccionado)="onArticuloChange($event, i)">
                                     </articulo-autocomplet>
 
@@ -164,7 +165,8 @@
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
 
                                 <input #inputCantidad matInput formControlName="cantidad" placeholder="Nombre"
-                                    class="text-right" (focus)="seleccionarTexto($event)" />
+                                    class="text-right" (focus)="seleccionarTexto($event); recordarCantidad(i)"
+                                    (keydown.enter)="onEnterCantidad($event, i)" />
 
 
                                 <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
