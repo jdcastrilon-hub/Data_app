@@ -15,10 +15,12 @@ import { ModalCambiarEmpresaComponent } from './modal-cambiar-empresa/modal-camb
 import { PermisosStateService } from 'src/app/core/services/core/permisos-state.service';
 import { DetalleUser } from 'src/app/core/interfaces/Core/DetalleUserLogin';
 import { DetalleUserEmpresa } from 'src/app/core/interfaces/Core/DetalleUserEmpresa';
+import { IndicadorConexionComponent } from './indicador-conexion/indicador-conexion.component';
 
 @Component({
   selector: 'toolbar',
-  imports: [MatToolbarModule, MatIconModule, MatMenuModule, MatDividerModule, MatButtonModule, MatDialogModule, RouterLink],
+  imports: [MatToolbarModule, MatIconModule, MatMenuModule, MatDividerModule, MatButtonModule, MatDialogModule, RouterLink,
+    IndicadorConexionComponent],
   templateUrl: './toolbar.component.html',
   styleUrl: './toolbar.component.scss'
 })

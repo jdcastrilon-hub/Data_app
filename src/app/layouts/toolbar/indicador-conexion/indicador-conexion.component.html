@@ -1,0 +1,11 @@
+@if (estado$ | async; as estado) {
+<!-- El click abre el detalle: en celular no hay cursor para el tooltip. -->
+<button type="button" class="indicador" [class]="'indicador ' + estado.nivel" #tooltip="matTooltip"
+    [matTooltip]="detalle(estado)" matTooltipClass="tooltip-conexion" (click)="tooltip.toggle()"
+    [attr.aria-label]="detalle(estado)">
+    <mat-icon>{{ vistas[estado.nivel].icono }}</mat-icon>
+    @if (vistas[estado.nivel].etiqueta) {
+    <span class="etiqueta">{{ vistas[estado.nivel].etiqueta }}</span>
+    }
+</button>
+}

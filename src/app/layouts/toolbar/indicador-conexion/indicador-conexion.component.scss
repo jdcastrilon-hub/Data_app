@@ -1,0 +1,38 @@
+// La barra es oscura (indigo o negra) en ambos temas: colores claros fijos.
+.indicador {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .25);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.buena mat-icon { color: #69f0ae; }
+.lenta mat-icon { color: #ffd54f; }
+.inestable mat-icon { color: #ff8a80; }
+.sin-conexion mat-icon { color: #cfd8dc; }
+
+::ng-deep .tooltip-conexion {
+  white-space: pre-line;
+}
+
+@media (max-width: 599.98px) {
+  .etiqueta {
+    display: none;
+  }
+}
