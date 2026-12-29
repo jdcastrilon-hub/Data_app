@@ -1,5 +1,5 @@
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Component, ElementRef, inject, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { FlexLayoutModule } from '@angular/flex-layout';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, FormsModule, NgForm, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,7 +8,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { MatTableDataSource } from '@angular/material/table';
 import { ActivatedRoute, convertToParamMap, Router, RouterModule } from '@angular/router';
 import { FormVentaDialogData } from 'src/app/core/interfaces/Comercial/FormVentaDialogData';
-import { combineLatest, of, startWith } from 'rxjs';
+import { catchError, combineLatest, concatMap, EMPTY, finalize, of, startWith, Subject, tap } from 'rxjs';
 import { BodegaCombo } from 'src/app/core/interfaces/Bodega/BodegaCombo';
 import { EstadoCombo } from 'src/app/core/interfaces/Bodega/EstadoCombo';
 import { ClienteSearch } from 'src/app/core/interfaces/Comercial/ClienteSearch';
@@ -23,6 +23,7 @@ import { AuditoriaService } from 'src/app/core/services/core/auditoria.service';
 import { CambiosSinGuardarService } from 'src/app/core/services/core/cambios-sin-guardar.service';
 import { NotificacionesService } from 'src/app/core/services/core/notificaciones.service';
 import { ServiciosiniService } from 'src/app/core/services/core/serviciosini.service';
+import { ArticuloVentaPorCodigo } from 'src/app/core/interfaces/Comercial/ArticuloVentaPorCodigo';
 import { ResolucionesService } from 'src/app/core/services/Ventas/resoluciones.service';
 import { LoginService } from 'src/app/core/services/core/login.service';
 import { SucursalServiceService } from 'src/app/core/services/General/sucursal-service.service';
@@ -93,6 +94,9 @@ export class FormVentaDirectaComponent implements OnDestroy {
   // Inputs de "Cantidad" de la grilla (uno por fila, mismo orden que detalles) - mismo
   // patron que compra-directa y POS.
   @ViewChildren('inputCantidad') inputsCantidad!: QueryList<ElementRef<HTMLInputElement>>;
+  private cdr = inject(ChangeDetectorRef);
+  // Buscadores de articulo (uno por fila): la pistola y Enter en "Cantidad" van al de la linea vacia.
+  @ViewChildren(ArticuloAutocompletComponent) buscadoresArticulo!: QueryList<ArticuloAutocompletComponent>;
   // Solo existe mientras "Pago Mixto" esta seleccionado (el @if del template lo
   // monta/desmonta) - opcional porque puede no estar presente al momento del reset.
   @ViewChild(FormMediopagoComponent) formMediopagoRef?: FormMediopagoComponent;
@@ -438,7 +442,8 @@ export class FormVentaDirectaComponent implements OnDestroy {
       // en md_numeradores) en el proximo guardado.
       nroDocum: [this.objeto.nroDocum],
       secuencia: this.objeto.secuencia,
-      factura: this.objeto.factura,
+      // Bloqueado: el consecutivo lo asigna el servidor segun el documento; aqui solo se muestra.
+      factura: [{ value: this.objeto.factura, disabled: true }],
       codigoUnico: [null as number | null], // lo emite el servidor, ver solicitarCodigo()
 
       idTurno: this.objeto.idTurno,
@@ -543,6 +548,8 @@ export class FormVentaDirectaComponent implements OnDestroy {
             const documentoExistente = this.list_documentos.find(d => d.documento === this.objeto.documento);
             if (documentoExistente) {
               this.SelectdocumentoControl.setValue(documentoExistente);
+              // El documento de una venta guardada no cambia (el servidor conserva el original)
+              this.SelectdocumentoControl.disable({ emitEvent: false });
             }
           }
 
@@ -1404,31 +1411,8 @@ Receptores
 
     if (articulo != null) {
 
-      // Si el mismo articulo (mismo codigo de barra) ya esta cargado en otra fila,
-      // no se vuelve a consultar la API: se suma 1 a la cantidad de esa fila (el
-      // recalculo de neto/impuesto/total ya es reactivo, ver la suscripcion
-      // combineLatest en agregarLineaVacia) y esta fila (la que disparo el
-      // escaneo/seleccion) se limpia para seguir siendo la fila vacia de captura.
-      const indexExistente = this.detalles.controls.findIndex((fila, i) =>
-        i !== index &&
-        fila.get('idArticulo')?.value === articulo.idArticulo &&
-        fila.get('idCodBarra')?.value === articulo.idCodBarra
-      );
-
-      if (indexExistente >= 0) {
-        const filaExistente = this.detalles.at(indexExistente);
-        const cantidadActual = Number(filaExistente.get('cantidad')?.value) || 0;
-        // Articulo con lote cuyo lote ya no alcanza para una unidad mas: no se suma a la misma
-        // fila, se arma otra linea (que tomara el siguiente lote con existencias).
-        const loteAgotado = !!filaExistente.get('manejaLote')?.value
-          && filaExistente.get('loteCantidad')?.value !== null
-          && cantidadActual + 1 > (Number(filaExistente.get('stock')?.value) || 0);
-        if (!loteAgotado) {
-          filaExistente.get('cantidad')?.setValue(cantidadActual + 1);
-
-          this.detalles.at(index).get('search')?.setValue(null);
-          return;
-        }
+      if (this.sumarSiYaEstaEnLaVenta(articulo, index)) {
+        return;
       }
 
       //Se cargar las variables de bodega y estado , para consultar por el inventario.
@@ -1444,43 +1428,7 @@ Receptores
             const stockData = data[0];
             console.log(stockData);
 
-            const valorIVA = Number(stockData.precio) * (Number(stockData.porcentaje) / 100);
-            const total = Number(stockData.precio) + valorIVA;
-
-            const fila = this.detalles.at(index);
-            fila.patchValue({
-              idTrans: null,
-              idArticulo: articulo.idArticulo,
-              idCodBarra: articulo.idCodBarra,
-              linea: index + 1,
-              precio: stockData.precio,
-              precioLista: stockData.precio,
-              stock: stockData.stock,
-              idTasaimp1: stockData.impuesto,
-              porc_tasa1: stockData.porcentaje,
-              valorImpuesto1: valorIVA,
-              importeTotal: total,
-              neto: stockData.precio,
-              cantidad: 1,
-              precioTotal: stockData.precio,
-              // crearDetalleForm() llama al control "referencia" (asi lo espera el
-              // backend), no "nombreArticulo"/"codigoArticulo" - esos dos nombres no
-              // existen como control en el FormGroup, asi que patchValue los ignoraba
-              // silenciosamente y referencia se quedaba vacia para siempre (aunque el
-              // input SI mostrara el articulo bien, via el control "search" de abajo).
-              referencia: articulo.nomArticulo,
-              // Se resetea idLote (un articulo distinto no puede quedarse con el lote
-              // del articulo anterior) y se marca si este articulo maneja lote -
-              // mismo patron que ajuste-stock.
-              idLote: 0,
-              manejaLote: articulo.manejaLote || false,
-              manejaInventario: stockData.manejaInventario ?? articulo.manejaInventario ?? true,
-              search: articulo //articulo para bloquear la columna de search
-            });
-            fila.get('idLote')?.updateValueAndValidity();
-            fila.get('search')?.disable(); //Se bloque la primera columna.
-            fila.get('btoCrearCodBarra')?.setValue(true);
-            this.agregarLineaVacia();
+            this.cargarArticuloEnLinea(articulo, stockData, index);
             //Pasamos el foco a la cantidad de la linea recien cargada
             this.enfocarCantidad(index);
           }
@@ -1492,6 +1440,172 @@ Receptores
       });
     }
 
+  }
+
+  // Carga precio, stock e impuesto en la linea y deja otra vacia al final.
+  private cargarArticuloEnLinea(articulo: ArticuloSearch,
+    stockData: { stock: number | string; precio: number | string; impuesto: number; porcentaje: number | string; manejaInventario?: boolean },
+    index: number): void {
+    const valorIVA = Number(stockData.precio) * (Number(stockData.porcentaje) / 100);
+    const total = Number(stockData.precio) + valorIVA;
+
+    const fila = this.detalles.at(index);
+    fila.patchValue({
+      idTrans: null,
+      idArticulo: articulo.idArticulo,
+      idCodBarra: articulo.idCodBarra,
+      linea: index + 1,
+      precio: stockData.precio,
+      precioLista: stockData.precio,
+      stock: stockData.stock,
+      idTasaimp1: stockData.impuesto,
+      porc_tasa1: stockData.porcentaje,
+      valorImpuesto1: valorIVA,
+      importeTotal: total,
+      neto: stockData.precio,
+      cantidad: 1,
+      precioTotal: stockData.precio,
+      // crearDetalleForm() llama al control "referencia" (asi lo espera el
+      // backend), no "nombreArticulo"/"codigoArticulo" - esos dos nombres no
+      // existen como control en el FormGroup, asi que patchValue los ignoraba
+      // silenciosamente y referencia se quedaba vacia para siempre (aunque el
+      // input SI mostrara el articulo bien, via el control "search" de abajo).
+      referencia: articulo.nomArticulo,
+      // Se resetea idLote (un articulo distinto no puede quedarse con el lote
+      // del articulo anterior) y se marca si este articulo maneja lote -
+      // mismo patron que ajuste-stock.
+      idLote: 0,
+      manejaLote: articulo.manejaLote || false,
+      manejaInventario: stockData.manejaInventario ?? articulo.manejaInventario ?? true,
+      search: articulo //articulo para bloquear la columna de search
+    });
+    fila.get('idLote')?.updateValueAndValidity();
+    fila.get('search')?.disable(); //Se bloque la primera columna.
+    fila.get('btoCrearCodBarra')?.setValue(true);
+    this.agregarLineaVacia();
+  }
+
+  // Si el articulo (mismo codigo de barra) ya esta en otra fila, se le suma 1 en vez de repetir la
+  // linea, y la fila donde se leyo/escogio queda limpia para la siguiente captura.
+  private sumarSiYaEstaEnLaVenta(articulo: ArticuloSearch, index: number): boolean {
+    const indexExistente = this.detalles.controls.findIndex((fila, i) =>
+      i !== index &&
+      fila.get('idArticulo')?.value === articulo.idArticulo &&
+      fila.get('idCodBarra')?.value === articulo.idCodBarra
+    );
+    if (indexExistente < 0) {
+      return false;
+    }
+
+    const filaExistente = this.detalles.at(indexExistente);
+    const cantidadActual = Number(filaExistente.get('cantidad')?.value) || 0;
+    // Articulo con lote cuyo lote ya no alcanza para una unidad mas: no se suma a la misma
+    // fila, se arma otra linea (que tomara el siguiente lote con existencias).
+    const loteAgotado = !!filaExistente.get('manejaLote')?.value
+      && filaExistente.get('loteCantidad')?.value !== null
+      && cantidadActual + 1 > (Number(filaExistente.get('stock')?.value) || 0);
+    if (loteAgotado) {
+      return false;
+    }
+    filaExistente.get('cantidad')?.setValue(cantidadActual + 1);
+    this.detalles.at(index).get('search')?.setValue(null);
+    return true;
+  }
+
+  // Lectura con pistola. Las lecturas se procesan en fila (concatMap): si se leen dos productos
+  // seguidos, el segundo espera a que el primero quede cargado.
+  private lecturas$ = new Subject<string>();
+  private lecturasSub = this.lecturas$.pipe(
+    concatMap(codigo => this.serviceIni
+      .ventaPorCodigoBarra(codigo, this.formulario.value.idBodega!, this.formulario.value.idEstado!,
+        this.formulario.value.idLista ?? 0).pipe(
+          tap(articulos => this.aplicarLectura(codigo, articulos)),
+          catchError(() => {
+            this.avisarLecturaFallida(`No se pudo consultar el código ${codigo}. Léelo de nuevo.`);
+            return EMPTY;
+          }),
+          finalize(() => this.lecturasPendientes--)
+        ))
+  ).subscribe();
+  lecturasPendientes = 0;
+  private cantidadAntesDeEditar = new Map<AbstractControl, unknown>();
+
+  onCodigoLeido(codigo: string): void {
+    this.lecturasPendientes++;
+    this.lecturas$.next(codigo);
+  }
+
+  private indiceLineaVacia(): number {
+    let indice = this.detalles.controls.findIndex(fila => !fila.get('idArticulo')?.value);
+    if (indice < 0) {
+      this.agregarLineaVacia();
+      indice = this.detalles.length - 1;
+    }
+    this.cdr.detectChanges();
+    return indice;
+  }
+
+  private aplicarLectura(codigo: string, articulos: ArticuloVentaPorCodigo[]): void {
+    if (articulos.length === 0) {
+      this.avisarLecturaFallida(`Código ${codigo} no encontrado.`);
+      return;
+    }
+    const indice = this.indiceLineaVacia();
+    const buscador = this.buscadoresArticulo.get(indice);
+    if (articulos.length > 1) {
+      this.notificacion.showWarning(`El código ${codigo} lo tienen ${articulos.length} artículos: escoge cuál es.`);
+      buscador?.mostrarOpciones(articulos);
+      return;
+    }
+    const { disponible, ...articulo } = articulos[0];
+    if (!disponible) {
+      this.avisarLecturaFallida(`No se pudo obtener el precio y el stock de ${articulo.nomArticulo}.`);
+      return;
+    }
+    // Lo que ya se haya escrito en la linea vacia son los primeros caracteres de la siguiente lectura:
+    // se pasa a la nueva linea vacia para no perderlos.
+    const escritoMientras = buscador?.searchControl.value;
+    if (!this.sumarSiYaEstaEnLaVenta(articulo, indice)) {
+      this.cargarArticuloEnLinea(articulo, disponible, indice);
+    }
+    const siguiente = this.buscadoresArticulo.get(this.indiceLineaVacia());
+    if (typeof escritoMientras === 'string' && escritoMientras) {
+      siguiente?.searchControl.setValue(escritoMientras);
+    }
+    siguiente?.enfocar();
+  }
+
+  private avisarLecturaFallida(mensaje: string): void {
+    this.notificacion.showError(mensaje);
+    // Pitido grave: el cajero suele estar mirando el producto, no la pantalla.
+    const audio = new AudioContext();
+    const tono = audio.createOscillator();
+    tono.type = 'square';
+    tono.frequency.value = 220;
+    tono.connect(audio.destination);
+    tono.onended = () => void audio.close();
+    tono.start();
+    tono.stop(audio.currentTime + 0.35);
+  }
+
+  recordarCantidad(index: number): void {
+    const control = this.detalles.at(index).get('cantidad');
+    if (control) {
+      this.cantidadAntesDeEditar.set(control, control.value);
+    }
+  }
+
+  // Enter en Cantidad vuelve a la linea vacia. Si lo "digitado" es un codigo de barras (se leyo con el
+  // cursor en Cantidad), se devuelve la cantidad que habia y se procesa como una lectura.
+  onEnterCantidad(event: Event, index: number): void {
+    const input = event.target as HTMLInputElement;
+    const escrito = input.value.trim();
+    if (/^\d{7,}$/.test(escrito)) {
+      const control = this.detalles.at(index).get('cantidad');
+      control?.setValue(control ? this.cantidadAntesDeEditar.get(control) ?? 1 : 1);
+      this.onCodigoLeido(escrito);
+    }
+    this.buscadoresArticulo.get(this.indiceLineaVacia())?.enfocar();
   }
 
   /**
@@ -1681,10 +1795,16 @@ Receptores
   }
 
   ngOnDestroy(): void {
+    this.lecturasSub.unsubscribe();
     this.retirarAvisoCambios?.();
   }
 
   enviarFormulario() {
+    // Con una lectura de pistola a medio cargar la factura saldria sin ese articulo.
+    if (this.lecturasPendientes > 0) {
+      this.notificacion.showWarning('Espera un momento: se está cargando un artículo leído.');
+      return;
+    }
     // Doble clic: mientras hay un guardado en curso no se envia otro. La garantia real es el
     // codigo unico en el servidor; esto solo evita la llamada de mas.
     if (this.guardando) {
@@ -1751,7 +1871,9 @@ Receptores
     // Igual que idCliente: SelectCajaUsuarioControl vive fuera de this.formulario,
     // asi que formulario.invalid no lo detecta - se valida aparte. Solo aplica en
     // escenario B (sin turno activo); con turno activo la caja viene resuelta sola.
-    if (!this.tieneTurnoActivo) {
+    // A credito (mostrarFecVenc) no hay caja ni medio de pago: el servidor anota la deuda en la cartera
+    const aCredito = this.mostrarFecVenc;
+    if (!aCredito && !this.tieneTurnoActivo) {
       this.SelectCajaUsuarioControl.markAsTouched();
       if (this.SelectCajaUsuarioControl.invalid) {
         this.notificacion.showError('Debes seleccionar una caja antes de guardar.');
@@ -1789,7 +1911,7 @@ Receptores
     // En pago mixto el cliente puede entregar MAS que el total (el cambio sale del
     // efectivo): las lineas que se guardan son las NETAS (vuelto ya descontado), asi la
     // suma sigue cuadrando con el total; lo recibido y el vuelto van en la cabecera.
-    if (this.esPagoMixto) {
+    if (!aCredito && this.esPagoMixto) {
       const pm = this.resultadoPagoMixto;
       if (!pm.cubreTotal) {
         this.notificacion.showError('La suma de los medios de pago no cubre el total de la venta.');
@@ -1800,12 +1922,13 @@ Receptores
         return;
       }
     }
-    const detallesPago = this.esPagoMixto
-      ? this.resultadoPagoMixto.detallesNetos
-      : [{ idMediopago: this.SelecmediosControl.value?.id, importe: this.totalFinal }];
+    const detallesPago = aCredito ? []
+      : this.esPagoMixto
+        ? this.resultadoPagoMixto.detallesNetos
+        : [{ idMediopago: this.SelecmediosControl.value?.id, importe: this.totalFinal }];
 
     const sumaPagos = Math.round(detallesPago.reduce((acc, d) => acc + (d.importe || 0), 0) * 100) / 100;
-    if (Math.abs(sumaPagos - this.totalFinal) > 0.01) {
+    if (!aCredito && Math.abs(sumaPagos - this.totalFinal) > 0.01) {
       this.notificacion.showError('La suma de los medios de pago no coincide con el total de la venta.');
       return;
     }
@@ -2000,6 +2123,11 @@ Receptores
       this.previsualizarNumerador(objDocumento.idResolucion);
     }
 
+    const primermedio = this.list_mediospago[0];
+    if (primermedio) {
+      this.SelecmediosControl.setValue(primermedio);
+    }
+
     this.lineasPagoMixto = [];
     this.lineasPagoIniciales = [];
     // El propio componente form-mediopago no se destruye/recrea entre ventas si
@@ -2007,6 +2135,9 @@ Receptores
     // explicitamente que limpie su grilla interna, sino arrastra las lineas
     // de la venta anterior ya grabada.
     this.formMediopagoRef?.resetear();
+    // El tipo de descuento vive fuera del formulario: vuelve a su valor inicial para que la venta
+    // siguiente no herede el descuento (su valueChanges ajusta "% Dcto" y las columnas).
+    this.SelecdctoControl.setValue(this.defaultdcto);
   }
 
 

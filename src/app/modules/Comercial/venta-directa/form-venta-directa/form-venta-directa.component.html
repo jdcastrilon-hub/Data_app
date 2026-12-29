@@ -114,7 +114,8 @@
                                 (estadoSeleccionado)="recibirEstado($event)"
                                 (estadosCargados)="recibirEstadosCargados($event)"></combo-estadostock>
                         </div>
-                        <div fxFlex="15">
+                        <!-- A credito no entra dinero: no se pide caja -->
+                        <div fxFlex="15" [hidden]="mostrarFecVenc">
                             @if (tieneTurnoActivo) {
                             <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                 <mat-label>Caja</mat-label>
@@ -172,6 +173,7 @@
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
                                 <div class="celda-articulo-container">
                                     <articulo-autocomplet formControlName="search" [mostrarOpcionCrear]="false" [soloVendibles]="true"
+                                        [modoPistola]="true" (codigoLeido)="onCodigoLeido($event)"
                                         (articuloSeleccionado)="onArticuloChange($event, i)">
                                     </articulo-autocomplet>
 
@@ -246,7 +248,8 @@
                             <td mat-cell *matCellDef="let row; let i = index" [formGroupName]="i">
 
                                 <input #inputCantidad matInput formControlName="cantidad" placeholder="Nombre" class="text-right"
-                                    (focus)="seleccionarTexto($event)" />
+                                    (focus)="seleccionarTexto($event); recordarCantidad(i)"
+                                    (keydown.enter)="onEnterCantidad($event, i)" />
 
 
                                 <mat-error *ngIf="row.get('cantidad')?.hasError('required')">
@@ -338,7 +341,7 @@
                     <mat-card class="section facturacion">
                         <mat-card-content>
                             <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
-                                <div fxFlex="15">
+                                <div fxFlex="15" class="campo-pago">
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline"
                                         [matTooltip]="descuentoBloqueado ? 'Tu rol no tiene permiso de descuento' : ''">
                                         <mat-label>Descuento</mat-label>
@@ -359,14 +362,14 @@
                                         <mat-error>El descuento maximo permitido es {{ maxDescuento }}%</mat-error>
                                     </mat-form-field>
                                 </div>
-                                <div fxFlex="60">
+                                <div fxFlex class="campo-observacion">
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                         <mat-label>Observacion</mat-label>
                                         <input matInput formControlName="observaciones">
                                     </mat-form-field>
 
                                 </div>
-                                <div fxFlex="15">
+                                <div fxFlex="15" class="campo-pago" [hidden]="!mostrarFecVenc">
                                     @if (mostrarFecVenc) {
                                     <mat-form-field class="form-field-compacto form-field-date" appearance="outline">
                                         <mat-label>Fecha Vencimiento.</mat-label>
@@ -377,7 +380,9 @@
                                     </mat-form-field>
                                     }
                                 </div>
-                                <div fxFlex="15">
+                            </div>
+                            <div fxLayout="row wrap" fxLayoutAlign="start stretch" fxLayoutGap="3px grid">
+                                <div fxFlex="15" class="campo-pago">
                                     @if (!mostrarFecVenc) {
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                         <mat-label>Forma Pago</mat-label>
@@ -392,7 +397,7 @@
                                     </mat-form-field>
                                     }
                                 </div>
-                                <div fxFlex="15">
+                                <div fxFlex="15" class="campo-pago">
                                     @if (!mostrarFecVenc && (esEfectivoSimple || esPagoMixto)) {
                                     <mat-form-field class="form-field-compacto mat-form-field" appearance="outline">
                                         <mat-label>Valor Ingreso</mat-label>

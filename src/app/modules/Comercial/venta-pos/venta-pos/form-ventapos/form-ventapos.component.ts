@@ -315,6 +315,7 @@ export class FormVentaposComponent implements OnDestroy {
         this.empresaManejaLotes = valor;
         // Las columnas ya se calcularon con el valor por defecto (false): se recalculan.
         this.ValidarColumnas(this.SelecdctoControl.value as string | null);
+        this.enfocarBusqueda();
       },
       error: (err) => console.error('Error validando si la empresa maneja lotes', err)
     });
@@ -783,6 +784,7 @@ Receptores
           // Aviso previo del vencimiento y revision periodica mientras la pantalla siga abierta
           this.avisarSiVenceElTurno(data);
           this.iniciarVigilanciaTurno(usuario);
+          this.enfocarBusqueda();
 
         } else {
           console.log("Caja no abierta")
@@ -1857,6 +1859,31 @@ Receptores
     // destruye/recrea via el @if del template - hay que pedirle explicitamente
     // que limpie su grilla interna, sino arrastra las lineas de la venta anterior.
     this.formMediopagoRef?.resetear();
+    // El tipo de descuento vive fuera del formulario: vuelve a su valor inicial para que la venta
+    // siguiente no herede el descuento (su valueChanges ajusta "% Dcto" y las columnas).
+    this.SelecdctoControl.setValue(this.defaultdcto);
+    this.enfocarBusqueda();
+  }
+
+  // Deja el cursor en el buscador de la linea vacia, para leer con la pistola sin hacer clic.
+  // No aplica al editar o ver, ni con una ventana abierta (ej. "no tienes turno abierto").
+  private enfocarBusqueda(): void {
+    if (this.isEditMode || this.isReadOnly) {
+      return;
+    }
+    setTimeout(() => {
+      if (this.dialog.openDialogs.length === 0) {
+        this.buscadoresArticulo?.last?.enfocar();
+      }
+    });
+  }
+
+  // La impresion se lleva el cursor a su marco oculto; se recupera solo si nadie mas lo tiene.
+  private recuperarCursor(marcoImpresion: HTMLIFrameElement): void {
+    const activo = document.activeElement;
+    if (!activo || activo === document.body || activo === marcoImpresion) {
+      this.enfocarBusqueda();
+    }
   }
 
 
@@ -1891,6 +1918,7 @@ Receptores
             yaLimpio = true;
             iframe.remove();
             URL.revokeObjectURL(pdfUrl);
+            this.recuperarCursor(iframe);
           };
 
           // 4. Limpieza: en navegadores modernos print() NO bloquea el hilo de JS
@@ -1907,6 +1935,8 @@ Receptores
 
           iframe.contentWindow.focus();
           iframe.contentWindow.print();
+          // "afterprint" no siempre llega (se limpia a los 60s): no se deja el cursor perdido hasta entonces.
+          setTimeout(() => this.recuperarCursor(iframe), 500);
         }
       };
 

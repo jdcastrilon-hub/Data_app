@@ -34,11 +34,12 @@ export class ServiciosiniService {
   }
 
   // Lectura con pistola: articulo por codigo de barras exacto, con precio y stock en la misma llamada.
-  ventaPorCodigoBarra(codigo: string, idBodega: number, idEstado: number): Observable<ArticuloVentaPorCodigo[]> {
+  ventaPorCodigoBarra(codigo: string, idBodega: number, idEstado: number, idLista: number = 0): Observable<ArticuloVentaPorCodigo[]> {
     const params = new HttpParams()
       .set('codigo', codigo)
       .set('idBodega', idBodega)
-      .set('idEstado', idEstado);
+      .set('idEstado', idEstado)
+      .set('idLista', idLista);
     return this.http.get<ArticuloVentaPorCodigo[]>(this.url + "ventaPorCodigoBarra", { params });
   }
 
